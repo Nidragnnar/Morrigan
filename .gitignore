@@ -11,5 +11,6 @@ memoria.json*
 install-log*.txt
 __pycache__/
 dist/
+amostras/
 morrigan.ico
 .pytest_cache/

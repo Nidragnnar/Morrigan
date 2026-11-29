@@ -17,11 +17,18 @@ silencio_fim = 0.8
 modelo = "small"
 
 [voz]
-# "piper" (voz neural local, masculina) ou "windows" (voz Maria do Windows).
+# "piper" (masculina, a mais rápida), "kokoro" (feminina ou masculina, mais natural,
+# demora ~0,5 s a mais para começar) ou "windows" (voz Maria do Windows).
+# Ouça as amostras: rode ferramentas\amostras_voz.py e veja a pasta amostras.
 motor = "piper"
 piper_modelo = "vozes/pt_BR-faber-medium.onnx"
 # 1.0 = normal; menor = mais rápido.
 piper_lentidao = 0.95
+# Kokoro: "pf_dora" (feminina), "pm_alex" ou "pm_santa" (masculinas).
+kokoro_voz = "pf_dora"
+kokoro_modelo = "vozes/kokoro-v1.0.int8.onnx"
+# 1.0 = normal; maior = mais rápido.
+kokoro_velocidade = 1.0
 windows_voz = "Maria"
 
 [cerebro]

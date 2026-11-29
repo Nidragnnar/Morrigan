@@ -95,6 +95,28 @@ class Executor:
         self.agenda = Agenda(arquivo_agenda, avisar, relogio)
         self.memoria = Memoria(arquivo_memoria)
 
+    def resumo(self) -> str:
+        """Saudação + hora + data + clima + lembretes de hoje."""
+        from .agenda import hora_curta
+        agora = self.relogio()
+        saudacao = "Bom dia" if 5 <= agora.hour < 12 else ("Boa tarde" if 12 <= agora.hour < 18 else "Boa noite")
+        nome = self.memoria.nome()
+        partes = [f"{saudacao}{', ' + nome if nome else ''}.", hora_falada(agora), data_falada(agora)]
+        if self.cfg.cidade:
+            try:
+                from .clima import previsao
+                partes.append(previsao(self.cfg.cidade, "hoje"))
+            except Exception as e:
+                log.warning("clima no resumo: %s", e)
+        hoje = [i for i in self.agenda.listar() if i.dt.date() == agora.date() and i.dt > agora]
+        if hoje:
+            itens = [f"{i.texto or 'alarme'} às {hora_curta(i.dt)}" for i in hoje[:4]]
+            plural = "lembretes" if len(hoje) > 1 else "lembrete"
+            partes.append(f"Hoje ainda tem {len(hoje)} {plural}: " + "; ".join(itens) + ".")
+        else:
+            partes.append("Nenhum lembrete para o resto de hoje.")
+        return " ".join(partes)
+
     def _memoria(self, c: Comando) -> str:
         if c.acao == "memorizar":
             if not self.memoria.adicionar(c.alvo):
@@ -177,6 +199,8 @@ class Executor:
             return self._lembretes(c)
         if a in ("memorizar", "memoria_listar", "memoria_esquecer"):
             return self._memoria(c)
+        if a == "resumo":
+            return self.resumo()
         if a == "tocando":
             from .musica import frase_tocando, tocando_agora
             return frase_tocando(tocando_agora())
@@ -326,6 +350,8 @@ class Morrigan:
 
     def _avisar(self, frase: str) -> None:
         """Chamado pelos timers (outra thread): o loop principal fala o aviso."""
+        if self.bandeja:
+            self.bandeja.notificar(frase)  # aparece na tela mesmo sem som
         self.avisos.put(frase)
         self.acordar.set()
 
@@ -335,6 +361,10 @@ class Morrigan:
         else:
             self.pedido_atalho = True
             self.acordar.set()
+
+    def _bipe_entendi(self) -> None:
+        """Bipe descendente em paralelo: 'ouvi, estou pensando' sem atrasar nada."""
+        threading.Thread(target=self.bipe, args=(False,), daemon=True).start()
 
     def _dar_avisos(self) -> None:
         while not self.avisos.empty():
@@ -351,6 +381,7 @@ class Morrigan:
             self._estado("esperando")
             return ""
         self._estado("pensando")
+        self._bipe_entendi()
         t0 = time.monotonic()
         texto = self.ouvido.transcrever(audio)
         log.info("ouvi (%.1fs): %s", time.monotonic() - t0, texto)
@@ -457,6 +488,8 @@ class Morrigan:
                 continue
             if not resto:  # só chamou o nome: espera o pedido
                 resto = self._ouvir_pedido()
+            elif len(resto) >= 3:
+                self._bipe_entendi()  # "Morrigan, abre o Chrome" de uma vez
             if len(resto) < 3:  # sobra sem sentido ("com br")
                 continue
             self._atender(resto)
