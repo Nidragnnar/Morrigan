@@ -7,6 +7,9 @@ vozes/
 *.log
 # Dados pessoais da Morrigan
 lembretes.json*
+memoria.json*
 install-log*.txt
 __pycache__/
+dist/
+morrigan.ico
 .pytest_cache/

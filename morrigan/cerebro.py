@@ -44,9 +44,14 @@ class Cerebro:
         except httpx.HTTPError:
             return False
 
-    def pensar(self, frase: str) -> tuple[Comando | None, str]:
-        """Devolve (comando, resposta falada). Comando None = só conversa."""
-        msgs = [{"role": "system", "content": SISTEMA.format(acoes=",".join(ACOES))}]
+    def pensar(self, frase: str, fatos: list[str] | None = None) -> tuple[Comando | None, str]:
+        """Devolve (comando, resposta falada). Comando None = só conversa.
+
+        fatos: o que o usuário pediu para guardar ("Meu nome é ...", "Eu gosto de ...")."""
+        sistema = SISTEMA.format(acoes=",".join(ACOES))
+        if fatos:
+            sistema += "\nO que o usuário te contou (fala dele, em 1ª pessoa): " + " | ".join(fatos)
+        msgs = [{"role": "system", "content": sistema}]
         msgs += self.historico[-6:]
         msgs.append({"role": "user", "content": frase})
         r = self.http.post("/api/chat", json={

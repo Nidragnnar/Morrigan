@@ -34,6 +34,9 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 | Abrir pasta | "abre a pasta de downloads", "abre documentos" |
 | Volume | "aumenta o volume", "abaixa o volume em 20", "volume em 30", "tira o som", "volta o som" |
 | Música/vídeo | "pausa a música", "continua", "próxima música", "música anterior" |
+| O que está tocando | "que música é essa?", "o que está tocando?" (Spotify, YouTube no navegador e outros players) |
+| Spotify | "toca Linkin Park no Spotify" (abre a busca; o play é com você) |
+| Memória | "lembra que eu prefiro café sem açúcar", "meu nome é ...", "o que você sabe sobre mim?", "esquece que ...", "esquece tudo sobre mim" (pede confirmação) |
 | Timer | "timer de 5 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
 | Lembrete | "me lembra daqui a 10 minutos de tirar o bolo", "me avisa em meia hora pra ligar pro João" |
 | Lembrete com hora | "me lembra amanhã às 9 de pagar a conta", "me lembra às 3 da tarde de buscar o carro", "me lembra na sexta às 18 de comprar pão" |
@@ -65,3 +68,15 @@ forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abr
 - `[apelidos]`: o que você fala = nome do programa no Menu Iniciar.
 
 Depois de mudar, feche e abra a Morrigan de novo. Se algo der errado, veja "Abrir registro" no menu.
+
+## Seus dados
+
+Ficam só no seu PC, na pasta da Morrigan, e não vão para o GitHub nem para o pacote dos amigos:
+`lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você) e `morrigan.log` (registro).
+A memória entra nas conversas com o cérebro, que também roda no seu PC.
+
+## Mandar para amigos
+
+Rode `ferramentas\empacotar.ps1` (botão direito > Executar com o PowerShell). Ele gera
+`dist\Morrigan.zip` sem seus dados, sem modelos e com a cidade em branco. O amigo descompacta
+e segue o `LEIA-ME.txt` (dois cliques no `instalar.bat`).

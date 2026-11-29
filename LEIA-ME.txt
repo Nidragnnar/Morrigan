@@ -1,0 +1,40 @@
+MORRIGAN - assistente de voz para o PC
+======================================
+
+Você fala com o computador e ela obedece: abre programas, mexe no volume,
+põe timers e lembretes, diz as horas e o clima, pesquisa na internet e conversa.
+Tudo roda no seu PC: o que você fala não vai para nenhuma empresa.
+
+O QUE PRECISA
+- Windows 10 ou 11
+- Microfone (o do fone serve)
+- Uns 8 GB livres no disco
+- Internet só na instalação (depois funciona sem, menos pesquisa e clima)
+- Placa de vídeo ajuda muito. Sem ela funciona, mas responde mais devagar.
+
+COMO INSTALAR
+1. Descompacte esta pasta onde quiser (ex.: Documentos\Morrigan).
+   Não deixe dentro de Downloads, para não apagar sem querer.
+2. Dê dois cliques em  instalar.bat
+   - Se o Windows mostrar "O Windows protegeu o computador", clique em
+     "Mais informações" e depois em "Executar assim mesmo".
+3. Responda as duas perguntas (placa de vídeo e cidade).
+4. Espere terminar. Demora de 10 a 40 minutos, dependendo da internet.
+
+COMO USAR
+- Abra pelo atalho "Morrigan" na área de trabalho.
+- Espere ela dizer "Morrigan pronta". Aparece um ícone "M" perto do relógio.
+- Fale: "Morrigan, que horas são?"
+- Ou aperte Ctrl+Alt+M, espere o bipe e fale o pedido.
+- Para sair: "tchau Morrigan", ou clique com o botão direito no "M" > Sair.
+
+O QUE ELA SABE FAZER: veja o arquivo GUIA.md (abre no Bloco de Notas).
+
+DEU PROBLEMA?
+- Rode o instalar.bat de novo: ele pula o que já está pronto.
+- Clique com o botão direito no "M" > "Abrir registro" e mande o arquivo
+  para quem te passou a Morrigan.
+
+PARA DESINSTALAR
+- Apague a pasta da Morrigan e o atalho da área de trabalho.
+- Se quiser, desinstale também o "Ollama" em Configurações > Aplicativos.
