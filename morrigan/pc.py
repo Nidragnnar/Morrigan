@@ -182,6 +182,10 @@ def midia_anterior() -> None:
 
 # ---------- Web ----------
 
+def abrir_site(url: str) -> None:
+    webbrowser.open(url)
+
+
 def pesquisar(termo: str) -> None:
     webbrowser.open("https://www.google.com/search?q=" + quote_plus(termo))
 

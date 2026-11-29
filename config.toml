@@ -26,7 +26,8 @@ windows_voz = "Maria"
 
 [cerebro]
 url = "http://127.0.0.1:11434"
-modelo = "qwen3.5:2b"
+# "qwen3.5:9b": mais esperto, ~3 s por resposta. "qwen3.5:2b": ~0,6 s, mais fraco.
+modelo = "qwen3.5:9b"
 
 # Apelidos: o que você fala = nome do programa no Menu Iniciar.
 [apelidos]

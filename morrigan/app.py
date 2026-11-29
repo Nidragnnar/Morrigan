@@ -53,18 +53,41 @@ def data_falada(agora: datetime) -> str:
     return f"Hoje é {DIAS[agora.weekday()]}, {agora.day} de {MESES[agora.month - 1]}."
 
 
-class Executor:
-    """Executa um Comando e devolve a frase que a Morrigan fala."""
+SITES = {
+    "youtube": "https://www.youtube.com", "google": "https://www.google.com",
+    "gmail": "https://mail.google.com", "whatsapp": "https://web.whatsapp.com",
+    "twitch": "https://www.twitch.tv", "netflix": "https://www.netflix.com",
+}
 
-    def __init__(self, cfg: Config, apps: list[pc.App], confirmar: Callable[[str], bool]) -> None:
-        self.cfg, self.apps, self.confirmar = cfg, apps, confirmar
+
+class Executor:
+    """Executa um Comando e devolve a frase que a Morrigan fala.
+
+    perguntar(frase) fala a frase e devolve o que o usuário respondeu ("" se nada)."""
+
+    def __init__(self, cfg: Config, apps: list[pc.App], perguntar: Callable[[str], str]) -> None:
+        self.cfg, self.apps, self.perguntar = cfg, apps, perguntar
+
+    def confirmar(self, pergunta: str) -> bool:
+        r = normalizar(self.perguntar(pergunta))
+        return r in SIM or r.startswith("sim")
 
     def executar(self, c: Comando) -> str:
         a = c.acao
         if a == "encerrar":
             raise Encerrar
+        if a in ("pesquisar", "youtube") and normalizar(c.alvo) in ("", "youtube", "google", "internet"):
+            onde = "no YouTube" if a == "youtube" else ""
+            termo = self.perguntar(f"O que você quer procurar {onde}?".replace("  ", " ").replace(" ?", "?"))
+            if not termo:
+                return ""
+            c = Comando(a, termo)
         if a == "abrir":
             app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos)
+            site = SITES.get(normalizar(c.alvo))
+            if not app and site:
+                pc.abrir_site(site)
+                return f"Abrindo {c.alvo}."
             if not app:
                 return f"Não achei nenhum programa chamado {c.alvo}."
             pc.abrir_app(app)
@@ -142,7 +165,7 @@ class Morrigan:
         self.tem_cerebro = self.cerebro.disponivel()
         if self.tem_cerebro:
             threading.Thread(target=self.cerebro.aquecer, daemon=True).start()
-        self.executor = Executor(cfg, self.apps, self._confirmar)
+        self.executor = Executor(cfg, self.apps, self._perguntar)
         self.mic = Microfone()
         self.ativado = threading.Event()
 
@@ -157,13 +180,23 @@ class Morrigan:
         log.info("ouvi (%.1fs): %s", time.monotonic() - t0, texto)
         return texto
 
-    def _confirmar(self, pergunta: str) -> bool:
+    def _perguntar(self, pergunta: str) -> str:
         self.voz.falar(pergunta)
         self.mic.limpar()
         self.bipe()
-        resposta = normalizar(self._ouvir(6))
+        _, resposta = remover_ativacao(self._ouvir(6), self.cfg.palavras_ativacao)
         print(f"Você: {resposta}")
-        return resposta in SIM or resposta.startswith("sim")
+        return resposta
+
+    def _ouvir_pedido(self) -> str:
+        """Depois de chamar só o nome: bipe e escuta. Se repetir o nome, escuta de novo."""
+        for _ in range(2):
+            self.mic.limpar()
+            self.bipe()
+            chamou, resto = remover_ativacao(self._ouvir(6), self.cfg.palavras_ativacao)
+            if resto or not chamou:
+                return resto
+        return ""
 
     # ----- ação -----
 
@@ -219,11 +252,7 @@ class Morrigan:
         while True:
             if self.ativado.is_set():
                 self.ativado.clear()
-                self.mic.limpar()
-                self.bipe()
-                frase = self._ouvir(6)
-                _, frase = remover_ativacao(frase, self.cfg.palavras_ativacao)
-                self._atender(frase)
+                self._atender(self._ouvir_pedido())
                 continue
             audio = self.cortador.proxima_fala(self.mic, pausar=self.voz.falando, interromper=self.ativado)
             if audio is None or modo == "atalho":
@@ -234,10 +263,9 @@ class Morrigan:
             if not chamou:
                 continue
             if not resto:  # só chamou o nome: espera o pedido
-                self.mic.limpar()
-                self.bipe()
-                resto = self._ouvir(6)
-                _, resto = remover_ativacao(resto, self.cfg.palavras_ativacao)
+                resto = self._ouvir_pedido()
+            if len(resto) < 3:  # sobra sem sentido ("com br")
+                continue
             self._atender(resto)
 
 

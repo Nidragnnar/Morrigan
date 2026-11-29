@@ -25,7 +25,7 @@ def main() -> int:
     t0 = time.monotonic()
     apps = pc.listar_apps()
     resultados.append(checar("listar apps", len(apps) > 10, f"({len(apps)} apps em {time.monotonic() - t0:.1f}s)"))
-    ex = Executor(cfg, apps, confirmar=lambda p: False)
+    ex = Executor(cfg, apps, perguntar=lambda p: "não")
 
     # Volume: guarda, mexe e restaura.
     vol0, mudo0 = pc.volume_atual(), pc.esta_mudo()

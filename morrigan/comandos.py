@@ -84,6 +84,7 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 def interpretar(texto: str) -> Comando | None:
     """Tenta entender a frase com regras fixas. None = deixa para o cérebro."""
     t = normalizar(texto)
+    t = re.sub(r"\bpresquis", "pesquis", t)  # erro comum do reconhecimento
     t = re.sub(r"^(?:por favor|pfv|voce pode|pode|consegue|quero que voce|queria que voce)\s+", "", t)
     t = re.sub(r"\s+por favor$", "", t)
     if not t:
@@ -139,6 +140,12 @@ def interpretar(texto: str) -> Comando | None:
     m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*|toc\w*|coloc\w*|bot\w*)\s+(.+?)\s+no youtube$", t)
     if m:
         return Comando("youtube", _limpar_alvo(m.group(1)))
+    # "pesquisa no youtube [por] X" (X pode faltar: o app pergunta).
+    m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*)\s+no youtube(?:\s+(?:por|sobre))?\s*(.*)$", t)
+    if m:
+        return Comando("youtube", _limpar_alvo(m.group(1)))
+    if t in ("pesquisa", "pesquisar", "pesquisa no google", "faz uma pesquisa"):
+        return Comando("pesquisar")
     m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*)(?: (?:no|na) (?:google|internet|web))?(?: (?:sobre|por))?\s+(.+?)(?: no google| na internet)?$", t)
     if m:
         return Comando("pesquisar", _limpar_alvo(m.group(1)))

@@ -39,6 +39,10 @@ PALAVRAS = Config().palavras_ativacao + ["morrigã", "morigan"]
     ("procura no google preço da RX 7600", Comando("pesquisar", "preco da rx 7600")),
     ("toca lofi no YouTube", Comando("youtube", "lofi")),
     ("pesquisa trailer do Hollow Knight no youtube", Comando("youtube", "trailer do hollow knight")),
+    ("Presquisa no YouTube.", Comando("youtube", "")),
+    ("pesquisa no youtube por receita de pão", Comando("youtube", "receita de pao")),
+    ("pesquisar", Comando("pesquisar")),
+    ("abre o YouTube", Comando("abrir", "youtube")),
     ("bloqueia o computador", Comando("bloquear")),
     ("desliga o PC", Comando("desligar")),
     ("reinicia o computador", Comando("reiniciar")),
@@ -125,12 +129,30 @@ def test_data_falada():
     assert app_mod.data_falada(datetime(2026, 11, 29)) == "Hoje é domingo, 29 de novembro."
 
 
+def test_pesquisa_sem_termo_pergunta(monkeypatch):
+    buscas, perguntas = [], []
+    monkeypatch.setattr(app_mod.pc, "youtube", buscas.append)
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: perguntas.append(p) or "lofi")
+    assert ex.executar(Comando("youtube", "")) == "Procurando lofi no YouTube."
+    assert perguntas == ["O que você quer procurar no YouTube?"] and buscas == ["lofi"]
+    calado = app_mod.Executor(Config(), [], perguntar=lambda p: "")
+    assert calado.executar(Comando("youtube", "youtube")) == ""
+
+
+def test_abrir_site_quando_nao_e_programa(monkeypatch):
+    abertos = []
+    monkeypatch.setattr(app_mod.pc, "abrir_site", abertos.append)
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "")
+    assert ex.executar(Comando("abrir", "youtube")) == "Abrindo youtube."
+    assert abertos == ["https://www.youtube.com"]
+
+
 def test_desligar_pede_confirmacao(monkeypatch):
     chamadas = []
     monkeypatch.setattr(app_mod.pc, "desligar", lambda **kw: chamadas.append(kw))
-    nao = app_mod.Executor(Config(), [], confirmar=lambda p: False)
+    nao = app_mod.Executor(Config(), [], perguntar=lambda p: "não")
     assert nao.executar(Comando("desligar")) == "Tudo bem, cancelei."
     assert chamadas == []
-    sim = app_mod.Executor(Config(), [], confirmar=lambda p: True)
+    sim = app_mod.Executor(Config(), [], perguntar=lambda p: "Sim, pode.")
     assert "um minuto" in sim.executar(Comando("desligar"))
     assert chamadas == [{"reiniciar": False, "segundos": 60}]

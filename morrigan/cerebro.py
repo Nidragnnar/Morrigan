@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
 
 import httpx
 
@@ -13,15 +12,13 @@ from .config import Config
 
 log = logging.getLogger(__name__)
 
-SISTEMA = """Você é Morrigan, assistente de voz no PC do usuário (Windows), em português do Brasil.
-Responda SEMPRE em JSON. Se a frase pedir uma ação no PC, escolha "acao" entre:
-{acoes}
-e preencha "alvo" (nome do programa, pasta ou termo de busca) e "valor" (número de 0 a 100, se houver).
-Se for conversa ou pergunta, use "acao": "conversa" e escreva em "resposta" uma resposta falada,
-curta (1 a 2 frases), natural, sem listas, sem emojis e sem markdown.
-Se não souber algo atual (notícias, clima), diga que ainda não tem acesso a isso.
-Não invente fatos: se não tiver certeza, diga que não sabe.
-Agora são {agora}."""
+# Curto de propósito: a Qwen 3.5 relê todo o texto a cada pergunta.
+SISTEMA = """Você é Morrigan, assistente de voz do PC, em português do Brasil. Responda em JSON.
+Pedido de ação: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se não houver).
+Ex.: "abre o de mensagem, o discord" -> abrir, "discord".
+Senão: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas).
+Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: peça para repetir.
+Sem acesso a notícias e clima. Não invente; se não souber, diga."""
 
 ESQUEMA = {
     "type": "object",
@@ -31,7 +28,7 @@ ESQUEMA = {
         "valor": {"type": "integer"},
         "resposta": {"type": "string"},
     },
-    "required": ["acao", "resposta"],
+    "required": ["acao", "alvo", "resposta"],
 }
 
 
@@ -49,8 +46,7 @@ class Cerebro:
 
     def pensar(self, frase: str) -> tuple[Comando | None, str]:
         """Devolve (comando, resposta falada). Comando None = só conversa."""
-        agora = datetime.now().strftime("%A, %d/%m/%Y, %H:%M")
-        msgs = [{"role": "system", "content": SISTEMA.format(acoes=", ".join(ACOES), agora=agora)}]
+        msgs = [{"role": "system", "content": SISTEMA.format(acoes=",".join(ACOES))}]
         msgs += self.historico[-6:]
         msgs.append({"role": "user", "content": frase})
         r = self.http.post("/api/chat", json={
