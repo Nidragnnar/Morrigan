@@ -86,11 +86,36 @@ class Executor:
 
     def __init__(self, cfg: Config, apps: list[pc.App], perguntar: Callable[[str], str],
                  avisar: Callable[[str], None] = lambda frase: None,
-                 arquivo_agenda=None, relogio: Callable[[], datetime] = datetime.now) -> None:
+                 arquivo_agenda=None, relogio: Callable[[], datetime] = datetime.now,
+                 arquivo_memoria=None) -> None:
         from .agenda import Agenda
+        from .memoria import Memoria
         self.cfg, self.apps, self.perguntar, self.avisar = cfg, apps, perguntar, avisar
         self.relogio = relogio
         self.agenda = Agenda(arquivo_agenda, avisar, relogio)
+        self.memoria = Memoria(arquivo_memoria)
+
+    def _memoria(self, c: Comando) -> str:
+        if c.acao == "memorizar":
+            if not self.memoria.adicionar(c.alvo):
+                return "Isso eu já sabia."
+            nome = self.memoria.nome()
+            if normalizar(c.alvo).startswith("meu nome e") and nome:
+                return f"Prazer, {nome}. Vou lembrar."
+            return "Pode deixar, vou lembrar."
+        if c.acao == "memoria_listar":
+            fatos = self.memoria.textos()
+            if not fatos:
+                return "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café."
+            return "Eu sei que: " + "; ".join(fatos[:8]) + "." + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else "")
+        # memoria_esquecer
+        if c.alvo == "tudo":
+            if not self.confirmar("Quer que eu esqueça tudo o que sei sobre você?"):
+                return "Tudo bem, não apaguei nada."
+        fora = self.memoria.esquecer(c.alvo)
+        if not fora:
+            return "Não achei isso na minha memória."
+        return "Esqueci." if len(fora) == 1 else f"Esqueci {len(fora)} coisas."
 
     def confirmar(self, pergunta: str) -> bool:
         r = normalizar(self.perguntar(pergunta))
@@ -150,6 +175,19 @@ class Executor:
             raise Encerrar
         if a in ("lembrete", "agendar", "lembretes_listar", "timer_cancelar", "timer_restante"):
             return self._lembretes(c)
+        if a in ("memorizar", "memoria_listar", "memoria_esquecer"):
+            return self._memoria(c)
+        if a == "tocando":
+            from .musica import frase_tocando, tocando_agora
+            return frase_tocando(tocando_agora())
+        if a == "spotify":
+            from .musica import spotify_buscar
+            if not c.alvo:
+                c = Comando(a, self.perguntar("O que você quer ouvir no Spotify?"))
+                if not c.alvo:
+                    return ""
+            spotify_buscar(c.alvo, tem_app=pc.achar_app("spotify", self.apps, {}) is not None)
+            return f"Abri a busca de {c.alvo} no Spotify."
         if a == "digitar":
             pc.digitar(c.alvo)
             return ""
@@ -265,7 +303,8 @@ class Morrigan:
         if self.tem_cerebro:
             threading.Thread(target=self.cerebro.aquecer, daemon=True).start()
         self.executor = Executor(cfg, self.apps, self._perguntar, self._avisar,
-                                 arquivo_agenda=RAIZ / "lembretes.json")
+                                 arquivo_agenda=RAIZ / "lembretes.json",
+                                 arquivo_memoria=RAIZ / "memoria.json")
         self.mic = Microfone()
 
     # ----- estado e eventos -----
@@ -353,7 +392,7 @@ class Morrigan:
             self._estado("pensando")
             t0 = time.monotonic()
             try:
-                cmd, resposta = self.cerebro.pensar(frase)
+                cmd, resposta = self.cerebro.pensar(frase, self.executor.memoria.textos())
             except Exception as e:
                 log.warning("cérebro falhou: %s", e)
                 cmd, resposta = None, "Tive um problema para pensar nisso. Tente de novo."
@@ -397,7 +436,8 @@ class Morrigan:
             dica.append(f"aperte {self.cfg.atalho.upper()}")
         print(f"\nMorrigan pronta: {' ou '.join(dica)}. Para sair: \"tchau Morrigan\" ou o ícone perto do relógio.\n")
         log.info("pronta (modo=%s, modelo=%s, voz=%s)", modo, self.cfg.ollama_modelo, self.cfg.motor_voz)
-        self._falar("Morrigan pronta.")
+        nome = self.executor.memoria.nome()
+        self._falar(f"Oi, {nome}. Morrigan pronta." if nome else "Morrigan pronta.")
         while True:
             self.acordar.clear()
             if self.sair:

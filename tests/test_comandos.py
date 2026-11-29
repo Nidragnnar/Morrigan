@@ -11,13 +11,13 @@ PALAVRAS = Config().palavras_ativacao + ["morrigã", "morigan"]
 
 
 @pytest.mark.parametrize("frase, esperado", [
-    ("Abre o Chrome", Comando("abrir", "chrome")),
+    ("Abre o Chrome", Comando("abrir", "Chrome")),
     ("abrir o bloco de notas", Comando("abrir", "bloco de notas")),
-    ("inicia o Steam pra mim", Comando("abrir", "steam")),
-    ("Pode abrir o Discord, por favor?", Comando("abrir", "discord")),
+    ("inicia o Steam pra mim", Comando("abrir", "Steam")),
+    ("Pode abrir o Discord, por favor?", Comando("abrir", "Discord")),
     ("abre a pasta de downloads", Comando("pasta", "Downloads")),
     ("abre documentos", Comando("pasta", "Documents")),
-    ("fecha o Chrome", Comando("fechar", "chrome")),
+    ("fecha o Chrome", Comando("fechar", "Chrome")),
     ("fechar a calculadora", Comando("fechar", "calculadora")),
     ("aumenta o volume", Comando("volume_subir", valor=10)),
     ("aumenta o volume em 20", Comando("volume_subir", valor=20)),
@@ -36,13 +36,13 @@ PALAVRAS = Config().palavras_ativacao + ["morrigã", "morigan"]
     ("Que horas são?", Comando("hora")),
     ("que dia é hoje", Comando("data")),
     ("pesquisa receita de bolo de cenoura", Comando("pesquisar", "receita de bolo de cenoura")),
-    ("procura no google preço da RX 7600", Comando("pesquisar", "preco da rx 7600")),
+    ("procura no google preço da RX 7600", Comando("pesquisar", "preço da RX 7600")),
     ("toca lofi no YouTube", Comando("youtube", "lofi")),
-    ("pesquisa trailer do Hollow Knight no youtube", Comando("youtube", "trailer do hollow knight")),
+    ("pesquisa trailer do Hollow Knight no youtube", Comando("youtube", "trailer do Hollow Knight")),
     ("Presquisa no YouTube.", Comando("youtube", "")),
-    ("pesquisa no youtube por receita de pão", Comando("youtube", "receita de pao")),
+    ("pesquisa no youtube por receita de pão", Comando("youtube", "receita de pão")),
     ("pesquisar", Comando("pesquisar")),
-    ("abre o YouTube", Comando("abrir", "youtube")),
+    ("abre o YouTube", Comando("abrir", "YouTube")),
     ("timer de 5 minutos", Comando("lembrete", "", 300)),
     ("time de 5 minutos.", Comando("lembrete", "", 300)),
     ("põe um cronômetro de 30 segundos", Comando("lembrete", "", 30)),
@@ -167,6 +167,66 @@ def test_executor_agendar_e_listar(tmp_path):
                            relogio=_relogio())
     ex2.agenda.parar()
     assert len(ex2.agenda.listar()) == 3
+
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("que música é essa?", Comando("tocando")),
+    ("o que está tocando?", Comando("tocando")),
+    ("qual o nome dessa música", Comando("tocando")),
+    ("quem canta essa?", Comando("tocando")),
+    ("toca Linkin Park no Spotify", Comando("spotify", "Linkin Park")),
+    ("coloca música para estudar no Spotify", Comando("spotify", "música para estudar")),
+    ("pausa a música", Comando("midia_pausar")),
+    ("toca lofi no YouTube", Comando("youtube", "lofi")),
+])
+def test_musica_frases(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def test_frase_tocando():
+    from morrigan.musica import Tocando, frase_tocando
+    assert frase_tocando(None) == "Não tem nada tocando agora."
+    assert frase_tocando(Tocando("Numb", "Linkin Park", "Spotify", True)) == \
+        "Está tocando Numb, de Linkin Park no Spotify."
+    assert frase_tocando(Tocando("Numb", "", "", False)) == "Está pausado: Numb."
+
+
+M = "memorizar"
+
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("lembra que eu prefiro café sem açúcar", Comando(M, "eu prefiro café sem açúcar")),
+    ("Guarda que minha irmã se chama Ana.", Comando(M, "minha irmã se chama Ana")),
+    ("anota isso: o Wi-Fi da casa é Morrigan123", Comando(M, "o Wi-Fi da casa é Morrigan123")),
+    ("Meu nome é Nidragnnar.", Comando(M, "Meu nome é Nidragnnar")),
+    ("o que você sabe sobre mim?", Comando("memoria_listar")),
+    ("esquece que eu prefiro café", Comando("memoria_esquecer", "eu prefiro café")),
+    ("esquece tudo sobre mim", Comando("memoria_esquecer", "tudo")),
+    # "me lembra" continua sendo lembrete, não memória.
+    ("me lembra amanhã às 9 de pagar a conta", Comando("agendar", "pagar a conta", hora="9:00", dia="amanha")),
+])
+def test_memoria_frases(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def test_memoria_executor(tmp_path):
+    arq = tmp_path / "memoria.json"
+    respostas = iter(["não", "sim"])
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: next(respostas), arquivo_memoria=arq)
+    ex.agenda.parar()
+    assert ex.executar(Comando(M, "Meu nome é Nidragnnar.")) == "Prazer, Nidragnnar. Vou lembrar."
+    assert ex.executar(Comando(M, "eu prefiro café sem açúcar")) == "Pode deixar, vou lembrar."
+    assert ex.executar(Comando(M, "Eu prefiro café sem açúcar.")) == "Isso eu já sabia."
+    assert ex.executar(Comando(M, "Meu nome é Nidra")) == "Prazer, Nidra. Vou lembrar."  # troca o nome
+    assert ex.executar(Comando("memoria_listar")) == "Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra."
+    # Persistiu: outra "Morrigan" lê o mesmo arquivo.
+    ex2 = app_mod.Executor(Config(), [], perguntar=lambda p: "", arquivo_memoria=arq)
+    ex2.agenda.parar()
+    assert ex2.memoria.nome() == "Nidra"
+    assert ex.executar(Comando("memoria_esquecer", "tudo")) == "Tudo bem, não apaguei nada."
+    assert ex.executar(Comando("memoria_esquecer", "café")) == "Esqueci."
+    assert ex.executar(Comando("memoria_esquecer", "tudo")) == "Esqueci."
+    assert ex.executar(Comando("memoria_listar")).startswith("Ainda não sei nada")
 
 
 @pytest.mark.parametrize("frase", [

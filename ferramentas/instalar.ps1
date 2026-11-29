@@ -1,0 +1,148 @@
+﻿<#
+Instalador da Morrigan para Windows 10/11. Rode pelo instalar.bat (dois cliques).
+Pode rodar de novo à vontade: pula o que já estiver instalado.
+
+Parâmetros (para testes):
+  -Automatico   não pergunta nada (modelo qwen3:8b, sem cidade)
+  -SemAtalho    não cria o atalho na área de trabalho
+  -Modelo X     força o modelo do Ollama
+#>
+param(
+    [switch] $Automatico,
+    [switch] $SemAtalho,
+    [string] $Modelo = ""
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'  # sem isso, downloads no PowerShell 5.1 ficam 30x mais lentos
+$Raiz = Split-Path -Parent $PSScriptRoot
+Set-Location $Raiz
+
+function Passo($n, $msg) { Write-Host ""; Write-Host "[$n/8] $msg" -ForegroundColor Cyan }
+function Ok($msg)        { Write-Host "      $msg" -ForegroundColor Green }
+function Aviso($msg)     { Write-Host "      $msg" -ForegroundColor Yellow }
+function Falha($msg)     { Write-Host ""; Write-Host "ERRO: $msg" -ForegroundColor Red; throw $msg }
+
+function Atualizar-Path {
+    $m = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $u = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = [Environment]::ExpandEnvironmentVariables("$m;$u")
+}
+
+Write-Host "=========================================" -ForegroundColor Magenta
+Write-Host "  Instalador da Morrigan" -ForegroundColor Magenta
+Write-Host "  Assistente de voz que roda no seu PC" -ForegroundColor Magenta
+Write-Host "=========================================" -ForegroundColor Magenta
+Write-Host "Vai baixar uns 7 GB no total (a maior parte é o 'cérebro')."
+Write-Host "Pasta: $Raiz"
+
+# ---------------------------------------------------------------- 1. Windows
+Passo 1 "Conferindo o Windows"
+if ([Environment]::OSVersion.Version.Build -lt 17763) { Falha "Precisa do Windows 10 (versão 1809) ou mais novo." }
+Ok "Windows ok."
+
+# ---------------------------------------------------------------- 2. uv (traz o Python junto)
+Passo 2 "Instalando o uv (gerenciador do Python)"
+Atualizar-Path
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    Invoke-RestMethod -Uri 'https://astral.sh/uv/install.ps1' -UseBasicParsing | Invoke-Expression
+    $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { Falha "Não consegui instalar o uv. Feche, abra de novo e rode o instalador outra vez." }
+}
+Ok "uv pronto."
+
+# ---------------------------------------------------------------- 3. Ollama (o 'cérebro')
+Passo 3 "Instalando o Ollama (roda o cérebro da Morrigan)"
+$ollama = (Get-Command ollama -ErrorAction SilentlyContinue).Source
+if (-not $ollama -and (Test-Path "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe")) { $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" }
+if (-not $ollama) {
+    $setup = Join-Path $env:TEMP 'OllamaSetup.exe'
+    Write-Host "      Baixando o Ollama (~1 GB)..."
+    Invoke-WebRequest -Uri 'https://ollama.com/download/OllamaSetup.exe' -OutFile $setup -UseBasicParsing
+    Write-Host "      Instalando (pode levar 1 minuto)..."
+    Start-Process -FilePath $setup -ArgumentList '/S' -Wait
+    Remove-Item $setup -ErrorAction SilentlyContinue
+    Atualizar-Path
+    $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
+    if (-not (Test-Path $ollama)) { Falha "O Ollama não ficou instalado. Instale pelo site ollama.com e rode este instalador de novo." }
+}
+# Espera o serviço do Ollama responder.
+$pronto = $false
+for ($i = 0; $i -lt 60; $i++) {
+    try { Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 2 | Out-Null; $pronto = $true; break } catch { }
+    if ($i -eq 3) { Start-Process -FilePath $ollama -ArgumentList 'serve' -WindowStyle Hidden }
+    Start-Sleep -Seconds 1
+}
+if (-not $pronto) { Falha "O Ollama não respondeu. Abra o Ollama pelo Menu Iniciar e rode este instalador de novo." }
+Ok "Ollama pronto."
+
+# ---------------------------------------------------------------- 4. Programa e bibliotecas
+Passo 4 "Instalando a Morrigan e as bibliotecas (Python incluso)"
+& uv sync --python 3.13 --no-dev
+if ($LASTEXITCODE -ne 0) { Falha "uv sync falhou. Veja as mensagens acima." }
+Ok "Programa instalado."
+
+# ---------------------------------------------------------------- 5. Voz
+Passo 5 "Baixando a voz em português (60 MB)"
+$vozes = Join-Path $Raiz 'vozes'
+New-Item -ItemType Directory -Force $vozes | Out-Null
+$base = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx'
+if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx")) { Invoke-WebRequest $base -OutFile "$vozes\pt_BR-faber-medium.onnx" -UseBasicParsing }
+if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx.json")) { Invoke-WebRequest "$base.json" -OutFile "$vozes\pt_BR-faber-medium.onnx.json" -UseBasicParsing }
+Ok "Voz pronta."
+
+# ---------------------------------------------------------------- 6. Cérebro (modelo)
+Passo 6 "Escolhendo e baixando o cérebro"
+if (-not $Modelo) {
+    if ($Automatico) { $Modelo = 'qwen3:8b' }
+    else {
+        Write-Host "      Qual é a placa de vídeo do seu PC?"
+        Write-Host "        1) 8 GB ou mais (ex.: RX 7600, RTX 3060/4060)  -> mais esperto (5 GB)"
+        Write-Host "        2) 4 a 6 GB (ex.: GTX 1650, RX 580)              -> médio (2,5 GB)"
+        Write-Host "        3) Não sei / sem placa de vídeo                  -> leve (1,4 GB)"
+        $r = Read-Host "      Digite 1, 2 ou 3 e aperte Enter"
+        $Modelo = switch ($r) { '1' { 'qwen3:8b' } '2' { 'qwen3:4b' } default { 'qwen3:1.7b' } }
+    }
+}
+Write-Host "      Baixando $Modelo (pode demorar)..."
+& $ollama pull $Modelo
+if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o modelo $Modelo." }
+$cfg = Get-Content "$Raiz\config.toml" -Raw -Encoding UTF8
+# Troca só o modelo da seção [cerebro] (a seção [ouvido] também tem "modelo =").
+$cfg = $cfg -replace '(\[cerebro\][\s\S]*?\r?\nmodelo = )"[^"]*"', ('${1}"' + $Modelo + '"')
+Ok "Cérebro $Modelo pronto."
+
+# ---------------------------------------------------------------- 7. Reconhecimento de fala
+Passo 7 "Baixando o reconhecimento de fala (500 MB)"
+& "$Raiz\.venv\Scripts\python.exe" -c "from morrigan.config import carregar; from morrigan.ouvido import Transcritor; Transcritor(carregar())"
+if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o reconhecimento de fala." }
+Ok "Reconhecimento pronto."
+
+# ---------------------------------------------------------------- 8. Cidade, ícone e atalho
+Passo 8 "Últimos ajustes"
+if (-not $Automatico) {
+    $cidade = Read-Host "      Sua cidade, para a previsão do tempo (Enter para pular)"
+    if ($cidade) { $cfg = $cfg -replace '(?m)^cidade = "[^"]*"', ('cidade = "' + $cidade.Replace('"', '') + '"') }
+}
+[IO.File]::WriteAllText("$Raiz\config.toml", $cfg, (New-Object Text.UTF8Encoding $false))
+& "$Raiz\.venv\Scripts\python.exe" -c "from morrigan.bandeja import _imagem; _imagem((150, 80, 200)).save('morrigan.ico', sizes=[(16,16),(32,32),(48,48),(64,64)])"
+if (-not $SemAtalho) {
+    $atalho = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrigan.lnk'
+    $sh = New-Object -ComObject WScript.Shell
+    $lnk = $sh.CreateShortcut($atalho)
+    $lnk.TargetPath = "$Raiz\.venv\Scripts\pythonw.exe"
+    $lnk.Arguments = '-m morrigan'
+    $lnk.WorkingDirectory = $Raiz
+    $lnk.IconLocation = "$Raiz\morrigan.ico"
+    $lnk.Description = 'Morrigan, assistente de voz'
+    $lnk.Save()
+    Ok "Atalho 'Morrigan' criado na área de trabalho."
+}
+
+Write-Host ""
+Write-Host "=========================================" -ForegroundColor Green
+Write-Host "  Pronto! A Morrigan está instalada." -ForegroundColor Green
+Write-Host "=========================================" -ForegroundColor Green
+Write-Host "Abra pelo atalho 'Morrigan' na área de trabalho."
+Write-Host "Espere ela dizer 'Morrigan pronta' e fale: 'Morrigan, que horas são?'"
+Write-Host "O guia completo está em GUIA.md."

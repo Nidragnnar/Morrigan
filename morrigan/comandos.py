@@ -5,7 +5,7 @@ from __future__ import annotations
 import difflib
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # Ações conhecidas (as mesmas que o cérebro pode escolher).
 ACOES = (
@@ -14,6 +14,7 @@ ACOES = (
     "pesquisar", "youtube", "bloquear", "desligar", "reiniciar", "cancelar_desligar",
     "area_de_trabalho", "encerrar", "lembrete", "timer_restante", "timer_cancelar",
     "digitar", "print", "clima", "agendar", "lembretes_listar",
+    "memorizar", "memoria_listar", "memoria_esquecer", "tocando", "spotify",
 )
 
 NUMEROS = {
@@ -202,6 +203,14 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def interpretar(texto: str) -> Comando | None:
     """Tenta entender a frase com regras fixas. None = deixa para o cérebro."""
+    c = _interpretar(texto)
+    # Devolve acentos ao termo de busca/programa: a Morrigan fala "música", não "musica".
+    if c and c.alvo and c.acao in ("pesquisar", "youtube", "spotify", "abrir", "fechar"):
+        c = replace(c, alvo=_trecho_original(texto, c.alvo))
+    return c
+
+
+def _interpretar(texto: str) -> Comando | None:
     texto_original = texto
     t = normalizar(texto)
     t = re.sub(r"\bpresquis", "pesquis", t)  # erro comum do reconhecimento
@@ -213,6 +222,19 @@ def interpretar(texto: str) -> Comando | None:
     # Encerrar a própria Morrigan.
     if re.fullmatch(r"(?:pode )?(?:encerrar|desligar|fechar|dormir|descansar)(?: a)?(?: morrigan| voce)?|tchau(?: morrigan)?|ate mais", t):
         return Comando("encerrar")
+
+    # Memória: "lembra que eu ...", "meu nome é ...", "o que você sabe sobre mim", "esquece que ...".
+    m = re.match(r"^(?:lembr[ae]|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)
+    if m:
+        return Comando("memorizar", _trecho_original(texto_original, m.group(1)))
+    m = re.match(r"^(?:o )?meu nome (?:e|eh)\s+(.+)$", t)
+    if m:
+        return Comando("memorizar", "Meu nome é " + _trecho_original(texto_original, m.group(1)))
+    if re.search(r"\bo que (?:voce|vc) (?:sabe|lembra|guardou) (?:sobre|de) mim\b|\bo que (?:voce|vc) sabe de mim\b", t):
+        return Comando("memoria_listar")
+    m = re.match(r"^esquec\w*\s+(?:(tudo)(?: (?:sobre|de) mim)?|(?:que|o que|isso de|sobre)\s+(.+))$", t)
+    if m:
+        return Comando("memoria_esquecer", "tudo" if m.group(1) else _trecho_original(texto_original, m.group(2)))
 
     # Timers e lembretes.
     m = re.search(r"\bcancel\w* (?:o |os |a |as |todos os |todas as )?(timers?|lembretes?|alarmes?|cronometros?|tudo)\b"
@@ -297,6 +319,14 @@ def interpretar(texto: str) -> Comando | None:
     # Área de trabalho.
     if re.search(r"\bminimiz\w* tudo\b|\bmostr\w* a area de trabalho\b", t):
         return Comando("area_de_trabalho")
+
+    # O que está tocando e Spotify.
+    if re.search(r"\b(?:que|qual) (?:e )?(?:o nome (?:da|dessa|desta) |essa |esta )?musica(?: (?:e essa|e esta|esta tocando|ta tocando|tocando))?\b"
+                 r"|\bo que (?:esta|ta) tocando\b|\bquem (?:canta|e o artista)\b", t) and not t.startswith(("toc", "pesquis", "procur")):
+        return Comando("tocando")
+    m = re.match(r"^(?:toc\w*|coloc\w*|bot\w*|pesquis\w*|procur\w*|busc\w*)\s+(.+?)\s+no spotify$", t)
+    if m:
+        return Comando("spotify", _limpar_alvo(m.group(1)))
 
     # YouTube e pesquisa.
     m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*|toc\w*|coloc\w*|bot\w*)\s+(.+?)\s+no youtube$", t)
