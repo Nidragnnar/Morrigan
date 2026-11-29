@@ -14,7 +14,7 @@ ACOES = (
     "pesquisar", "youtube", "bloquear", "desligar", "reiniciar", "cancelar_desligar",
     "area_de_trabalho", "encerrar", "lembrete", "timer_restante", "timer_cancelar",
     "digitar", "print", "clima", "agendar", "lembretes_listar",
-    "memorizar", "memoria_listar", "memoria_esquecer", "tocando", "spotify",
+    "memorizar", "memoria_listar", "memoria_esquecer", "tocando", "spotify", "resumo",
 )
 
 NUMEROS = {
@@ -222,6 +222,12 @@ def _interpretar(texto: str) -> Comando | None:
     # Encerrar a própria Morrigan.
     if re.fullmatch(r"(?:pode )?(?:encerrar|desligar|fechar|dormir|descansar)(?: a)?(?: morrigan| voce)?|tchau(?: morrigan)?|ate mais", t):
         return Comando("encerrar")
+
+    # Resumo do dia: saudação sozinha ou pedido de resumo.
+    if re.fullmatch(r"(?:(?:oi|ola|e ai)\s+)?(?:bom dia|boa tarde|boa noite)(?: morrigan)?", t) \
+            or re.search(r"\bresumo do (?:dia|meu dia)\b|\bo que (?:eu )?tenho (?:pra|para) hoje\b|\bcomo (?:esta|e|vai ser) (?:o )?meu dia\b", t):
+        return Comando("resumo")
+    t = re.sub(r"^(?:bom dia|boa tarde|boa noite)\s+(?=\S)", "", t)  # "bom dia, abre o Chrome"
 
     # Memória: "lembra que eu ...", "meu nome é ...", "o que você sabe sobre mim", "esquece que ...".
     m = re.match(r"^(?:lembr[ae]|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)

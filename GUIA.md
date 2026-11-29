@@ -19,6 +19,8 @@ Se tentar abrir duas vezes, a segunda avisa que ela já está aberta.
 - Aperte **Ctrl+Alt+M**, espere o bipe e fale o pedido.
 
 Apertar **Ctrl+Alt+M enquanto ela fala** faz ela calar.
+**Bipes:** subindo = estou ouvindo; descendo = entendi, estou pensando; três bipes = timer ou lembrete.
+Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
 
 **Cor do ícone:** azul-acinzentado = esperando · verde = ouvindo · amarelo = pensando · roxo = falando.
@@ -46,6 +48,7 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 | Ditado | "digita: Olá, tudo bem?" (escreve na janela que estiver em foco) |
 | Print | "tira um print" (salva em Imagens\Screenshots) |
 | Clima | "como está o tempo?", "vai chover amanhã?" (configure a cidade antes) |
+| Resumo do dia | "bom dia, Morrigan", "boa noite", "o que tenho pra hoje?" (hora, data, clima e lembretes de hoje) |
 | Hora e data | "que horas são?", "que dia é hoje?" |
 | Pesquisa | "pesquisa receita de bolo", "toca lofi no YouTube", "pesquisa no YouTube" (ela pergunta o quê) |
 | Janelas | "minimiza tudo" |
@@ -62,7 +65,9 @@ forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abr
 - `[clima] cidade`: sua cidade, ex.: `cidade = "Curitiba"`.
 - `[escuta] modo`: `ambos`, `palavra` ou `atalho`.
 - `[escuta] atalho`: a combinação de teclas.
-- `[voz] motor`: `piper` (voz neural masculina) ou `windows` (voz Maria, feminina).
+- `[voz] motor`: `piper` (masculina, a mais rápida), `kokoro` (mais natural; `kokoro_voz = "pf_dora"` feminina,
+  `"pm_alex"`/`"pm_santa"` masculinas) ou `windows` (voz Maria). Para comparar, rode
+  `ferramentas\amostras_voz.py` e ouça os arquivos da pasta `amostras`.
 - `[ouvido] modelo`: `small` (acerta mais) ou `base` (mais rápido).
 - `[cerebro] modelo`: `qwen3:8b` (recomendado, ~1,2 s), `qwen3.5:9b` (~4 s) ou `qwen3.5:2b` (~0,6 s, mais fraco).
 - `[apelidos]`: o que você fala = nome do programa no Menu Iniciar.

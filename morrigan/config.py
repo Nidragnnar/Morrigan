@@ -21,6 +21,10 @@ class Config:
     piper_modelo: Path = RAIZ / "vozes" / "pt_BR-faber-medium.onnx"
     piper_lentidao: float = 0.95
     windows_voz: str = "Maria"
+    kokoro_modelo: Path = RAIZ / "vozes" / "kokoro-v1.0.int8.onnx"
+    kokoro_vozes: Path = RAIZ / "vozes" / "voices-v1.0.bin"
+    kokoro_voz: str = "pf_dora"
+    kokoro_velocidade: float = 1.0
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_modelo: str = "qwen3:8b"
     apelidos: dict[str, str] = field(default_factory=dict)
@@ -46,6 +50,12 @@ def carregar(caminho: Path | None = None) -> Config:
         c.piper_modelo = p if p.is_absolute() else RAIZ / p
     c.piper_lentidao = float(v.get("piper_lentidao", c.piper_lentidao))
     c.windows_voz = v.get("windows_voz", c.windows_voz)
+    for chave in ("kokoro_modelo", "kokoro_vozes"):
+        if chave in v:
+            p = Path(v[chave])
+            setattr(c, chave, p if p.is_absolute() else RAIZ / p)
+    c.kokoro_voz = v.get("kokoro_voz", c.kokoro_voz)
+    c.kokoro_velocidade = float(v.get("kokoro_velocidade", c.kokoro_velocidade))
     c.ollama_url = b.get("url", c.ollama_url)
     c.ollama_modelo = b.get("modelo", c.ollama_modelo)
     c.apelidos = dict(d.get("apelidos", {}))

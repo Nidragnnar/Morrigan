@@ -92,6 +92,13 @@ class Bandeja:
         except Exception:  # bandeja indisponível não pode derrubar a Morrigan
             pass
 
+    def notificar(self, texto: str) -> None:
+        """Notificação do Windows (canto da tela), para lembretes."""
+        try:
+            self.icone.notify(texto, "Morrigan")
+        except Exception as e:
+            log.warning("notificação falhou: %s", e)
+
     def parar(self) -> None:
         try:
             self.icone.stop()

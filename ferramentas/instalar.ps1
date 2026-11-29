@@ -83,13 +83,25 @@ if ($LASTEXITCODE -ne 0) { Falha "uv sync falhou. Veja as mensagens acima." }
 Ok "Programa instalado."
 
 # ---------------------------------------------------------------- 5. Voz
-Passo 5 "Baixando a voz em português (60 MB)"
+Passo 5 "Baixando as vozes em português (175 MB)"
 $vozes = Join-Path $Raiz 'vozes'
 New-Item -ItemType Directory -Force $vozes | Out-Null
 $base = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx'
 if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx")) { Invoke-WebRequest $base -OutFile "$vozes\pt_BR-faber-medium.onnx" -UseBasicParsing }
 if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx.json")) { Invoke-WebRequest "$base.json" -OutFile "$vozes\pt_BR-faber-medium.onnx.json" -UseBasicParsing }
-Ok "Voz pronta."
+# Voz feminina (Kokoro, ~115 MB).
+$kok = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0'
+foreach ($f in 'kokoro-v1.0.int8.onnx', 'voices-v1.0.bin') {
+    if (-not (Test-Path "$vozes\$f")) { Invoke-WebRequest "$kok/$f" -OutFile "$vozes\$f" -UseBasicParsing }
+}
+$motorVoz = 'piper'
+if (-not $Automatico) {
+    Write-Host "      Qual voz você prefere para a Morrigan?"
+    Write-Host "        1) Feminina (mais natural, começa a falar um pouco depois)"
+    Write-Host "        2) Masculina (a mais rápida)"
+    if ((Read-Host "      Digite 1 ou 2 e aperte Enter") -eq '1') { $motorVoz = 'kokoro' }
+}
+Ok "Vozes prontas."
 
 # ---------------------------------------------------------------- 6. Cérebro (modelo)
 Passo 6 "Escolhendo e baixando o cérebro"
@@ -108,6 +120,7 @@ Write-Host "      Baixando $Modelo (pode demorar)..."
 & $ollama pull $Modelo
 if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o modelo $Modelo." }
 $cfg = Get-Content "$Raiz\config.toml" -Raw -Encoding UTF8
+$cfg = $cfg -replace '(?m)^motor = "[^"]*"', ('motor = "' + $motorVoz + '"')
 # Troca só o modelo da seção [cerebro] (a seção [ouvido] também tem "modelo =").
 $cfg = $cfg -replace '(\[cerebro\][\s\S]*?\r?\nmodelo = )"[^"]*"', ('${1}"' + $Modelo + '"')
 Ok "Cérebro $Modelo pronto."

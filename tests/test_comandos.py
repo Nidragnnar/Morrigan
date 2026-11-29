@@ -191,6 +191,33 @@ def test_frase_tocando():
     assert frase_tocando(Tocando("Numb", "", "", False)) == "Está pausado: Numb."
 
 
+@pytest.mark.parametrize("frase, esperado", [
+    ("Bom dia, Morrigan!", Comando("resumo")),
+    ("boa noite", Comando("resumo")),
+    ("o que eu tenho pra hoje?", Comando("resumo")),
+    ("resumo do dia", Comando("resumo")),
+    ("como vai ser meu dia", Comando("resumo")),
+    ("bom dia, abre o Chrome", Comando("abrir", "Chrome")),  # saudação + pedido: cumpre o pedido
+])
+def test_resumo_frases(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def test_resumo_do_dia(tmp_path):
+    from datetime import datetime as dt
+    relogio = lambda: dt(2026, 11, 30, 8, 5)  # noqa: E731  segunda-feira
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", arquivo_agenda=tmp_path / "l.json",
+                          arquivo_memoria=tmp_path / "m.json", relogio=relogio)
+    ex.agenda.parar()
+    ex.memoria.adicionar("Meu nome é Nidra")
+    ex.agenda.adicionar(dt(2026, 11, 30, 22, 0), "tomar o remédio", "diario")
+    ex.agenda.adicionar(dt(2026, 11, 30, 9, 30), "reunião")
+    ex.agenda.adicionar(dt(2026, 12, 1, 9, 0), "amanhã não entra")
+    assert ex.executar(Comando("resumo")) == (
+        "Bom dia, Nidra. São 8 horas e 5 minutos. Hoje é segunda-feira, 30 de novembro. "
+        "Hoje ainda tem 2 lembretes: reunião às 9 horas e 30; tomar o remédio às 22 horas.")
+
+
 M = "memorizar"
 
 

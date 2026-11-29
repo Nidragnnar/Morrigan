@@ -34,10 +34,18 @@ class Voz:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self._piper = None
+        self._kokoro = None
         self._sapi = None
         self.falando = threading.Event()
         self._parar = threading.Event()
         motor = cfg.motor_voz
+        if motor == "kokoro":
+            try:
+                from kokoro_onnx import Kokoro
+                self._kokoro = Kokoro(str(cfg.kokoro_modelo), str(cfg.kokoro_vozes))
+            except Exception as e:  # sem modelo: cai para a Piper
+                log.warning("Kokoro indisponível (%s); usando Piper.", e)
+                motor = "piper"
         if motor == "piper":
             try:
                 from piper import PiperVoice
@@ -57,7 +65,11 @@ class Voz:
                 break
 
     def sintetizar(self, texto: str) -> tuple[np.ndarray, int]:
-        """Áudio int16 mono da frase (só Piper)."""
+        """Áudio int16 mono da frase (Piper ou Kokoro)."""
+        if self._kokoro:
+            audio, taxa = self._kokoro.create(texto, voice=self.cfg.kokoro_voz,
+                                              speed=self.cfg.kokoro_velocidade, lang="pt-br")
+            return (np.clip(audio, -1, 1) * 32767).astype(np.int16), taxa
         from piper.config import SynthesisConfig
         conf = SynthesisConfig(length_scale=self.cfg.piper_lentidao)
         partes, taxa = [], 22050
@@ -81,7 +93,7 @@ class Voz:
             for frase in dividir_frases(texto):
                 if self._parar.is_set():
                     break
-                if self._piper:
+                if self._piper or self._kokoro:
                     audio, taxa = self.sintetizar(frase)
                     sd.play(audio, taxa)
                     fim = time.monotonic() + len(audio) / taxa + 0.5
