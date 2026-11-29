@@ -17,6 +17,7 @@ ACOES = (
     "memorizar", "memoria_listar", "memoria_esquecer", "tocando", "spotify", "resumo",
     "focar", "janela", "alternar_janela", "calcular", "cotacao", "noticias",
     "repetir", "voz_ajuste", "diagnostico", "reiniciar_morrigan", "tecla",
+    "timer", "soneca", "datas", "nao_perturbe",
 )
 
 # Teclas faladas: frase (sem acento) -> combinação para o keyboard.send.
@@ -159,6 +160,33 @@ _RE_DIA = re.compile(rf"\b(?P<d>depois de amanha|amanha|hoje)\b|\b(?:na |no |nes
 _RE_VERBO = re.compile(r"\b(?:me )?(?:lembr\w*|avis\w*|acord\w*|despert\w*)(?: me)?\b|\b(?:coloc\w*|bot\w*|poe|cria\w*|marc\w*)?\s*(?:um )?(?:alarme|despertador)\b(?: para| pra)?")
 
 
+MESES_NOMES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto",
+               "setembro", "outubro", "novembro", "dezembro"]
+FERIADOS = {
+    "natal": "12-25", "vespera de natal": "12-24", "ano novo": "01-01", "reveillon": "12-31",
+    "dia das criancas": "10-12", "independencia": "09-07", "tiradentes": "04-21", "finados": "11-02",
+    "proclamacao da republica": "11-15", "dia do trabalho": "05-01", "dia dos namorados": "06-12",
+    "halloween": "10-31", "dia de reis": "01-06",
+}
+
+
+def _data_falada(t: str) -> str:
+    """'25 de dezembro' / 'natal' / 'primeiro de janeiro' -> 'MM-DD' ('' se não achar)."""
+    for nome in sorted(FERIADOS, key=len, reverse=True):
+        if re.search(rf"\b{nome}\b", t):
+            return FERIADOS[nome]
+    m = re.search(rf"\b(\d{{1,2}}|primeiro|{_NUM_HORA})\s+de\s+({'|'.join(MESES_NOMES)})\b", t)
+    if m:
+        dia = 1 if m.group(1) == "primeiro" else _num(m.group(1))
+        mes = MESES_NOMES.index(m.group(2)) + 1
+        if 1 <= dia <= 31:
+            return f"{mes:02d}-{dia:02d}"
+    m = re.search(r"\b(\d{1,2})/(\d{1,2})\b", t)
+    if m and 1 <= int(m.group(2)) <= 12 and 1 <= int(m.group(1)) <= 31:
+        return f"{int(m.group(2)):02d}-{int(m.group(1)):02d}"
+    return ""
+
+
 def _num(x: str | None) -> int:
     if not x:
         return 0
@@ -299,6 +327,15 @@ def _interpretar(texto: str) -> Comando | None:
             texto = re.split(r"\b(?:segundos?|minutos?|horas?|meia)\b", m.group(1))[-1]
             texto = re.sub(r"^\s*(?:e meia\s*)?(?:de|da|do|para|pra|que|pro)?\s*", "", texto).strip()
             return Comando("lembrete", _resto_original(texto_original, texto) if texto else "", seg)
+    # Soneca logo depois de um aviso.
+    m = re.fullmatch(r"(?:soneca|mais (.+)|adi\w*(?: (?:o|a|esse|essa|isso))?(?: (?:lembrete|alarme|aviso))?(?: (?:por|em|para daqui a|pra daqui a))?(?: (.+))?"
+                     r"|(?:me )?(?:lembr\w*|avis\w*)(?: me)? de novo(?: (?:em|daqui a|daqui))?(?: (.+))?)", t)
+    if m:
+        resto = next((g for g in m.groups() if g), "")
+        seg = duracao(resto) if resto else 300
+        if seg or not resto:
+            return Comando("soneca", valor=seg or 300)
+
     agendado = _agendar(t, texto_original)
     if agendado:
         return agendado
@@ -306,7 +343,25 @@ def _interpretar(texto: str) -> Comando | None:
     if re.search(r"\b(?:timer|time|temporizador|cronometro|alarme)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
         seg = duracao(t)
         if seg:
-            return Comando("lembrete", "", seg)
+            # Nome opcional: "timer do arroz de 10 minutos" / "timer de 10 minutos pro bolo".
+            prep = r"(?:d[oa]s?|pr[oa]s?|para (?:o|a)|pra (?:o|a))"
+            m = re.search(rf"\b(?:timer|time|temporizador|cronometro|alarme)\s+({prep}\s+(?!\d)[a-z ]+?)\s+de\s+(?:\d|{_NUM})", t) \
+                or re.search(rf"\b(?:segundos?|minutos?|horas?|meia)\s+({prep}\s+[a-z ]+)$", t)
+            nome = _trecho_original(texto_original, m.group(1).strip()) if m else ""
+            return Comando("timer", nome, seg)
+
+    # Datas: "quantos dias faltam para o Natal", "que dia da semana cai 15 de dezembro".
+    data = _data_falada(t)
+    if data and re.search(r"\bquantos dias\b|\bfalta\w*\b", t):
+        return Comando("datas", "dias", hora=data)
+    if data and re.search(r"\bdia da semana\b|\bque dia cai\b|\bcai (?:numa|em que|que dia)\b", t):
+        return Comando("datas", "semana", hora=data)
+
+    # Não me perturbe.
+    if re.fullmatch(r"(?:pode )?volt(?:a|ar)", t) or re.search(r"\b(?:pode voltar|desativ\w* o (?:nao perturbe|modo silencioso)|sai\w* do (?:nao perturbe|modo silencioso)|volta a me ouvir)\b", t):
+        return Comando("nao_perturbe", valor=0)
+    if re.search(r"\bnao (?:me )?perturb\w*\b|\bmodo silencioso\b|\bfica quiet\w*\b|\bsilencio total\b", t):
+        return Comando("nao_perturbe", valor=duracao(t) or 3600)
 
     # Ditado: digita o texto falado (com acentos) na janela em foco.
     m = re.match(r"^(?:digit[ae]|digitar|escrev[ae]|escrever)\b\s*(.*)$", t)

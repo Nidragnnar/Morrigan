@@ -43,10 +43,10 @@ PALAVRAS = Config().palavras_ativacao + ["morrigã", "morigan"]
     ("pesquisa no youtube por receita de pão", Comando("youtube", "receita de pão")),
     ("pesquisar", Comando("pesquisar")),
     ("abre o YouTube", Comando("abrir", "YouTube")),
-    ("timer de 5 minutos", Comando("lembrete", "", 300)),
-    ("time de 5 minutos.", Comando("lembrete", "", 300)),
-    ("põe um cronômetro de 30 segundos", Comando("lembrete", "", 30)),
-    ("marca uma hora e meia", Comando("lembrete", "", 5400)),
+    ("timer de 5 minutos", Comando("timer", "", 300)),
+    ("time de 5 minutos.", Comando("timer", "", 300)),
+    ("põe um cronômetro de 30 segundos", Comando("timer", "", 30)),
+    ("marca uma hora e meia", Comando("timer", "", 5400)),
     ("me lembra daqui a 10 minutos de tirar o bolo do forno", Comando("lembrete", "tirar o bolo do forno", 600)),
     ("Me avisa em meia hora pra ligar pro João.", Comando("lembrete", "ligar pro João.", 1800)),
     ("me lembra em 2 horas que a reunião começa", Comando("lembrete", "a reunião começa", 7200)),
@@ -361,6 +361,62 @@ def test_ajustar_voz_tem_limites(tmp_path, monkeypatch):
 ])
 def test_teclas_faladas(frase, esperado):
     assert interpretar(frase) == esperado
+
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("timer do arroz de 10 minutos", Comando("timer", "do arroz", 600)),
+    ("timer de 15 minutos pro bolo", Comando("timer", "pro bolo", 900)),
+    ("põe um timer da lasanha de 40 minutos", Comando("timer", "da lasanha", 2400)),
+    ("soneca", Comando("soneca", valor=300)),
+    ("mais 10 minutos", Comando("soneca", valor=600)),
+    ("adia o alarme por 5 minutos", Comando("soneca", valor=300)),
+    ("me lembra de novo em 15 minutos", Comando("soneca", valor=900)),
+    ("mais alto", Comando("volume_subir", valor=10)),
+    ("quantos dias faltam para o Natal?", Comando("datas", "dias", hora="12-25")),
+    ("quantos dias faltam pro dia 15 de março", Comando("datas", "dias", hora="03-15")),
+    ("que dia da semana cai 25 de dezembro", Comando("datas", "semana", hora="12-25")),
+    ("não me perturbe", Comando("nao_perturbe", valor=3600)),
+    ("não me perturbe por 2 horas", Comando("nao_perturbe", valor=7200)),
+    ("fica quieta por 30 minutos", Comando("nao_perturbe", valor=1800)),
+    ("pode voltar", Comando("nao_perturbe", valor=0)),
+])
+def test_rodada_soneca_datas(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def test_timer_com_nome_e_soneca(tmp_path):
+    from datetime import datetime as dt, timedelta as td
+    agora = [dt(2026, 11, 30, 12, 0)]
+    avisos = []
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", avisar=avisos.append,
+                          arquivo_agenda=tmp_path / "l.json", relogio=lambda: agora[0])
+    ex.agenda.parar()
+    assert ex.executar(interpretar("timer do arroz de 10 minutos")) == "Timer do arroz de 10 minutos começando agora."
+    assert ex.executar(Comando("lembretes_listar")) == "Você tem 1: timer do arroz, hoje às 12 horas e 10."
+    assert ex.executar(Comando("soneca", valor=300)) == "Não teve nenhum aviso agora há pouco para adiar."
+    agora[0] += td(minutes=10, seconds=1)
+    ex.agenda.verificar()
+    assert avisos == ["O timer do arroz terminou."]
+    assert ex.executar(Comando("soneca", valor=300)) == "Certo, te aviso de novo em 5 minutos."
+    agora[0] += td(minutes=5, seconds=1)
+    ex.agenda.verificar()
+    assert avisos[-1] == "O timer do arroz terminou."
+
+
+@pytest.mark.parametrize("hoje, frase, resposta", [
+    ((2026, 11, 29), "quantos dias faltam para o Natal?", "Faltam 26 dias para 25 de dezembro, sexta-feira."),
+    ((2026, 12, 24), "quantos dias faltam para o Natal", "Falta 1 dia para 25 de dezembro, sexta-feira."),
+    ((2026, 12, 25), "quantos dias faltam pro natal", "É hoje! 25 de dezembro."),
+    ((2026, 12, 26), "quantos dias faltam para o Natal", "Faltam 364 dias para 25 de dezembro de 2027, sábado."),
+    ((2026, 11, 29), "que dia da semana cai 25 de dezembro", "25 de dezembro cai numa sexta-feira."),
+    ((2026, 11, 29), "que dia da semana cai 5 de dezembro", "5 de dezembro cai num sábado."),
+    ((2026, 11, 29), "quantos dias faltam pro dia 31 de fevereiro", "Essa data não existe."),
+])
+def test_datas(hoje, frase, resposta):
+    from datetime import datetime as dt
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", relogio=lambda: dt(*hoje, 10, 0))
+    ex.agenda.parar()
+    assert ex.executar(interpretar(frase)) == resposta
 
 
 def test_config_local_por_cima(tmp_path):

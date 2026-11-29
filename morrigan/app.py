@@ -139,6 +139,24 @@ class Executor:
             return f"Abrindo {app.nome}."
         return f"Não achei {alvo}. Confira o caminho no config."
 
+    def datas(self, tipo: str, mes_dia: str) -> str:
+        """'dias' até a data (próxima ocorrência) ou 'semana' em que ela cai. mes_dia = 'MM-DD'."""
+        hoje = self.relogio().date()
+        mes, dia = (int(x) for x in mes_dia.split("-"))
+        try:
+            alvo = hoje.replace(month=mes, day=dia)
+            if alvo < hoje:
+                alvo = alvo.replace(year=hoje.year + 1)
+        except ValueError:
+            return "Essa data não existe."
+        quando = f"{alvo.day} de {MESES[alvo.month - 1]}" + (f" de {alvo.year}" if alvo.year != hoje.year else "")
+        if tipo == "semana":
+            return f"{quando[0].upper() + quando[1:]} cai {'num' if alvo.weekday() >= 5 else 'numa'} {DIAS[alvo.weekday()]}."
+        faltam = (alvo - hoje).days
+        if faltam == 0:
+            return f"É hoje! {quando[0].upper() + quando[1:]}."
+        return f"Falta{'m' if faltam > 1 else ''} {faltam} dia{'s' if faltam > 1 else ''} para {quando}, {DIAS[alvo.weekday()]}."
+
     def resumo(self) -> str:
         """Saudação + hora + data + clima + lembretes de hoje."""
         from .agenda import hora_curta
@@ -189,7 +207,10 @@ class Executor:
 
     def _descrever(self, item) -> str:
         from .agenda import quando_falado, quando_repetido
-        o_que = item.texto or (f"timer de {duracao_falada(item.segundos)}" if item.segundos else "alarme")
+        if item.tipo == "timer" and item.texto:
+            o_que = f"timer {item.texto}"
+        else:
+            o_que = item.texto or (f"timer de {duracao_falada(item.segundos)}" if item.segundos else "alarme")
         if item.repetir:
             return f"{o_que}, {quando_repetido(item.dt, item.repetir)}"
         return f"{o_que}, {quando_falado(item.dt, self.relogio())}"
@@ -199,12 +220,25 @@ class Executor:
 
         from .agenda import calcular_quando, quando_falado, quando_repetido
         agora = self.relogio()
-        if c.acao == "lembrete":  # relativo: "daqui a 10 minutos", "timer de 5 minutos"
+        if c.acao == "lembrete":  # relativo: "daqui a 10 minutos"
             seg = int(c.valor or 0)
             item = self.agenda.adicionar(agora + timedelta(seconds=seg), c.alvo.rstrip("."), segundos=seg)
             if item.texto:
                 return f"Certo, te lembro em {duracao_falada(seg)}."
             return f"Timer de {duracao_falada(seg)} começando agora."
+        if c.acao == "timer":  # "timer de 5 minutos", "timer do arroz de 10 minutos"
+            seg = int(c.valor or 0)
+            nome = c.alvo.rstrip(".")
+            self.agenda.adicionar(agora + timedelta(seconds=seg), nome, segundos=seg, tipo="timer")
+            return f"Timer {nome + ' ' if nome else ''}de {duracao_falada(seg)} começando agora."
+        if c.acao == "soneca":
+            ultimo = self.agenda.ultimo_vencido
+            if not ultimo or agora - ultimo[1] > timedelta(minutes=30):
+                return "Não teve nenhum aviso agora há pouco para adiar."
+            item, seg = ultimo[0], int(c.valor or 300)
+            self.agenda.adicionar(agora + timedelta(seconds=seg), item.texto, segundos=item.segundos, tipo=item.tipo)
+            self.agenda.ultimo_vencido = None
+            return f"Certo, te aviso de novo em {duracao_falada(seg)}."
         if c.acao == "agendar":  # hora marcada
             quando = calcular_quando(c.hora, c.dia, agora, c.periodo)
             item = self.agenda.adicionar(quando, c.alvo.rstrip("."), c.repetir)
@@ -239,8 +273,10 @@ class Executor:
         a = c.acao
         if a == "encerrar":
             raise Encerrar
-        if a in ("lembrete", "agendar", "lembretes_listar", "timer_cancelar", "timer_restante"):
+        if a in ("lembrete", "timer", "soneca", "agendar", "lembretes_listar", "timer_cancelar", "timer_restante"):
             return self._lembretes(c)
+        if a == "datas":
+            return self.datas(c.alvo, c.hora)
         if a in ("memorizar", "memoria_listar", "memoria_esquecer"):
             return self._memoria(c)
         if a == "resumo":
@@ -385,6 +421,7 @@ class Morrigan:
         self.pedido_atalho = False
         self.sair = False
         self.ultima_fala = ""
+        self.silencio_ate: datetime | None = None  # "não me perturbe"
         self.avisos: queue.Queue[str] = queue.Queue()
         self.bandeja = None
         try:
@@ -441,6 +478,16 @@ class Morrigan:
                     "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}[cmd.alvo]
         if cmd.acao == "diagnostico":
             return self.diagnostico()
+        if cmd.acao == "nao_perturbe":
+            from datetime import timedelta
+            if not cmd.valor:
+                self.silencio_ate = None
+                self._estado("esperando")
+                return "Voltei. Pode me chamar."
+            self.silencio_ate = datetime.now() + timedelta(seconds=int(cmd.valor))
+            from .agenda import hora_curta
+            return (f"Certo, não vou atender pelo nome até as {hora_curta(self.silencio_ate)}. "
+                    f"Lembretes só na tela. Para me chamar, use o atalho.")
         if cmd.acao == "reiniciar_morrigan":
             self._falar("Reiniciando.")
             self.reiniciar()
@@ -504,17 +551,43 @@ class Morrigan:
         """Bipe descendente em paralelo: 'ouvi, estou pensando' sem atrasar nada."""
         threading.Thread(target=self.bipe, args=(False,), daemon=True).start()
 
+    def em_silencio(self) -> bool:
+        if self.silencio_ate and datetime.now() >= self.silencio_ate:
+            self.silencio_ate = None  # acabou o tempo
+        return self.silencio_ate is not None
+
     def _dar_avisos(self) -> None:
         while not self.avisos.empty():
             frase = self.avisos.get_nowait()
+            if self.em_silencio():
+                log.info("aviso só na tela (não perturbe): %s", frase)
+                continue  # a notificação na tela já saiu em _avisar
             self.alarme()
             self._falar(frase)
 
     # ----- escuta -----
 
+    def _abaixar_som(self) -> int | None:
+        """Se o PC estiver alto, baixa para ela te ouvir. Devolve o volume para restaurar."""
+        if not self.cfg.abaixar_ao_ouvir:
+            return None
+        try:
+            v = pc.volume_atual()
+            if v > 25 and not pc.esta_mudo():
+                pc.volume_definir(max(10, v // 3))
+                return v
+        except Exception as e:
+            log.warning("abaixar som: %s", e)
+        return None
+
     def _ouvir(self, espera: float) -> str:
         self._estado("ouvindo")
-        audio = self.cortador.proxima_fala(self.mic, espera_max=espera, pausar=self.voz.falando)
+        volume_antes = self._abaixar_som()
+        try:
+            audio = self.cortador.proxima_fala(self.mic, espera_max=espera, pausar=self.voz.falando)
+        finally:
+            if volume_antes is not None:
+                pc.volume_definir(volume_antes)  # devolve antes de executar o pedido
         if audio is None:
             self._estado("esperando")
             return ""
@@ -638,6 +711,10 @@ class Morrigan:
             log.info("fundo: %r (chamou=%s)", texto, chamou)
             if not chamou:
                 continue
+            if self.em_silencio():
+                cmd = interpretar(resto) if resto else None
+                if not (cmd and cmd.acao == "nao_perturbe" and not cmd.valor):
+                    continue  # em silêncio só atende "Morrigan, pode voltar"
             if not resto:  # só chamou o nome: espera o pedido
                 resto = self._ouvir_pedido()
             elif len(resto) >= 3:

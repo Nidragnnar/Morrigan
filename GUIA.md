@@ -43,7 +43,10 @@ iniciar com o Windows, reiniciar e sair.
 | O que está tocando | "que música é essa?", "o que está tocando?" (Spotify, YouTube no navegador e outros players) |
 | Spotify | "toca Linkin Park no Spotify" (abre a busca; o play é com você) |
 | Memória | "lembra que eu prefiro café sem açúcar", "meu nome é ...", "o que você sabe sobre mim?", "esquece que ...", "esquece tudo sobre mim" (pede confirmação) |
-| Timer | "timer de 5 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
+| Timer | "timer de 5 minutos", "timer do arroz de 10 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
+| Soneca | logo depois de um aviso: "soneca" (5 min), "mais 10 minutos", "adia por 15 minutos" |
+| Datas | "quantos dias faltam para o Natal?", "quantos dias faltam pro dia 15 de março?", "que dia da semana cai 25 de dezembro?" |
+| Não me perturbe | "não me perturbe" (1 hora), "fica quieta por 30 minutos", "pode voltar". Enquanto isso ela não atende pelo nome (o atalho funciona) e lembretes só aparecem na tela |
 | Lembrete | "me lembra daqui a 10 minutos de tirar o bolo", "me avisa em meia hora pra ligar pro João" |
 | Lembrete com hora | "me lembra amanhã às 9 de pagar a conta", "me lembra às 3 da tarde de buscar o carro", "me lembra na sexta às 18 de comprar pão" |
 | Lembrete repetido | "todo dia às 22h me lembra de tomar o remédio", "toda segunda às 8 me lembra da reunião" |
@@ -98,6 +101,7 @@ dos amigos. Os ajustes falados ("fala mais devagar") são gravados lá automatic
 - `[clima] cidade`: sua cidade, ex.: `cidade = "Curitiba"`.
 - `[escuta] modo`: `ambos`, `palavra` ou `atalho`.
 - `[escuta] atalho`: a combinação de teclas.
+- `[escuta] abaixar_ao_ouvir`: com o PC alto (acima de 25%), ela baixa o volume enquanto escuta seu pedido e devolve depois.
 - `[voz] motor`: `piper` (masculina, a mais rápida), `kokoro` (mais natural; `kokoro_voz = "pf_dora"` feminina,
   `"pm_alex"`/`"pm_santa"` masculinas) ou `windows` (voz Maria). Para comparar, rode
   `ferramentas\amostras_voz.py` e ouça os arquivos da pasta `amostras`.
