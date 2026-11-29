@@ -218,6 +218,82 @@ def test_resumo_do_dia(tmp_path):
         "Hoje ainda tem 2 lembretes: reunião às 9 horas e 30; tomar o remédio às 22 horas.")
 
 
+@pytest.mark.parametrize("frase, esperado", [
+    ("muda para o Chrome", Comando("focar", "Chrome")),
+    ("vai pro Discord", Comando("focar", "Discord")),
+    ("volta para o VS Code", Comando("focar", "VS Code")),
+    ("maximiza", Comando("janela", "maximizar")),
+    ("maximiza essa janela", Comando("janela", "maximizar")),
+    ("minimiza essa janela", Comando("janela", "minimizar")),
+    ("fecha essa janela", Comando("janela", "fechar")),
+    ("fecha isso", Comando("janela", "fechar")),
+    ("troca de janela", Comando("alternar_janela")),
+    ("minimiza tudo", Comando("area_de_trabalho")),
+    ("fecha o Chrome", Comando("fechar", "Chrome")),
+    ("volta o som", Comando("som")),
+])
+def test_janelas_frases(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+@pytest.mark.parametrize("frase, resposta", [
+    ("quanto é 17 vezes 23?", "Dá 391."),
+    ("Quanto é 17 x 23?", "Dá 391."),
+    ("quanto é 15% de 230", "Dá 34,5."),
+    ("quanto é quinze por cento de duzentos e trinta", None),  # números grandes por extenso: cérebro
+    ("calcula 1.250,50 mais 349,50", "Dá 1600."),
+    ("quanto dá 100 dividido por 3", "Dá 33,333."),
+    ("quanto é raiz de 144", "Dá 12."),
+    ("quanto é 2 elevado a 10", "Dá 1024."),
+    ("quanto é 7 ao quadrado", "Dá 49."),
+    ("quanto é 10 menos 25", "Dá -15."),
+    ("quanto é 5 dividido por 0", "Não dá para dividir por zero."),
+    ("quanto é dois mais dois", "Dá 4."),
+])
+def test_calculadora(frase, resposta):
+    c = interpretar(frase)
+    if resposta is None:
+        assert c is None or c.acao != "calcular"
+        return
+    assert c.acao == "calcular", c
+    assert app_mod.Executor(Config(), [], perguntar=lambda p: "").executar(c) == resposta
+
+
+@pytest.mark.parametrize("frase", ["quanto é 9 elevado a 999999", "quanto é __import__"])
+def test_calculadora_segura(frase):
+    c = interpretar(frase)
+    if c and c.acao == "calcular":
+        assert app_mod.Executor(Config(), [], perguntar=lambda p: "").executar(c) == "Não consegui fazer essa conta."
+
+
+@pytest.mark.parametrize("frase", ["quanto custa um PS5", "quanto tempo falta", "quanto é o dólar hoje"])
+def test_nao_e_conta(frase):
+    c = interpretar(frase)
+    assert c is None or c.acao != "calcular"
+
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("quanto está o dólar?", Comando("cotacao", "USD")),
+    ("qual a cotação do euro", Comando("cotacao", "EUR")),
+    ("preço do bitcoin", Comando("cotacao", "BTC")),
+    ("cotação", Comando("cotacao")),
+    ("quais as notícias de hoje?", Comando("noticias")),
+    ("me fala as manchetes", Comando("noticias")),
+    ("pesquisa notícias do Corinthians", Comando("pesquisar", "notícias do Corinthians")),
+])
+def test_info_frases(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+@pytest.mark.parametrize("valor, texto", [
+    (5.5582, "5 reais e 56 centavos"), (1.0, "1 real"), (6.999, "7 reais"),
+    (331696, "331 mil e 696 reais"), (2000, "2 mil reais"),
+])
+def test_reais_falado(valor, texto):
+    from morrigan.info import reais_falado
+    assert reais_falado(valor) == texto
+
+
 M = "memorizar"
 
 

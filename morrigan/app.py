@@ -201,6 +201,35 @@ class Executor:
             return self._memoria(c)
         if a == "resumo":
             return self.resumo()
+        if a in ("cotacao", "noticias"):
+            from . import info
+            try:
+                return info.cotacao(c.alvo) if a == "cotacao" else info.noticias()
+            except Exception as e:
+                log.warning("%s: %s", a, e)
+                return "Não consegui buscar isso agora. Verifique a internet."
+        if a == "calcular":
+            from .calc import extrair, responder
+            # Vindo do cérebro, o alvo pode ser a conta em palavras.
+            return responder(c.alvo if not re.search(r"[a-z]", c.alvo) else (extrair("quanto é " + c.alvo) or c.alvo))
+        if a == "focar":
+            achadas = pc.janelas_do(c.alvo, self.apps, self.cfg.apelidos)
+            if achadas:
+                pc.focar(achadas[0])
+                return ""
+            app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos)
+            if app:  # não estava aberto: abre
+                pc.abrir_app(app)
+                return f"{app.nome} não estava aberto. Abrindo."
+            return f"Não achei {c.alvo} aberto."
+        if a == "janela":
+            hwnd = pc.janela_atual()
+            if hwnd:
+                pc.janela_mostrar(hwnd, c.alvo)
+            return ""
+        if a == "alternar_janela":
+            pc.alternar_janela()
+            return ""
         if a == "tocando":
             from .musica import frase_tocando, tocando_agora
             return frase_tocando(tocando_agora())

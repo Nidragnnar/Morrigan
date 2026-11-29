@@ -1,8 +1,9 @@
 # Morrigan: guia rápido
 
 Assistente de voz local para o PC. Tudo roda na sua máquina: o reconhecimento de fala
-(Whisper), a voz (Piper) e o "cérebro" (Ollama). Só vai para a internet o que você
-pede: pesquisas (abrem o navegador) e o clima (envia o nome da cidade ao Open-Meteo).
+(Whisper), a voz (Piper ou Kokoro) e o "cérebro" (Ollama). Só vai para a internet o que você
+pede: pesquisas (abrem o navegador), clima (envia o nome da cidade ao Open-Meteo),
+cotações (AwesomeAPI) e notícias (RSS do g1).
 
 ## Como abrir
 
@@ -51,7 +52,10 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 | Resumo do dia | "bom dia, Morrigan", "boa noite", "o que tenho pra hoje?" (hora, data, clima e lembretes de hoje) |
 | Hora e data | "que horas são?", "que dia é hoje?" |
 | Pesquisa | "pesquisa receita de bolo", "toca lofi no YouTube", "pesquisa no YouTube" (ela pergunta o quê) |
-| Janelas | "minimiza tudo" |
+| Janelas | "muda para o Chrome" (abre se não estiver aberto), "maximiza", "minimiza essa janela", "fecha essa janela", "troca de janela", "minimiza tudo" |
+| Contas | "quanto é 17 vezes 23?", "quanto é 15% de 230?", "raiz de 144", "2 elevado a 10" (conta exata, sem o cérebro) |
+| Cotações | "quanto está o dólar?", "cotação do euro", "preço do bitcoin", "cotação" (dólar e euro) |
+| Notícias | "quais as notícias de hoje?" (3 manchetes do g1) |
 | Energia | "bloqueia o computador", "desliga o PC" (pede confirmação e espera 1 minuto), "cancelar desligamento" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
