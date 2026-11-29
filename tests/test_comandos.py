@@ -43,6 +43,21 @@ PALAVRAS = Config().palavras_ativacao + ["morrigã", "morigan"]
     ("pesquisa no youtube por receita de pão", Comando("youtube", "receita de pao")),
     ("pesquisar", Comando("pesquisar")),
     ("abre o YouTube", Comando("abrir", "youtube")),
+    ("timer de 5 minutos", Comando("lembrete", "", 300)),
+    ("põe um cronômetro de 30 segundos", Comando("lembrete", "", 30)),
+    ("marca uma hora e meia", Comando("lembrete", "", 5400)),
+    ("me lembra daqui a 10 minutos de tirar o bolo do forno", Comando("lembrete", "tirar o bolo do forno", 600)),
+    ("Me avisa em meia hora pra ligar pro João.", Comando("lembrete", "ligar pro João.", 1800)),
+    ("me lembra em 2 horas que a reunião começa", Comando("lembrete", "a reunião começa", 7200)),
+    ("quanto falta?", Comando("timer_restante")),
+    ("cancela o timer", Comando("timer_cancelar")),
+    ("digita: Olá, tudo bem? Já chego aí.", Comando("digitar", "Olá, tudo bem? Já chego aí.")),
+    ("escreve Bom dia, pessoal!", Comando("digitar", "Bom dia, pessoal!")),
+    ("tira um print", Comando("print")),
+    ("bate uma foto da tela", Comando("print")),
+    ("como está o tempo?", Comando("clima", "hoje")),
+    ("vai chover amanhã?", Comando("clima", "amanha")),
+    ("qual a previsão do tempo", Comando("clima", "hoje")),
     ("bloqueia o computador", Comando("bloquear")),
     ("desliga o PC", Comando("desligar")),
     ("reinicia o computador", Comando("reiniciar")),
@@ -65,15 +80,16 @@ def test_vai_para_o_cerebro(frase):
 
 
 @pytest.mark.parametrize("frase, chamou, resto", [
-    ("Morrigan, abre o Chrome.", True, "abre o chrome"),
+    ("Morrigan, abre o Chrome.", True, "abre o Chrome."),
     ("Oi Morrigan", True, ""),
-    ("Ei, Morigan, que horas são?", True, "que horas sao"),
+    ("Ei, Morigan, que horas são?", True, "que horas são?"),
     ("Morrigã aumenta o volume", True, "aumenta o volume"),
-    ("Morridão. Toca lofi no YouTube.", True, "toca lofi no youtube"),
-    ("Mortadela é bom", False, "mortadela e bom"),
-    ("Morango com chocolate", False, "morango com chocolate"),
-    ("Moedas de ouro", False, "moedas de ouro"),
-    ("eu estava falando com o Morgan ontem", False, "eu estava falando com o morgan ontem"),
+    ("Morridão. Toca lofi no YouTube.", True, "Toca lofi no YouTube."),
+    ("Morrigan, digita: Olá, tudo bem?", True, "digita: Olá, tudo bem?"),
+    ("Mortadela é bom", False, "Mortadela é bom"),
+    ("Morango com chocolate", False, "Morango com chocolate"),
+    ("Moedas de ouro", False, "Moedas de ouro"),
+    ("eu estava falando com o Morgan ontem", False, "eu estava falando com o Morgan ontem"),
     ("abre o chrome", False, "abre o chrome"),
 ])
 def test_ativacao(frase, chamou, resto):
@@ -139,12 +155,61 @@ def test_pesquisa_sem_termo_pergunta(monkeypatch):
     assert calado.executar(Comando("youtube", "youtube")) == ""
 
 
+def test_pesquisa_youtube_vai_para_o_youtube(monkeypatch):
+    buscas = []
+    monkeypatch.setattr(app_mod.pc, "youtube", buscas.append)
+    monkeypatch.setattr(app_mod.pc, "pesquisar", lambda t: buscas.append("GOOGLE:" + t))
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "vídeo sobre Dragon Age")
+    ex.executar(Comando("pesquisar", "YouTube"))
+    assert buscas == ["vídeo sobre Dragon Age"]
+
+
 def test_abrir_site_quando_nao_e_programa(monkeypatch):
     abertos = []
     monkeypatch.setattr(app_mod.pc, "abrir_site", abertos.append)
     ex = app_mod.Executor(Config(), [], perguntar=lambda p: "")
     assert ex.executar(Comando("abrir", "youtube")) == "Abrindo youtube."
     assert abertos == ["https://www.youtube.com"]
+
+
+@pytest.mark.parametrize("seg, texto", [
+    (30, "30 segundos"), (60, "1 minuto"), (300, "5 minutos"),
+    (5400, "1 hora e 30 minutos"), (7261, "2 horas e 1 minuto e 1 segundo"),
+])
+def test_duracao_falada(seg, texto):
+    assert app_mod.duracao_falada(seg) == texto
+
+
+def test_dividir_frases():
+    from morrigan.voz import dividir_frases
+    assert dividir_frases("Ok. A capital é Paris. Quer mais alguma coisa?") == [
+        "Ok. A capital é Paris.", "Quer mais alguma coisa?"]
+
+
+def test_timer_avisa_e_cancela():
+    import time as t
+    avisos = []
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", avisar=avisos.append)
+    assert ex.executar(Comando("lembrete", "tirar o bolo.", 1)) == "Certo, te lembro em 1 segundo."
+    assert ex.executar(Comando("lembrete", "", 60)) == "Timer de 1 minuto começando agora."
+    assert ex.executar(Comando("timer_restante")).startswith("Faltam 1 segundo.")
+    t.sleep(1.4)
+    assert avisos == ["Lembrete: tirar o bolo"]
+    assert ex.executar(Comando("timer_cancelar")) == "Cancelei tudo."
+    assert ex.executar(Comando("timer_restante")) == "Não há nenhum timer ativo."
+
+
+def test_digitar_usa_texto_original(monkeypatch):
+    digitado = []
+    monkeypatch.setattr(app_mod.pc, "digitar", digitado.append)
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "")
+    ex.executar(interpretar("Digita: Olá, João! Já estou indo."))
+    assert digitado == ["Olá, João! Já estou indo."]
+
+
+def test_clima_sem_cidade():
+    from morrigan.clima import previsao
+    assert "config" in previsao("")
 
 
 def test_desligar_pede_confirmacao(monkeypatch):

@@ -128,6 +128,24 @@ def fechar(falado: str, apps: list[App], apelidos: dict[str, str]) -> int:
     return fechadas
 
 
+def digitar(texto: str) -> None:
+    """Digita o texto na janela em foco (aceita acentos)."""
+    import keyboard
+    keyboard.write(texto, delay=0.005)
+
+
+def print_tela() -> Path:
+    """Salva um print de todas as telas em Imagens\\Screenshots."""
+    from datetime import datetime
+
+    from PIL import ImageGrab
+    pasta = Path.home() / "Pictures" / "Screenshots"
+    pasta.mkdir(parents=True, exist_ok=True)
+    arq = pasta / f"Morrigan_{datetime.now():%Y-%m-%d_%H-%M-%S}.png"
+    ImageGrab.grab(all_screens=True).save(arq)
+    return arq
+
+
 def area_de_trabalho() -> None:
     import keyboard
     keyboard.send("windows+d")

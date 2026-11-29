@@ -12,6 +12,8 @@ dependencies = [
     "comtypes>=1.4",
     "keyboard>=0.13.5",
     "httpx>=0.27",
+    "pillow>=13.0.0",
+    "pystray>=0.19.5",
 ]
 
 [dependency-groups]

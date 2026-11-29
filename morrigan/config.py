@@ -24,6 +24,7 @@ class Config:
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_modelo: str = "qwen3.5:2b"
     apelidos: dict[str, str] = field(default_factory=dict)
+    cidade: str = ""
 
 
 def carregar(caminho: Path | None = None) -> Config:
@@ -48,4 +49,5 @@ def carregar(caminho: Path | None = None) -> Config:
     c.ollama_url = b.get("url", c.ollama_url)
     c.ollama_modelo = b.get("modelo", c.ollama_modelo)
     c.apelidos = dict(d.get("apelidos", {}))
+    c.cidade = d.get("clima", {}).get("cidade", c.cidade)
     return c

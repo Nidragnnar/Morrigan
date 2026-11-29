@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
+import os
+import queue
 import re
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
 
@@ -60,22 +63,96 @@ SITES = {
 }
 
 
+def duracao_falada(seg: int) -> str:
+    """5400 -> '1 hora e 30 minutos'."""
+    h, resto = divmod(int(seg), 3600)
+    m, s = divmod(resto, 60)
+    partes = []
+    if h:
+        partes.append(f"{h} hora{'s' if h > 1 else ''}")
+    if m:
+        partes.append(f"{m} minuto{'s' if m > 1 else ''}")
+    if s or not partes:
+        partes.append(f"{s} segundo{'s' if s != 1 else ''}")
+    return " e ".join(partes)
+
+
+@dataclass
+class Lembrete:
+    fim: float
+    texto: str
+    segundos: int
+    timer: threading.Timer
+
+
 class Executor:
     """Executa um Comando e devolve a frase que a Morrigan fala.
 
-    perguntar(frase) fala a frase e devolve o que o usuário respondeu ("" se nada)."""
+    perguntar(frase) fala a frase e devolve o que o usuário respondeu ("" se nada).
+    avisar(frase) é chamado (de outra thread) quando um timer ou lembrete vence."""
 
-    def __init__(self, cfg: Config, apps: list[pc.App], perguntar: Callable[[str], str]) -> None:
-        self.cfg, self.apps, self.perguntar = cfg, apps, perguntar
+    def __init__(self, cfg: Config, apps: list[pc.App], perguntar: Callable[[str], str],
+                 avisar: Callable[[str], None] = lambda frase: None) -> None:
+        self.cfg, self.apps, self.perguntar, self.avisar = cfg, apps, perguntar, avisar
+        self.lembretes: list[Lembrete] = []
 
     def confirmar(self, pergunta: str) -> bool:
         r = normalizar(self.perguntar(pergunta))
         return r in SIM or r.startswith("sim")
 
+    def _vencer(self, lem: Lembrete) -> None:
+        if lem in self.lembretes:
+            self.lembretes.remove(lem)
+        if lem.texto:
+            self.avisar(f"Lembrete: {lem.texto}")
+        else:
+            self.avisar(f"O timer de {duracao_falada(lem.segundos)} terminou.")
+
+    def _lembretes(self, c: Comando) -> str:
+        if c.acao == "lembrete":
+            seg = int(c.valor or 0)
+            lem = Lembrete(time.monotonic() + seg, c.alvo.rstrip("."), seg, None)  # type: ignore[arg-type]
+            lem.timer = threading.Timer(seg, self._vencer, args=(lem,))
+            lem.timer.daemon = True
+            self.lembretes.append(lem)
+            lem.timer.start()
+            if lem.texto:
+                return f"Certo, te lembro em {duracao_falada(seg)}."
+            return f"Timer de {duracao_falada(seg)} começando agora."
+        if c.acao == "timer_cancelar":
+            n = len(self.lembretes)
+            for lem in self.lembretes:
+                lem.timer.cancel()
+            self.lembretes.clear()
+            return "Cancelei tudo." if n else "Não há nenhum timer ativo."
+        # timer_restante
+        if not self.lembretes:
+            return "Não há nenhum timer ativo."
+        prox = min(self.lembretes, key=lambda x: x.fim)
+        falta = duracao_falada(max(1, round(prox.fim - time.monotonic())))
+        return f"Faltam {falta}." + (f" Há mais {len(self.lembretes) - 1} na fila." if len(self.lembretes) > 1 else "")
+
     def executar(self, c: Comando) -> str:
         a = c.acao
         if a == "encerrar":
             raise Encerrar
+        if a in ("lembrete", "timer_cancelar", "timer_restante"):
+            return self._lembretes(c)
+        if a == "digitar":
+            pc.digitar(c.alvo)
+            return ""
+        if a == "print":
+            pc.print_tela()
+            return "Print salvo na pasta Imagens, Screenshots."
+        if a == "clima":
+            from .clima import previsao
+            try:
+                return previsao(self.cfg.cidade, c.alvo or "hoje")
+            except Exception as e:  # sem internet etc.
+                log.warning("clima: %s", e)
+                return "Não consegui ver o clima agora. Verifique a internet."
+        if a == "pesquisar" and normalizar(c.alvo) == "youtube":
+            a = "youtube"  # "pesquisa no YouTube" que veio como pesquisa comum
         if a in ("pesquisar", "youtube") and normalizar(c.alvo) in ("", "youtube", "google", "internet"):
             onde = "no YouTube" if a == "youtube" else ""
             termo = self.perguntar(f"O que você quer procurar {onde}?".replace("  ", " ").replace(" ?", "?"))
@@ -150,10 +227,20 @@ class Morrigan:
     def __init__(self, cfg: Config) -> None:
         from .cerebro import Cerebro
         from .ouvido import Cortador, Microfone, Transcritor
-        from .voz import Voz, bipe
+        from .voz import Voz, alarme, bipe
 
         self.cfg = cfg
-        self.bipe = bipe
+        self.bipe, self.alarme = bipe, alarme
+        self.acordar = threading.Event()  # tira o loop da escuta de fundo
+        self.pedido_atalho = False
+        self.sair = False
+        self.avisos: queue.Queue[str] = queue.Queue()
+        self.bandeja = None
+        try:
+            from .bandeja import Bandeja
+            self.bandeja = Bandeja(self._sair)
+        except Exception as e:
+            log.warning("bandeja indisponível: %s", e)
         print("Carregando voz...")
         self.voz = Voz(cfg)
         print("Carregando reconhecimento de fala...")
@@ -165,23 +252,61 @@ class Morrigan:
         self.tem_cerebro = self.cerebro.disponivel()
         if self.tem_cerebro:
             threading.Thread(target=self.cerebro.aquecer, daemon=True).start()
-        self.executor = Executor(cfg, self.apps, self._perguntar)
+        self.executor = Executor(cfg, self.apps, self._perguntar, self._avisar)
         self.mic = Microfone()
-        self.ativado = threading.Event()
+
+    # ----- estado e eventos -----
+
+    def _estado(self, nome: str) -> None:
+        if self.bandeja:
+            self.bandeja.estado(nome)
+
+    def _falar(self, texto: str) -> None:
+        if texto:
+            self._estado("falando")
+            self.voz.falar(texto)
+            self._estado("esperando")
+
+    def _sair(self) -> None:
+        self.sair = True
+        self.voz.parar()
+        self.acordar.set()
+
+    def _avisar(self, frase: str) -> None:
+        """Chamado pelos timers (outra thread): o loop principal fala o aviso."""
+        self.avisos.put(frase)
+        self.acordar.set()
+
+    def _atalho(self) -> None:
+        if self.voz.falando.is_set():
+            self.voz.parar()  # atalho durante a fala = cala
+        else:
+            self.pedido_atalho = True
+            self.acordar.set()
+
+    def _dar_avisos(self) -> None:
+        while not self.avisos.empty():
+            frase = self.avisos.get_nowait()
+            self.alarme()
+            self._falar(frase)
 
     # ----- escuta -----
 
     def _ouvir(self, espera: float) -> str:
+        self._estado("ouvindo")
         audio = self.cortador.proxima_fala(self.mic, espera_max=espera, pausar=self.voz.falando)
         if audio is None:
+            self._estado("esperando")
             return ""
+        self._estado("pensando")
         t0 = time.monotonic()
         texto = self.ouvido.transcrever(audio)
         log.info("ouvi (%.1fs): %s", time.monotonic() - t0, texto)
+        self._estado("esperando")
         return texto
 
     def _perguntar(self, pergunta: str) -> str:
-        self.voz.falar(pergunta)
+        self._falar(pergunta)
         self.mic.limpar()
         self.bipe()
         _, resposta = remover_ativacao(self._ouvir(6), self.cfg.palavras_ativacao)
@@ -210,10 +335,15 @@ class Morrigan:
             if not self.tem_cerebro:
                 self.tem_cerebro = self.cerebro.disponivel()
             if not self.tem_cerebro:
-                self.voz.falar("Não entendi, e o Ollama não está rodando para eu pensar.")
+                self._falar("Não entendi, e o Ollama não está rodando para eu pensar.")
                 return False
+            self._estado("pensando")
             t0 = time.monotonic()
-            cmd, resposta = self.cerebro.pensar(frase)
+            try:
+                cmd, resposta = self.cerebro.pensar(frase)
+            except Exception as e:
+                log.warning("cérebro falhou: %s", e)
+                cmd, resposta = None, "Tive um problema para pensar nisso. Tente de novo."
             log.info("cérebro (%.1fs): %s | %s", time.monotonic() - t0, cmd, resposta)
             conversa = cmd is None
             # Modelo pequeno às vezes esquece o termo da busca: usa a própria frase.
@@ -221,9 +351,14 @@ class Morrigan:
                 cmd = Comando(cmd.acao, termo_da_frase(frase))
         if cmd is not None:
             log.info("comando: %s", cmd)
-            resposta = self.executor.executar(cmd)
-        if resposta:
-            self.voz.falar(resposta)
+            try:
+                resposta = self.executor.executar(cmd)
+            except Encerrar:
+                raise
+            except Exception as e:
+                log.exception("comando falhou: %s", cmd)
+                resposta = "Não consegui fazer isso."
+        self._falar(resposta)
         return conversa
 
     def _atender(self, frase: str) -> None:
@@ -241,20 +376,25 @@ class Morrigan:
         modo = self.cfg.modo
         if modo in ("atalho", "ambos"):
             import keyboard
-            keyboard.add_hotkey(self.cfg.atalho, self.ativado.set)
+            keyboard.add_hotkey(self.cfg.atalho, self._atalho)
         dica = []
         if modo in ("palavra", "ambos"):
             dica.append('diga "Morrigan"')
         if modo in ("atalho", "ambos"):
             dica.append(f"aperte {self.cfg.atalho.upper()}")
-        print(f"\nMorrigan pronta: {' ou '.join(dica)}. Feche esta janela para sair.\n")
-        self.voz.falar("Morrigan pronta.")
+        print(f"\nMorrigan pronta: {' ou '.join(dica)}. Para sair: \"tchau Morrigan\" ou o ícone perto do relógio.\n")
+        log.info("pronta (modo=%s, modelo=%s, voz=%s)", modo, self.cfg.ollama_modelo, self.cfg.motor_voz)
+        self._falar("Morrigan pronta.")
         while True:
-            if self.ativado.is_set():
-                self.ativado.clear()
+            self.acordar.clear()
+            if self.sair:
+                return
+            self._dar_avisos()
+            if self.pedido_atalho:
+                self.pedido_atalho = False
                 self._atender(self._ouvir_pedido())
                 continue
-            audio = self.cortador.proxima_fala(self.mic, pausar=self.voz.falando, interromper=self.ativado)
+            audio = self.cortador.proxima_fala(self.mic, pausar=self.voz.falando, interromper=self.acordar)
             if audio is None or modo == "atalho":
                 continue
             texto = self.ouvido.transcrever(audio)
@@ -276,17 +416,36 @@ def configurar_log() -> None:
     )
 
 
+def ja_rodando() -> bool:
+    """Impede duas Morrigans ao mesmo tempo (ex.: início com o Windows + clique)."""
+    import ctypes
+    ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\MorriganAssistente")
+    return ctypes.windll.kernel32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
+
+
 def main() -> None:
+    # Sem janela (pythonw): não há console para os print().
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
     configurar_log()
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
+    if ja_rodando():
+        print("A Morrigan já está aberta (veja o ícone perto do relógio).")
+        log.info("segunda instância recusada")
+        return
     m = Morrigan(carregar())
     try:
         m.rodar()
     except (Encerrar, KeyboardInterrupt):
         m.voz.falar("Até mais.")
+    finally:
+        if m.bandeja:
+            m.bandeja.parar()
 
 
 if __name__ == "__main__":

@@ -1,41 +1,60 @@
 # Morrigan: guia rápido
 
 Assistente de voz local para o PC. Tudo roda na sua máquina: o reconhecimento de fala
-(Whisper), a voz (Piper) e o "cérebro" (Ollama). Nada é enviado para a internet,
-exceto quando você pede uma pesquisa (abre o navegador).
+(Whisper), a voz (Piper) e o "cérebro" (Ollama). Só vai para a internet o que você
+pede: pesquisas (abrem o navegador) e o clima (envia o nome da cidade ao Open-Meteo).
 
-## Como usar
+## Como abrir
 
-1. Dê dois cliques em `iniciar.bat`. Espere ouvir **"Morrigan pronta."** (leva uns 10 s).
-2. Chame de um destes jeitos:
-   - Fale **"Morrigan, abre o Chrome"** de uma vez, ou
-   - Fale **"Morrigan"**, espere o bipe e fale o pedido, ou
-   - Aperte **Ctrl+Alt+M**, espere o bipe e fale o pedido.
-3. Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
-4. Para sair: diga **"tchau Morrigan"** ou feche a janela.
+- **`iniciar-sem-janela.bat`**: abre só com o ícone **M** perto do relógio (recomendado).
+- **`iniciar.bat`**: abre com uma janela que mostra o que ela ouve e responde (bom para testar).
+- **Iniciar com o Windows**: clique com o botão direito no ícone **M** e marque "Iniciar com o Windows".
+
+Se tentar abrir duas vezes, a segunda avisa que ela já está aberta.
+
+## Como chamar
+
+- Fale **"Morrigan, abre o Chrome"** de uma vez, ou
+- Fale **"Morrigan"**, espere o bipe e fale o pedido, ou
+- Aperte **Ctrl+Alt+M**, espere o bipe e fale o pedido.
+
+Apertar **Ctrl+Alt+M enquanto ela fala** faz ela calar.
+Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
+
+**Cor do ícone:** azul-acinzentado = esperando · verde = ouvindo · amarelo = pensando · roxo = falando.
+
+**Para sair:** diga **"tchau Morrigan"** ou use "Sair" no menu do ícone.
 
 ## O que ela entende
 
 | Pedido | Exemplos |
 |---|---|
-| Abrir programa | "abre o Chrome", "abre o bloco de notas", "inicia o Steam" |
+| Abrir programa ou site | "abre o Chrome", "abre o bloco de notas", "abre o YouTube" |
 | Fechar programa | "fecha o Chrome" (igual a clicar no X; o programa pergunta se quer salvar) |
 | Abrir pasta | "abre a pasta de downloads", "abre documentos" |
 | Volume | "aumenta o volume", "abaixa o volume em 20", "volume em 30", "tira o som", "volta o som" |
 | Música/vídeo | "pausa a música", "continua", "próxima música", "música anterior" |
+| Timer | "timer de 5 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
+| Lembrete | "me lembra daqui a 10 minutos de tirar o bolo", "me avisa em meia hora pra ligar pro João" |
+| Ditado | "digita: Olá, tudo bem?" (escreve na janela que estiver em foco) |
+| Print | "tira um print" (salva em Imagens\Screenshots) |
+| Clima | "como está o tempo?", "vai chover amanhã?" (configure a cidade antes) |
 | Hora e data | "que horas são?", "que dia é hoje?" |
-| Pesquisa | "pesquisa receita de bolo", "toca lofi no YouTube" |
+| Pesquisa | "pesquisa receita de bolo", "toca lofi no YouTube", "pesquisa no YouTube" (ela pergunta o quê) |
 | Janelas | "minimiza tudo" |
 | Energia | "bloqueia o computador", "desliga o PC" (pede confirmação e espera 1 minuto), "cancelar desligamento" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
-## Ajustes (`config.toml`)
+Timers e lembretes somem se a Morrigan for fechada.
 
-- `modo`: `ambos`, `palavra` ou `atalho`.
-- `atalho`: a combinação de teclas.
+## Ajustes (`config.toml`, ou "Abrir configuração" no menu do ícone)
+
+- `[clima] cidade`: sua cidade, ex.: `cidade = "Curitiba"`.
+- `[escuta] modo`: `ambos`, `palavra` ou `atalho`.
+- `[escuta] atalho`: a combinação de teclas.
 - `[voz] motor`: `piper` (voz neural masculina) ou `windows` (voz Maria, feminina).
 - `[ouvido] modelo`: `small` (acerta mais) ou `base` (mais rápido).
-- `[cerebro] modelo`: o modelo do Ollama.
+- `[cerebro] modelo`: `qwen3.5:9b` (mais esperto, ~3 s) ou `qwen3.5:2b` (~0,6 s).
 - `[apelidos]`: o que você fala = nome do programa no Menu Iniciar.
 
-Se algo der errado, o registro fica em `morrigan.log`.
+Depois de mudar, feche e abra a Morrigan de novo. Se algo der errado, veja "Abrir registro" no menu.

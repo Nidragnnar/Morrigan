@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
+import time
 
 import numpy as np
 import sounddevice as sd
@@ -12,6 +14,21 @@ from .config import Config
 
 log = logging.getLogger(__name__)
 
+# Fala frase a frase: a primeira começa a tocar antes de sintetizar o resto.
+_FIM_FRASE = re.compile(r"(?<=[.!?…])\s+")
+
+
+def dividir_frases(texto: str) -> list[str]:
+    partes = [p.strip() for p in _FIM_FRASE.split(texto.strip()) if p.strip()]
+    # Junta pedaços muito curtos ("Ok.") ao seguinte para não picotar.
+    saida: list[str] = []
+    for p in partes:
+        if saida and len(saida[-1]) < 12:
+            saida[-1] += " " + p
+        else:
+            saida.append(p)
+    return saida
+
 
 class Voz:
     def __init__(self, cfg: Config) -> None:
@@ -19,6 +36,7 @@ class Voz:
         self._piper = None
         self._sapi = None
         self.falando = threading.Event()
+        self._parar = threading.Event()
         motor = cfg.motor_voz
         if motor == "piper":
             try:
@@ -48,19 +66,36 @@ class Voz:
             taxa = ch.sample_rate
         return (np.concatenate(partes) if partes else np.zeros(0, np.int16)), taxa
 
+    def parar(self) -> None:
+        """Corta a fala no meio (atalho apertado enquanto ela fala)."""
+        self._parar.set()
+
     def falar(self, texto: str) -> None:
         texto = texto.strip()
         if not texto:
             return
         print(f"Morrigan: {texto}")
+        self._parar.clear()
         self.falando.set()
         try:
-            if self._piper:
-                audio, taxa = self.sintetizar(texto)
-                sd.play(audio, taxa)
-                sd.wait()
-            elif self._sapi:
-                self._sapi.Speak(texto)
+            for frase in dividir_frases(texto):
+                if self._parar.is_set():
+                    break
+                if self._piper:
+                    audio, taxa = self.sintetizar(frase)
+                    sd.play(audio, taxa)
+                    fim = time.monotonic() + len(audio) / taxa + 0.5
+                    while time.monotonic() < fim and sd.get_stream().active:
+                        if self._parar.is_set():
+                            sd.stop()
+                            break
+                        time.sleep(0.02)
+                elif self._sapi:
+                    self._sapi.Speak(frase, 1)  # assíncrono
+                    while not self._sapi.WaitUntilDone(50):
+                        if self._parar.is_set():
+                            self._sapi.Speak("", 3)  # assíncrono + limpa a fila
+                            break
         finally:
             self.falando.clear()
 
@@ -74,3 +109,10 @@ def bipe(subindo: bool = True) -> None:
     env = np.minimum(1, np.minimum(np.arange(tom.size), np.arange(tom.size)[::-1]) / 200)
     sd.play((tom * env * 0.25).astype(np.float32), taxa)
     sd.wait()
+
+
+def alarme() -> None:
+    """Três bipes para timers e lembretes."""
+    for _ in range(3):
+        bipe(True)
+        time.sleep(0.12)

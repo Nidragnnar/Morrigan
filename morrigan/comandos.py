@@ -12,7 +12,8 @@ ACOES = (
     "abrir", "fechar", "pasta", "volume_subir", "volume_descer", "volume_definir",
     "mudo", "som", "midia_pausar", "midia_proxima", "midia_anterior", "hora", "data",
     "pesquisar", "youtube", "bloquear", "desligar", "reiniciar", "cancelar_desligar",
-    "area_de_trabalho", "encerrar",
+    "area_de_trabalho", "encerrar", "lembrete", "timer_restante", "timer_cancelar",
+    "digitar", "print", "clima",
 )
 
 NUMEROS = {
@@ -44,21 +45,33 @@ def normalizar(texto: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
+def _resto_original(original: str, resto_norm: str) -> str:
+    """Devolve o resto da frase com acentos e maiúsculas originais."""
+    if not resto_norm:
+        return ""
+    palavras = original.split()
+    for i in range(len(palavras)):
+        candidato = " ".join(palavras[i:])
+        if normalizar(candidato) == resto_norm:
+            return candidato.lstrip(" ,.;:!?-")
+    return resto_norm
+
+
 def remover_ativacao(texto: str, palavras: list[str]) -> tuple[bool, str]:
-    """Diz se a frase começa chamando a Morrigan e devolve o resto."""
+    """Diz se a frase começa chamando a Morrigan e devolve o resto (texto original)."""
     n = normalizar(texto)
     sem_saudacao = re.sub(r"^(?:oi|ei|e ai|ola|hey|ok)\s+", "", n)
     alvos = [normalizar(x) for x in palavras]
     for p in sorted(alvos, key=len, reverse=True):
         m = re.match(rf"^{re.escape(p)}\b\s*(.*)$", sem_saudacao)
         if m:
-            return True, m.group(1).strip()
+            return True, _resto_original(texto, m.group(1).strip())
     # Tolerância: primeira palavra parecida com o nome ("morridao", "moriga").
     primeira, _, resto = sem_saudacao.partition(" ")
     if primeira.startswith("mo") and len(primeira) >= 6:
         if difflib.SequenceMatcher(None, primeira, "morrigan").ratio() >= 0.72:
-            return True, resto.strip()
-    return False, n
+            return True, _resto_original(texto, resto.strip())
+    return False, texto.strip()
 
 
 def _numero(t: str) -> int | None:
@@ -69,6 +82,22 @@ def _numero(t: str) -> int | None:
         if re.search(rf"\b{nome}\b", t):
             return NUMEROS[nome]
     return None
+
+
+_UNIDADE = {"segundo": 1, "segundos": 1, "minuto": 60, "minutos": 60, "hora": 3600, "horas": 3600}
+_NUM = r"\d+|" + "|".join(sorted(NUMEROS, key=len, reverse=True))
+
+
+def duracao(t: str) -> int | None:
+    """'1 hora e 30 minutos' -> 5400; 'meia hora' -> 1800. None se não houver."""
+    total = 0
+    for n, u in re.findall(rf"\b({_NUM})\s+(segundos?|minutos?|horas?)\b", t):
+        total += (int(n) if n.isdigit() else NUMEROS[n]) * _UNIDADE[u]
+    if re.search(r"\bmeia hora\b", t):
+        total += 1800
+    elif re.search(r"\bhoras? e meia\b", t):
+        total += 1800
+    return total or None
 
 
 def _limpar_alvo(t: str) -> str:
@@ -83,6 +112,7 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def interpretar(texto: str) -> Comando | None:
     """Tenta entender a frase com regras fixas. None = deixa para o cérebro."""
+    texto_original = texto
     t = normalizar(texto)
     t = re.sub(r"\bpresquis", "pesquis", t)  # erro comum do reconhecimento
     t = re.sub(r"^(?:por favor|pfv|voce pode|pode|consegue|quero que voce|queria que voce)\s+", "", t)
@@ -93,6 +123,34 @@ def interpretar(texto: str) -> Comando | None:
     # Encerrar a própria Morrigan.
     if re.fullmatch(r"(?:pode )?(?:encerrar|desligar|fechar|dormir|descansar)(?: a)?(?: morrigan| voce)?|tchau(?: morrigan)?|ate mais", t):
         return Comando("encerrar")
+
+    # Timers e lembretes.
+    if re.search(r"\bcancel\w* (?:o |os |a |as |todos os )?(?:timers?|lembretes?|alarmes?|cronometros?)\b", t):
+        return Comando("timer_cancelar")
+    if re.search(r"\bquanto (?:tempo )?falta\b", t):
+        return Comando("timer_restante")
+    m = re.match(r"^(?:me )?(?:lembr\w*|avis\w*)(?: me)?\s+(?:daqui a|daqui|em|dentro de)\s+(.+)$", t)
+    if m:
+        seg = duracao(m.group(1))
+        if seg:
+            texto = re.split(r"\b(?:segundos?|minutos?|horas?|meia)\b", m.group(1))[-1]
+            texto = re.sub(r"^\s*(?:e meia\s*)?(?:de|da|do|para|pra|que|pro)?\s*", "", texto).strip()
+            return Comando("lembrete", _resto_original(texto_original, texto) if texto else "", seg)
+    if re.search(r"\b(?:timer|temporizador|cronometro|alarme)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
+        seg = duracao(t)
+        if seg:
+            return Comando("lembrete", "", seg)
+
+    # Ditado: digita o texto falado (com acentos) na janela em foco.
+    m = re.match(r"^(?:digit[ae]|digitar|escrev[ae]|escrever)\b\s*(.*)$", t)
+    if m and m.group(1):
+        return Comando("digitar", _resto_original(texto_original, m.group(1)))
+
+    # Print e clima.
+    if re.search(r"\b(?:tir\w*|faz\w*|bat\w*) (?:um |uma )?(?:print|captura|screenshot|foto da tela)\b|^print(?: da tela)?$", t):
+        return Comando("print")
+    if re.search(r"\b(?:clima|previsao do tempo|temperatura|vai chover|esta chovendo|como (?:esta|ta) o tempo|tempo (?:hoje|amanha|agora))\b", t):
+        return Comando("clima", "amanha" if "amanha" in t else "hoje")
 
     # Desligar / reiniciar o PC (exigem confirmação no app).
     if re.search(r"cancel\w* (?:o )?(?:desligamento|reinicio|desligar)", t):

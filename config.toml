@@ -29,6 +29,10 @@ url = "http://127.0.0.1:11434"
 # "qwen3.5:9b": mais esperto, ~3 s por resposta. "qwen3.5:2b": ~0,6 s, mais fraco.
 modelo = "qwen3.5:9b"
 
+[clima]
+# Sua cidade, para "como está o tempo?" (ex.: "São Paulo"). Só o nome vai para o Open-Meteo.
+cidade = ""
+
 # Apelidos: o que você fala = nome do programa no Menu Iniciar.
 [apelidos]
 "navegador" = "Google Chrome"
