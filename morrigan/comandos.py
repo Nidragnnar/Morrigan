@@ -15,6 +15,7 @@ ACOES = (
     "area_de_trabalho", "encerrar", "lembrete", "timer_restante", "timer_cancelar",
     "digitar", "print", "clima", "agendar", "lembretes_listar",
     "memorizar", "memoria_listar", "memoria_esquecer", "tocando", "spotify", "resumo",
+    "focar", "janela", "alternar_janela", "calcular", "cotacao", "noticias",
 )
 
 NUMEROS = {
@@ -205,7 +206,7 @@ def interpretar(texto: str) -> Comando | None:
     """Tenta entender a frase com regras fixas. None = deixa para o cérebro."""
     c = _interpretar(texto)
     # Devolve acentos ao termo de busca/programa: a Morrigan fala "música", não "musica".
-    if c and c.alvo and c.acao in ("pesquisar", "youtube", "spotify", "abrir", "fechar"):
+    if c and c.alvo and c.acao in ("pesquisar", "youtube", "spotify", "abrir", "fechar", "focar"):
         c = replace(c, alvo=_trecho_original(texto, c.alvo))
     return c
 
@@ -222,6 +223,23 @@ def _interpretar(texto: str) -> Comando | None:
     # Encerrar a própria Morrigan.
     if re.fullmatch(r"(?:pode )?(?:encerrar|desligar|fechar|dormir|descansar)(?: a)?(?: morrigan| voce)?|tchau(?: morrigan)?|ate mais", t):
         return Comando("encerrar")
+
+    # Contas: resolvidas aqui, exatas (o cérebro às vezes erra matemática).
+    from .calc import extrair
+    expr = extrair(texto_original)
+    if expr:
+        return Comando("calcular", expr)
+
+    # Cotações e notícias.
+    m = re.search(r"\b(dolar|euro|bitcoin|libra|peso argentino)\b", t)
+    if m and re.search(r"\b(?:quanto|cotacao|preco|valor|como (?:esta|ta))\b", t):
+        return Comando("cotacao", {"dolar": "USD", "euro": "EUR", "bitcoin": "BTC", "libra": "GBP",
+                                   "peso argentino": "ARS"}[m.group(1)])
+    if re.search(r"\bcotac\w*\b|\bcomo (?:esta|ta)o? (?:o )?cambio\b", t):
+        return Comando("cotacao")
+    if re.search(r"\bnoticias?\b|\bmanchetes?\b|\bo que (?:esta )?acontec\w* (?:no mundo|no brasil|hoje)\b", t) \
+            and not re.match(r"^(?:pesquis|procur|busc)", t):
+        return Comando("noticias")
 
     # Resumo do dia: saudação sozinha ou pedido de resumo.
     if re.fullmatch(r"(?:(?:oi|ola|e ai)\s+)?(?:bom dia|boa tarde|boa noite)(?: morrigan)?", t) \
@@ -325,6 +343,17 @@ def _interpretar(texto: str) -> Comando | None:
     # Área de trabalho.
     if re.search(r"\bminimiz\w* tudo\b|\bmostr\w* a area de trabalho\b", t):
         return Comando("area_de_trabalho")
+
+    # Janelas: a que está em foco, trocar e trazer um programa para a frente.
+    m = re.fullmatch(r"(maximiz\w*|minimiz\w*|fech\w*)(?: (?:essa|esta|a|aquela) janela| isso| a janela| essa| esta)?", t)
+    if m and (m.group(0) != m.group(1) or not m.group(1).startswith("fech")):
+        modo = "maximizar" if m.group(1).startswith("maxim") else ("minimizar" if m.group(1).startswith("minim") else "fechar")
+        return Comando("janela", modo)
+    if re.search(r"\b(?:troc\w*|alter\w*|mud\w*) de janela\b|\bjanela anterior\b|^alt tab$", t):
+        return Comando("alternar_janela")
+    m = re.match(r"^(?:mud\w*|vai|v[aá]|volt\w*|troc\w*|alterna\w*|mostr\w*|traz\w*)\s+(?:para|pra|pro|no|na)\s+(?:o |a )?(.+)$", t)
+    if m:
+        return Comando("focar", _limpar_alvo(m.group(1)))
 
     # O que está tocando e Spotify.
     if re.search(r"\b(?:que|qual) (?:e )?(?:o nome (?:da|dessa|desta) |essa |esta )?musica(?: (?:e essa|e esta|esta tocando|ta tocando|tocando))?\b"

@@ -109,23 +109,58 @@ def janelas() -> list[tuple[int, str, str]]:
     return saida
 
 
-def fechar(falado: str, apps: list[App], apelidos: dict[str, str]) -> int:
-    """Fecha (como clicar no X) as janelas do programa. Devolve quantas."""
+def janelas_do(falado: str, apps: list[App], apelidos: dict[str, str]) -> list[int]:
+    """Janelas do programa falado (pelo processo ou pelo fim do título)."""
     alvo = normalizar(falado)
+    alvo = {normalizar(k): normalizar(v) for k, v in apelidos.items()}.get(alvo, alvo)
     app = achar_app(falado, apps, apelidos)
     nomes = {alvo}
     if app:
         nomes.add(normalizar(app.nome))
         if app.exe:
             nomes.add(app.exe)
-    fechadas = 0
+    achadas = []
     for hwnd, titulo, proc in janelas():
         p = normalizar(Path(proc).stem)
         t = normalizar(titulo)
         if p in nomes or any(n and (t == n or t.endswith(" " + n)) for n in nomes):
-            user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
-            fechadas += 1
-    return fechadas
+            achadas.append(hwnd)
+    return achadas
+
+
+def fechar(falado: str, apps: list[App], apelidos: dict[str, str]) -> int:
+    """Fecha (como clicar no X) as janelas do programa. Devolve quantas."""
+    achadas = janelas_do(falado, apps, apelidos)
+    for hwnd in achadas:
+        user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
+    return len(achadas)
+
+
+def focar(hwnd: int) -> None:
+    """Traz a janela para a frente (restaura se estiver minimizada)."""
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    # O Windows só deixa trocar o foco se "houve tecla": um Alt solto libera.
+    user32.keybd_event(0x12, 0, 0, 0)
+    user32.keybd_event(0x12, 0, 2, 0)
+    user32.SetForegroundWindow(hwnd)
+
+
+def janela_atual() -> int:
+    return user32.GetForegroundWindow()
+
+
+def janela_mostrar(hwnd: int, modo: str) -> None:
+    """modo: 'maximizar', 'minimizar' ou 'fechar'."""
+    if modo == "fechar":
+        user32.PostMessageW(hwnd, 0x0010, 0, 0)
+    else:
+        user32.ShowWindow(hwnd, 3 if modo == "maximizar" else 6)  # SW_MAXIMIZE / SW_MINIMIZE
+
+
+def alternar_janela() -> None:
+    import keyboard
+    keyboard.send("alt+tab")
 
 
 def digitar(texto: str) -> None:

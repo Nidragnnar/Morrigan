@@ -18,7 +18,7 @@ Pedido de ação: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se 
 Ex.: "abre o de mensagem, o discord" -> abrir, "discord".
 Senão: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas).
 Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: peça para repetir.
-Clima: use a ação "clima". Sem acesso a notícias. Não invente; se não souber, diga."""
+Clima, cotações e notícias: use as ações "clima", "cotacao" (alvo USD, EUR ou BTC) e "noticias". Não invente; se não souber, diga."""
 
 ESQUEMA = {
     "type": "object",
