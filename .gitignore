@@ -5,6 +5,7 @@ ollama-models/
 .venv/
 vozes/
 *.log
+*.log.*
 # Dados pessoais da Morrigan
 lembretes.json*
 memoria.json*

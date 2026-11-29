@@ -31,6 +31,8 @@ COMO USAR
 O QUE ELA SABE FAZER: veja o arquivo GUIA.md (abre no Bloco de Notas).
 
 DEU PROBLEMA?
+- Diga "Morrigan, faz um diagnóstico": ela confere microfone, cérebro e
+  internet e fala o que está errado.
 - Rode o instalar.bat de novo: ele pula o que já está pronto.
 - Clique com o botão direito no "M" > "Abrir registro" e mande o arquivo
   para quem te passou a Morrigan.

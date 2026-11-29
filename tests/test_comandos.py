@@ -294,6 +294,66 @@ def test_reais_falado(valor, texto):
     assert reais_falado(valor) == texto
 
 
+@pytest.mark.parametrize("frase, esperado", [
+    ("repete", Comando("repetir")),
+    ("pode repetir?", Comando("repetir")),
+    ("o que você disse?", Comando("repetir")),
+    ("fala mais devagar", Comando("voz_ajuste", "devagar")),
+    ("fale mais rápido", Comando("voz_ajuste", "rapido")),
+    ("fala mais baixo", Comando("voz_ajuste", "baixo")),
+    ("fala mais alto, por favor", Comando("voz_ajuste", "alto")),
+    ("deixa sua voz mais baixinho", Comando("voz_ajuste", "baixo")),
+    ("aumenta o volume", Comando("volume_subir", valor=10)),  # volume do PC continua igual
+    ("mais alto", Comando("volume_subir", valor=10)),
+    ("faz um diagnóstico", Comando("diagnostico")),
+    ("reinicia", Comando("reiniciar_morrigan")),
+    ("reinicia a Morrigan", Comando("reiniciar_morrigan")),
+    ("reinicia o computador", Comando("reiniciar")),
+])
+def test_sobre_a_morrigan(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def test_salvar_valor_preserva_comentarios(tmp_path):
+    from morrigan.config import carregar, salvar_valor
+    arq = tmp_path / "config.toml"
+    arq.write_text('[voz]\n# comentário importante\nmotor = "piper"\n\n[cerebro]\nmodelo = "qwen3:8b"\n',
+                   encoding="utf-8")
+    salvar_valor("voz", "velocidade", 1.15, arq)   # cria
+    salvar_valor("voz", "velocidade", 0.85, arq)   # troca
+    salvar_valor("voz", "volume", 1.25, arq)
+    texto = arq.read_text(encoding="utf-8")
+    assert "# comentário importante" in texto and texto.count("velocidade =") == 1
+    c = carregar(arq)
+    assert (c.voz_velocidade, c.voz_volume, c.motor_voz, c.ollama_modelo) == (0.85, 1.25, "piper", "qwen3:8b")
+
+
+def test_ajustar_voz_tem_limites(tmp_path, monkeypatch):
+    from morrigan import config as config_mod
+    from morrigan.voz import Voz
+    arq = tmp_path / "config.toml"
+    arq.write_text("[voz]\n", encoding="utf-8")
+    monkeypatch.setattr(config_mod, "RAIZ", tmp_path)
+    v = Voz.__new__(Voz)  # sem carregar modelo de voz
+    v.cfg, v._sapi = Config(), None
+    for _ in range(10):
+        v.ajustar("rapido")
+        v.ajustar("baixo")
+    assert (v.cfg.voz_velocidade, v.cfg.voz_volume) == (1.6, 0.25)
+    assert config_mod.carregar(arq).voz_velocidade == 1.6
+
+
+def test_escolher_microfone():
+    from morrigan.ouvido import escolher_microfone
+    devs = [{"name": "Alto-falantes (fifine)", "max_input_channels": 0},
+            {"name": "Microfone (fifine Headset)", "max_input_channels": 1},
+            {"name": "Microfone (Webcam)", "max_input_channels": 2}]
+    assert escolher_microfone(devs, "fifine") == 1  # pula a saída de som com o mesmo nome
+    assert escolher_microfone(devs, "WEBCAM") == 2
+    assert escolher_microfone(devs, "") is None
+    assert escolher_microfone(devs, "inexistente") is None
+
+
 M = "memorizar"
 
 

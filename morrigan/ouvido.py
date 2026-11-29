@@ -20,26 +20,78 @@ QUADRO = 480  # 30 ms
 VOCABULARIO = "Morrigan. Chrome, YouTube, Discord, Steam, Spotify, VS Code."
 
 
-class Microfone:
-    """Fonte de áudio ao vivo: quadros int16 de 30 ms."""
+def escolher_microfone(dispositivos: list[dict], nome: str) -> int | None:
+    """Índice do microfone cujo nome contém 'nome' (None = padrão do Windows)."""
+    if not nome.strip():
+        return None
+    n = nome.lower()
+    for i, d in enumerate(dispositivos):
+        if d.get("max_input_channels", 0) > 0 and n in d.get("name", "").lower():
+            return i
+    return None
 
-    def __init__(self) -> None:
-        import sounddevice as sd
+
+class Microfone:
+    """Fonte de áudio ao vivo: quadros int16 de 30 ms.
+
+    Se ficar 3 s sem áudio (fone desconectado, troca de dispositivo), reabre sozinho."""
+
+    SEM_AUDIO = 3.0
+
+    def __init__(self, nome: str = "") -> None:
+        self.nome = nome
         self._fila: queue.Queue[np.ndarray] = queue.Queue(maxsize=2000)
-        self._stream = sd.InputStream(samplerate=TAXA, channels=1, dtype="int16",
-                                      blocksize=QUADRO, callback=self._cb)
-        self._stream.start()
+        self._stream = None
+        self._ultimo = time.monotonic()
+        self._tentativa = 0.0
+        self.dispositivo = ""
+        self._abrir()
+
+    def _abrir(self) -> bool:
+        import sounddevice as sd
+        self._tentativa = time.monotonic()
+        try:
+            if self._stream is not None:
+                try:
+                    self._stream.close()
+                except Exception:
+                    pass
+                self._stream = None
+                # O PortAudio guarda a lista de dispositivos: reinicia para ver o fone de volta.
+                sd._terminate()
+                sd._initialize()
+            indice = escolher_microfone(list(sd.query_devices()), self.nome)
+            self._stream = sd.InputStream(samplerate=TAXA, channels=1, dtype="int16", device=indice,
+                                          blocksize=QUADRO, callback=self._cb)
+            self._stream.start()
+            self.dispositivo = sd.query_devices(indice if indice is not None else sd.default.device[0])["name"]
+            self._ultimo = time.monotonic()
+            log.info("microfone: %s", self.dispositivo)
+            return True
+        except Exception as e:
+            log.warning("sem microfone (%s); tento de novo em %.0f s", e, self.SEM_AUDIO)
+            self._stream = None
+            return False
 
     def _cb(self, dados, _frames, _tempo, _status) -> None:
+        self._ultimo = time.monotonic()
         try:
             self._fila.put_nowait(dados[:, 0].copy())
         except queue.Full:
             pass
 
+    @property
+    def funcionando(self) -> bool:
+        return self._stream is not None and time.monotonic() - self._ultimo < self.SEM_AUDIO
+
     def ler(self, timeout: float = 0.1) -> np.ndarray | None:
         try:
             return self._fila.get(timeout=timeout)
         except queue.Empty:
+            agora = time.monotonic()
+            if agora - self._ultimo > self.SEM_AUDIO and agora - self._tentativa > self.SEM_AUDIO:
+                log.warning("microfone parou de mandar áudio; reabrindo")
+                self._abrir()
             return None
 
     def limpar(self) -> None:
@@ -47,8 +99,9 @@ class Microfone:
             self._fila.get_nowait()
 
     def fechar(self) -> None:
-        self._stream.stop()
-        self._stream.close()
+        if self._stream is not None:
+            self._stream.stop()
+            self._stream.close()
 
 
 class FonteArquivo:
@@ -96,6 +149,8 @@ class Cortador:
         while True:
             if interromper is not None and interromper.is_set():
                 return None
+            if espera_max is not None and time.monotonic() - inicio > espera_max + 5 and not falando:
+                return None  # microfone mudo: não fica preso esperando
             q = fonte.ler()
             if q is None:
                 vazios += 1

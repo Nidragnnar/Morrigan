@@ -11,6 +11,7 @@ import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Callable
 
 from . import pc
@@ -337,11 +338,12 @@ class Morrigan:
         self.acordar = threading.Event()  # tira o loop da escuta de fundo
         self.pedido_atalho = False
         self.sair = False
+        self.ultima_fala = ""
         self.avisos: queue.Queue[str] = queue.Queue()
         self.bandeja = None
         try:
             from .bandeja import Bandeja
-            self.bandeja = Bandeja(self._sair)
+            self.bandeja = Bandeja(self._sair, self.reiniciar)
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
         print("Carregando voz...")
@@ -358,7 +360,7 @@ class Morrigan:
         self.executor = Executor(cfg, self.apps, self._perguntar, self._avisar,
                                  arquivo_agenda=RAIZ / "lembretes.json",
                                  arquivo_memoria=RAIZ / "memoria.json")
-        self.mic = Microfone()
+        self.mic = Microfone(cfg.microfone)
 
     # ----- estado e eventos -----
 
@@ -366,11 +368,66 @@ class Morrigan:
         if self.bandeja:
             self.bandeja.estado(nome)
 
-    def _falar(self, texto: str) -> None:
+    def _falar(self, texto: str, guardar: bool = True) -> None:
         if texto:
+            if guardar:
+                self.ultima_fala = texto  # para o "repete"
             self._estado("falando")
             self.voz.falar(texto)
             self._estado("esperando")
+
+    def _sobre_mim(self, cmd: Comando) -> str | None:
+        """Comandos sobre a própria Morrigan. None = não é um deles."""
+        if cmd.acao == "repetir":
+            if not self.ultima_fala:
+                return "Ainda não falei nada."
+            self._falar(self.ultima_fala, guardar=False)
+            return ""
+        if cmd.acao == "voz_ajuste":
+            self.voz.ajustar(cmd.alvo)
+            return {"devagar": "Assim, mais devagar, está melhor?", "rapido": "Assim, mais rápido, está melhor?",
+                    "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}[cmd.alvo]
+        if cmd.acao == "diagnostico":
+            return self.diagnostico()
+        if cmd.acao == "reiniciar_morrigan":
+            self._falar("Reiniciando.")
+            self.reiniciar()
+            return ""
+        return None
+
+    def diagnostico(self) -> str:
+        """Confere microfone, cérebro e internet e diz o que achou."""
+        import httpx
+        partes = []
+        if self.mic.funcionando:
+            partes.append(f"Microfone: {self.mic.dispositivo}, funcionando.")
+        else:
+            partes.append("Microfone: não estou recebendo áudio. Confira se o fone está conectado.")
+        try:
+            modelos = [m["name"] for m in self.cerebro.http.get("/api/tags").json().get("models", [])]
+            if self.cfg.ollama_modelo in modelos:
+                partes.append(f"Cérebro: {self.cfg.ollama_modelo}, pronto.")
+            else:
+                partes.append(f"Cérebro: o Ollama está aberto, mas falta o modelo {self.cfg.ollama_modelo}. "
+                              "Rode o instalador de novo.")
+        except Exception:
+            partes.append("Cérebro: o Ollama não está respondendo. Abra o Ollama pelo Menu Iniciar.")
+        try:
+            httpx.get("https://www.google.com/generate_204", timeout=5).raise_for_status()
+            partes.append("Internet: ok.")
+        except Exception:
+            partes.append("Internet: sem conexão. Pesquisa, clima, cotações e notícias não vão funcionar.")
+        partes.append(f"Lembretes ativos: {len(self.executor.agenda.listar())}.")
+        return " ".join(partes)
+
+    def reiniciar(self) -> None:
+        """Abre uma Morrigan nova (relê o config.toml) e encerra esta."""
+        import subprocess
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        exe = str(pythonw if pythonw.exists() else sys.executable)
+        subprocess.Popen([exe, "-m", "morrigan", "--reiniciado"], cwd=str(RAIZ),
+                         creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+        self._sair()
 
     def _sair(self) -> None:
         self.sair = True
@@ -443,6 +500,11 @@ class Morrigan:
         cmd = interpretar(frase)
         resposta = ""
         conversa = False
+        if cmd is not None:
+            sobre = self._sobre_mim(cmd)
+            if sobre is not None:
+                self._falar(sobre)
+                return False
         if cmd is None:
             if not self.tem_cerebro:
                 self.tem_cerebro = self.cerebro.disponivel()
@@ -525,17 +587,30 @@ class Morrigan:
 
 
 def configurar_log() -> None:
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s",
-        handlers=[logging.FileHandler(RAIZ / "morrigan.log", encoding="utf-8")],
-    )
+    from logging.handlers import RotatingFileHandler
+    # Até 1 MB por arquivo, guardando os 3 anteriores (morrigan.log.1, .2, .3).
+    arquivo = RotatingFileHandler(RAIZ / "morrigan.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s",
+                        handlers=[arquivo])
+    for barulhento in ("httpx", "httpcore", "faster_whisper"):
+        logging.getLogger(barulhento).setLevel(logging.WARNING)  # uma linha por pedido enche o registro
 
 
-def ja_rodando() -> bool:
-    """Impede duas Morrigans ao mesmo tempo (ex.: início com o Windows + clique)."""
+def pegar_trava(espera: float = 0.0) -> bool:
+    """Impede duas Morrigans ao mesmo tempo (ex.: início com o Windows + clique).
+
+    espera > 0: aguarda a anterior fechar (usado ao reiniciar)."""
     import ctypes
-    ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\MorriganAssistente")
-    return ctypes.windll.kernel32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
+    k = ctypes.windll.kernel32
+    fim = time.monotonic() + espera
+    while True:
+        h = k.CreateMutexW(None, False, "Local\\MorriganAssistente")
+        if k.GetLastError() != 183:  # ERROR_ALREADY_EXISTS
+            return True  # a trava fica aberta enquanto esta Morrigan viver
+        k.CloseHandle(h)
+        if time.monotonic() >= fim:
+            return False
+        time.sleep(0.5)
 
 
 def main() -> None:
@@ -549,7 +624,7 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
-    if ja_rodando():
+    if not pegar_trava(espera=15 if "--reiniciado" in sys.argv else 0):
         print("A Morrigan já está aberta (veja o ícone perto do relógio).")
         log.info("segunda instância recusada")
         return
