@@ -207,6 +207,20 @@ def test_digitar_usa_texto_original(monkeypatch):
     assert digitado == ["Olá, João! Já estou indo."]
 
 
+def test_escolher_cidade():
+    from morrigan.clima import escolher_local
+    res = [
+        {"name": "Rondonópolis", "admin1": "Mato Grosso", "country_code": "BR"},
+        {"name": "Rondón", "admin1": "Boyacá", "country_code": "CO"},
+        {"name": "Rondon", "admin1": "Paraná", "country_code": "BR"},
+        {"name": "Rondon", "admin1": "Friul", "country_code": "IT"},
+    ]
+    assert escolher_local("Rondon", res)["admin1"] == "Paraná"
+    assert escolher_local("Rondon, Friul", res)["country_code"] == "IT"
+    assert escolher_local("Rondonópolis", res)["admin1"] == "Mato Grosso"
+    assert escolher_local("Rondon", []) is None
+
+
 def test_clima_sem_cidade():
     from morrigan.clima import previsao
     assert "config" in previsao("")

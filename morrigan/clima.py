@@ -15,14 +15,32 @@ CONDICOES = {
 }
 
 
-def _local(cidade: str, http: httpx.Client) -> tuple[float, float, str] | None:
-    r = http.get("https://geocoding-api.open-meteo.com/v1/search",
-                 params={"name": cidade, "count": 1, "language": "pt", "format": "json"})
-    r.raise_for_status()
-    res = r.json().get("results") or []
-    if not res:
+def escolher_local(cidade: str, resultados: list[dict]) -> dict | None:
+    """Escolhe a cidade certa: nome exato > estado informado > Brasil > primeiro.
+
+    "Rondon" -> Rondon (PR), não Rondonópolis. "Rondon, Paraná" filtra pelo estado."""
+    from .comandos import normalizar
+    nome, _, estado = (normalizar(p) for p in cidade.partition(","))
+    if not resultados:
         return None
-    return res[0]["latitude"], res[0]["longitude"], res[0]["name"]
+
+    def nota(r: dict) -> tuple:
+        return (normalizar(r.get("name", "")) == nome,
+                bool(estado) and estado in normalizar(r.get("admin1", "")),
+                r.get("country_code") == "BR")
+
+    return max(resultados, key=nota)  # max é estável: empate fica com o mais relevante
+
+
+def _local(cidade: str, http: httpx.Client) -> tuple[float, float, str] | None:
+    nome = cidade.split(",")[0].strip()
+    r = http.get("https://geocoding-api.open-meteo.com/v1/search",
+                 params={"name": nome, "count": 10, "language": "pt", "format": "json"})
+    r.raise_for_status()
+    esc = escolher_local(cidade, r.json().get("results") or [])
+    if not esc:
+        return None
+    return esc["latitude"], esc["longitude"], esc["name"]
 
 
 def previsao(cidade: str, dia: str = "hoje") -> str:
