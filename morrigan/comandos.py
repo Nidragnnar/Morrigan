@@ -13,12 +13,13 @@ ACOES = (
     "mudo", "som", "midia_pausar", "midia_proxima", "midia_anterior", "hora", "data",
     "pesquisar", "youtube", "bloquear", "desligar", "reiniciar", "cancelar_desligar",
     "area_de_trabalho", "encerrar", "lembrete", "timer_restante", "timer_cancelar",
-    "digitar", "print", "clima",
+    "digitar", "print", "clima", "agendar", "lembretes_listar",
 )
 
 NUMEROS = {
     "zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5,
-    "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10, "quinze": 15, "vinte": 20,
+    "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10, "onze": 11, "doze": 12,
+    "quinze": 15, "vinte": 20,
     "vinte e cinco": 25, "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60,
     "setenta": 70, "setenta e cinco": 75, "oitenta": 80, "noventa": 90, "cem": 100,
 }
@@ -35,6 +36,12 @@ class Comando:
     acao: str
     alvo: str = ""
     valor: int | None = None
+    # Só para "agendar": hora "H:MM", dia ("hoje", "amanha", "depois", "sexta"...),
+    # repetir ("diario"/"semanal") e período falado ("manha", "tarde", "noite", "madrugada").
+    hora: str = ""
+    dia: str = ""
+    repetir: str = ""
+    periodo: str = ""
 
 
 def normalizar(texto: str) -> str:
@@ -55,6 +62,25 @@ def _resto_original(original: str, resto_norm: str) -> str:
         if normalizar(candidato) == resto_norm:
             return candidato.lstrip(" ,.;:!?-")
     return resto_norm
+
+
+def _trecho_original(original: str, trecho_norm: str) -> str:
+    """Acha o trecho (normalizado) dentro da frase original e devolve com acentos."""
+    alvo = trecho_norm.split()
+    if not alvo:
+        return ""
+    palavras = original.split()
+    norm = [normalizar(p) for p in palavras]
+    n = len(alvo)
+    for i in range(len(palavras)):
+        # Junta palavras do original até cobrir o trecho (uma palavra pode virar duas).
+        juntas, j = [], i
+        while j < len(palavras) and len(juntas) < n:
+            juntas += norm[j].split()
+            j += 1
+        if juntas == alvo:
+            return " ".join(palavras[i:j]).strip(" ,.;:!?-")
+    return trecho_norm
 
 
 def remover_ativacao(texto: str, palavras: list[str]) -> tuple[bool, str]:
@@ -100,6 +126,70 @@ def duracao(t: str) -> int | None:
     return total or None
 
 
+_DIAS = r"segunda|terca|quarta|quinta|sexta|sabado|domingo"
+_NUM_HORA = r"\d{1,2}|" + "|".join(sorted((k for k, v in NUMEROS.items() if 0 < v <= 12), key=len, reverse=True))
+_RE_HORA = re.compile(
+    rf"\b(?:as|a|para as|pras|pra)\s+(?P<h>{_NUM_HORA})"
+    r"(?:\s*h\s*(?P<m1>\d{2})?|\s+horas?(?:\s+e\s+(?P<m2>\d{1,2}|meia))?|\s+e\s+(?P<m3>\d{1,2}|meia)|\s+(?P<m4>\d{2})\b)?"
+    r"(?:\s+minutos?)?"
+    r"(?:\s+(?:da|de|na)\s+(?P<p>manha|tarde|noite|madrugada))?\b"
+)
+_RE_MEIO = re.compile(r"\b(?:ao |a |as )?(?P<x>meio dia|meia noite)(?:\s+e\s+(?P<m>\d{1,2}|meia))?\b")
+_RE_REPETIR = re.compile(rf"\b(?:todo dia|todos os dias|diariamente)\b|\b(?:toda|todas as|todo|todos os)\s+(?P<d>{_DIAS})s?(?: feiras?)?\b")
+_RE_DIA = re.compile(rf"\b(?P<d>depois de amanha|amanha|hoje)\b|\b(?:na |no |nesta |neste |proxima |proximo )?(?P<s>{_DIAS})(?: feira)?\b")
+_RE_VERBO = re.compile(r"\b(?:me )?(?:lembr\w*|avis\w*|acord\w*|despert\w*)(?: me)?\b|\b(?:coloc\w*|bot\w*|poe|cria\w*|marc\w*)?\s*(?:um )?(?:alarme|despertador)\b(?: para| pra)?")
+
+
+def _num(x: str | None) -> int:
+    if not x:
+        return 0
+    if x == "meia":
+        return 30
+    return int(x) if x.isdigit() else NUMEROS[x]
+
+
+def _agendar(t: str, original: str) -> Comando | None:
+    """Lembretes e alarmes com hora marcada: 'me lembra amanhã às 9 de pagar a conta'."""
+    if not _RE_VERBO.search(t):
+        return None
+    m = _RE_HORA.search(t)
+    periodo = ""
+    if m:
+        h = _num(m.group("h"))
+        mi = _num(m.group("m1") or m.group("m2") or m.group("m3") or m.group("m4"))
+        periodo = m.group("p") or ""
+        if periodo in ("tarde", "noite") and h < 12:
+            h += 12
+    else:
+        m = _RE_MEIO.search(t)
+        if not m:
+            return None
+        h = 12 if m.group("x") == "meio dia" else 0
+        mi = _num(m.group("m"))
+        periodo = "fixo"  # meio-dia/meia-noite não leva +12
+    if h > 23 or mi > 59:
+        return None
+    resto = t[:m.start()] + " " + t[m.end():]
+    repetir, dia = "", ""
+    r = _RE_REPETIR.search(resto)
+    if r:
+        repetir = "semanal" if r.group("d") else "diario"
+        dia = r.group("d") or ""
+        resto = resto[:r.start()] + " " + resto[r.end():]
+    else:
+        d = _RE_DIA.search(resto)
+        if d:
+            dia = {"depois de amanha": "depois", "amanha": "amanha", "hoje": "hoje"}.get(d.group("d") or "", d.group("s") or "")
+            resto = resto[:d.start()] + " " + resto[d.end():]
+    resto = _RE_VERBO.sub(" ", resto)
+    resto = re.sub(r"\s+", " ", resto).strip()
+    resto = re.sub(r"^(?:(?:de|da|do|para|pra|pro|que|e|o|a)\s+)+", "", resto)
+    resto = re.sub(r"(?:\s+(?:de|da|do|para|pra|e))+$", "", resto).strip()
+    texto = _trecho_original(original, resto) if resto else ""
+    # periodo preenchido = hora já é exata (não supor "às 5" = 17h).
+    return Comando("agendar", texto, hora=f"{h}:{mi:02d}", dia=dia, repetir=repetir, periodo=periodo)
+
+
 def _limpar_alvo(t: str) -> str:
     t = re.sub(r"^(?:o|a|os|as|um|uma|meu|minha|pra mim|para mim)\s+", "", t.strip())
     t = re.sub(r"\s+(?:pra mim|para mim|por favor|agora)$", "", t)
@@ -125,10 +215,20 @@ def interpretar(texto: str) -> Comando | None:
         return Comando("encerrar")
 
     # Timers e lembretes.
-    if re.search(r"\bcancel\w* (?:o |os |a |as |todos os )?(?:timers?|lembretes?|alarmes?|cronometros?)\b", t):
-        return Comando("timer_cancelar")
+    m = re.search(r"\bcancel\w* (?:o |os |a |as |todos os |todas as )?(timers?|lembretes?|alarmes?|cronometros?|tudo)\b"
+                  r"(?:\s+(?:de|da|do|para|pra|pro|que)\s+(.+))?", t)
+    if m:
+        tipo, texto = m.group(1), (m.group(2) or "").strip()
+        if texto:
+            return Comando("timer_cancelar", _trecho_original(texto_original, texto))
+        if tipo in ("lembretes", "tudo") or "todos" in t or "todas" in t:
+            return Comando("timer_cancelar", "todos")
+        return Comando("timer_cancelar", "proximo" if tipo == "lembrete" else "timers")
     if re.search(r"\bquanto (?:tempo )?falta\b", t):
         return Comando("timer_restante")
+    if re.search(r"\b(?:quais|que) (?:sao )?(?:os |meus )?lembretes\b|\blist\w* (?:os |meus )?lembretes\b"
+                 r"|\bo que (?:eu )?tenho (?:agendado|marcado)\b|^(?:meus )?lembretes$", t):
+        return Comando("lembretes_listar")
     m = re.match(r"^(?:me )?(?:lembr\w*|avis\w*)(?: me)?\s+(?:daqui a|daqui|em|dentro de)\s+(.+)$", t)
     if m:
         seg = duracao(m.group(1))
@@ -136,7 +236,11 @@ def interpretar(texto: str) -> Comando | None:
             texto = re.split(r"\b(?:segundos?|minutos?|horas?|meia)\b", m.group(1))[-1]
             texto = re.sub(r"^\s*(?:e meia\s*)?(?:de|da|do|para|pra|que|pro)?\s*", "", texto).strip()
             return Comando("lembrete", _resto_original(texto_original, texto) if texto else "", seg)
-    if re.search(r"\b(?:timer|temporizador|cronometro|alarme)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
+    agendado = _agendar(t, texto_original)
+    if agendado:
+        return agendado
+    # "time de 5 minutos": o reconhecimento costuma cortar o "r" de "timer".
+    if re.search(r"\b(?:timer|time|temporizador|cronometro|alarme)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
         seg = duracao(t)
         if seg:
             return Comando("lembrete", "", seg)

@@ -22,7 +22,7 @@ class Config:
     piper_lentidao: float = 0.95
     windows_voz: str = "Maria"
     ollama_url: str = "http://127.0.0.1:11434"
-    ollama_modelo: str = "qwen3.5:2b"
+    ollama_modelo: str = "qwen3:8b"
     apelidos: dict[str, str] = field(default_factory=dict)
     cidade: str = ""
 

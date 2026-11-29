@@ -12,7 +12,7 @@ from .config import Config
 
 log = logging.getLogger(__name__)
 
-# Curto de propósito: a Qwen 3.5 relê todo o texto a cada pergunta.
+# Curto de propósito: modelos como a Qwen 3.5 relêem todo o texto a cada pergunta.
 SISTEMA = """Você é Morrigan, assistente de voz do PC, em português do Brasil. Responda em JSON.
 Pedido de ação: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se não houver).
 Ex.: "abre o de mensagem, o discord" -> abrir, "discord".

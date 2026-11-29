@@ -77,66 +77,78 @@ def duracao_falada(seg: int) -> str:
     return " e ".join(partes)
 
 
-@dataclass
-class Lembrete:
-    fim: float
-    texto: str
-    segundos: int
-    timer: threading.Timer
-
-
 class Executor:
     """Executa um Comando e devolve a frase que a Morrigan fala.
 
     perguntar(frase) fala a frase e devolve o que o usuário respondeu ("" se nada).
-    avisar(frase) é chamado (de outra thread) quando um timer ou lembrete vence."""
+    avisar(frase) é chamado (de outra thread) quando um timer ou lembrete vence.
+    arquivo_agenda: onde guardar timers/lembretes (None = só na memória, para testes)."""
 
     def __init__(self, cfg: Config, apps: list[pc.App], perguntar: Callable[[str], str],
-                 avisar: Callable[[str], None] = lambda frase: None) -> None:
+                 avisar: Callable[[str], None] = lambda frase: None,
+                 arquivo_agenda=None, relogio: Callable[[], datetime] = datetime.now) -> None:
+        from .agenda import Agenda
         self.cfg, self.apps, self.perguntar, self.avisar = cfg, apps, perguntar, avisar
-        self.lembretes: list[Lembrete] = []
+        self.relogio = relogio
+        self.agenda = Agenda(arquivo_agenda, avisar, relogio)
 
     def confirmar(self, pergunta: str) -> bool:
         r = normalizar(self.perguntar(pergunta))
         return r in SIM or r.startswith("sim")
 
-    def _vencer(self, lem: Lembrete) -> None:
-        if lem in self.lembretes:
-            self.lembretes.remove(lem)
-        if lem.texto:
-            self.avisar(f"Lembrete: {lem.texto}")
-        else:
-            self.avisar(f"O timer de {duracao_falada(lem.segundos)} terminou.")
+    def _descrever(self, item) -> str:
+        from .agenda import quando_falado, quando_repetido
+        o_que = item.texto or (f"timer de {duracao_falada(item.segundos)}" if item.segundos else "alarme")
+        if item.repetir:
+            return f"{o_que}, {quando_repetido(item.dt, item.repetir)}"
+        return f"{o_que}, {quando_falado(item.dt, self.relogio())}"
 
     def _lembretes(self, c: Comando) -> str:
-        if c.acao == "lembrete":
+        from datetime import timedelta
+
+        from .agenda import calcular_quando, quando_falado, quando_repetido
+        agora = self.relogio()
+        if c.acao == "lembrete":  # relativo: "daqui a 10 minutos", "timer de 5 minutos"
             seg = int(c.valor or 0)
-            lem = Lembrete(time.monotonic() + seg, c.alvo.rstrip("."), seg, None)  # type: ignore[arg-type]
-            lem.timer = threading.Timer(seg, self._vencer, args=(lem,))
-            lem.timer.daemon = True
-            self.lembretes.append(lem)
-            lem.timer.start()
-            if lem.texto:
+            item = self.agenda.adicionar(agora + timedelta(seconds=seg), c.alvo.rstrip("."), segundos=seg)
+            if item.texto:
                 return f"Certo, te lembro em {duracao_falada(seg)}."
             return f"Timer de {duracao_falada(seg)} começando agora."
+        if c.acao == "agendar":  # hora marcada
+            quando = calcular_quando(c.hora, c.dia, agora, c.periodo)
+            item = self.agenda.adicionar(quando, c.alvo.rstrip("."), c.repetir)
+            quando_txt = quando_repetido(quando, c.repetir) if c.repetir else quando_falado(quando, agora)
+            return f"Certo, {'te lembro' if item.texto else 'alarme para'} {quando_txt}."
+        if c.acao == "lembretes_listar":
+            itens = self.agenda.listar()
+            if not itens:
+                return "Você não tem nenhum lembrete."
+            frases = [self._descrever(i) for i in itens[:5]]
+            extra = f" E mais {len(itens) - 5}." if len(itens) > 5 else ""
+            return f"Você tem {len(itens)}: " + "; ".join(frases) + "." + extra
         if c.acao == "timer_cancelar":
-            n = len(self.lembretes)
-            for lem in self.lembretes:
-                lem.timer.cancel()
-            self.lembretes.clear()
-            return "Cancelei tudo." if n else "Não há nenhum timer ativo."
+            filtro = c.alvo or "timers"
+            if filtro == "proximo":
+                com_texto = [i for i in self.agenda.listar() if i.texto]
+                filtro = normalizar(com_texto[0].texto) if com_texto else "nada-para-cancelar"
+            fora = self.agenda.cancelar(filtro)
+            if not fora:
+                return "Não achei nada para cancelar."
+            if len(fora) == 1:
+                return f"Cancelei: {self._descrever(fora[0])}."
+            return f"Cancelei {len(fora)}."
         # timer_restante
-        if not self.lembretes:
+        itens = self.agenda.listar()
+        if not itens:
             return "Não há nenhum timer ativo."
-        prox = min(self.lembretes, key=lambda x: x.fim)
-        falta = duracao_falada(max(1, round(prox.fim - time.monotonic())))
-        return f"Faltam {falta}." + (f" Há mais {len(self.lembretes) - 1} na fila." if len(self.lembretes) > 1 else "")
+        falta = duracao_falada(max(1, round((itens[0].dt - agora).total_seconds())))
+        return f"Faltam {falta}." + (f" Há mais {len(itens) - 1} na fila." if len(itens) > 1 else "")
 
     def executar(self, c: Comando) -> str:
         a = c.acao
         if a == "encerrar":
             raise Encerrar
-        if a in ("lembrete", "timer_cancelar", "timer_restante"):
+        if a in ("lembrete", "agendar", "lembretes_listar", "timer_cancelar", "timer_restante"):
             return self._lembretes(c)
         if a == "digitar":
             pc.digitar(c.alvo)
@@ -252,7 +264,8 @@ class Morrigan:
         self.tem_cerebro = self.cerebro.disponivel()
         if self.tem_cerebro:
             threading.Thread(target=self.cerebro.aquecer, daemon=True).start()
-        self.executor = Executor(cfg, self.apps, self._perguntar, self._avisar)
+        self.executor = Executor(cfg, self.apps, self._perguntar, self._avisar,
+                                 arquivo_agenda=RAIZ / "lembretes.json")
         self.mic = Microfone()
 
     # ----- estado e eventos -----

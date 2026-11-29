@@ -26,8 +26,8 @@ windows_voz = "Maria"
 
 [cerebro]
 url = "http://127.0.0.1:11434"
-# "qwen3.5:9b": mais esperto, ~3 s por resposta. "qwen3.5:2b": ~0,6 s, mais fraco.
-modelo = "qwen3.5:9b"
+# "qwen3:8b": ~1,2 s por resposta (recomendado). "qwen3.5:9b": ~4 s. "qwen3.5:2b": ~0,6 s, mais fraco.
+modelo = "qwen3:8b"
 
 [clima]
 # Sua cidade, para "como está o tempo?" (ex.: "São Paulo"). Só o nome vai para o Open-Meteo.
