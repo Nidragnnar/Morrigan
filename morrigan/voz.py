@@ -63,20 +63,40 @@ class Voz:
             if self.cfg.windows_voz.lower() in v.GetDescription().lower():
                 self._sapi.Voice = v
                 break
+        self._sapi.Rate = int(max(-10, min(10, round((self.cfg.voz_velocidade - 1) * 10))))
+        self._sapi.Volume = int(max(0, min(100, 100 * self.cfg.voz_volume)))
 
     def sintetizar(self, texto: str) -> tuple[np.ndarray, int]:
-        """Áudio int16 mono da frase (Piper ou Kokoro)."""
+        """Áudio int16 mono da frase (Piper ou Kokoro), já com velocidade e volume ajustados."""
+        vel, vol = self.cfg.voz_velocidade, self.cfg.voz_volume
         if self._kokoro:
             audio, taxa = self._kokoro.create(texto, voice=self.cfg.kokoro_voz,
-                                              speed=self.cfg.kokoro_velocidade, lang="pt-br")
-            return (np.clip(audio, -1, 1) * 32767).astype(np.int16), taxa
+                                              speed=self.cfg.kokoro_velocidade * vel, lang="pt-br")
+            return (np.clip(audio * vol, -1, 1) * 32767).astype(np.int16), taxa
         from piper.config import SynthesisConfig
-        conf = SynthesisConfig(length_scale=self.cfg.piper_lentidao)
+        conf = SynthesisConfig(length_scale=self.cfg.piper_lentidao / vel)
         partes, taxa = [], 22050
         for ch in self._piper.synthesize(texto, conf):
             partes.append(ch.audio_int16_array)
             taxa = ch.sample_rate
-        return (np.concatenate(partes) if partes else np.zeros(0, np.int16)), taxa
+        audio = np.concatenate(partes) if partes else np.zeros(0, np.int16)
+        if vol != 1.0:
+            audio = np.clip(audio.astype(np.float32) * vol, -32768, 32767).astype(np.int16)
+        return audio, taxa
+
+    def ajustar(self, como: str) -> None:
+        """'devagar', 'rapido', 'baixo' ou 'alto': muda e salva no config.toml."""
+        from .config import salvar_valor
+        c = self.cfg
+        if como in ("devagar", "rapido"):
+            c.voz_velocidade = round(min(1.6, max(0.6, c.voz_velocidade + (0.15 if como == "rapido" else -0.15))), 2)
+            salvar_valor("voz", "velocidade", c.voz_velocidade)
+        else:
+            c.voz_volume = round(min(2.0, max(0.25, c.voz_volume + (0.25 if como == "alto" else -0.25))), 2)
+            salvar_valor("voz", "volume", c.voz_volume)
+        if self._sapi:  # voz do Windows: Rate -10..10, Volume 0..100
+            self._sapi.Rate = int(max(-10, min(10, round((c.voz_velocidade - 1) * 10))))
+            self._sapi.Volume = int(max(0, min(100, 100 * c.voz_volume)))
 
     def parar(self) -> None:
         """Corta a fala no meio (atalho apertado enquanto ela fala)."""

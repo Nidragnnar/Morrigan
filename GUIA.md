@@ -57,6 +57,7 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 | Cotações | "quanto está o dólar?", "cotação do euro", "preço do bitcoin", "cotação" (dólar e euro) |
 | Notícias | "quais as notícias de hoje?" (3 manchetes do g1) |
 | Energia | "bloqueia o computador", "desliga o PC" (pede confirmação e espera 1 minuto), "cancelar desligamento" |
+| Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
@@ -73,10 +74,15 @@ forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abr
   `"pm_alex"`/`"pm_santa"` masculinas) ou `windows` (voz Maria). Para comparar, rode
   `ferramentas\amostras_voz.py` e ouça os arquivos da pasta `amostras`.
 - `[ouvido] modelo`: `small` (acerta mais) ou `base` (mais rápido).
+- `[ouvido] microfone`: parte do nome do microfone (ex.: `"fifine"`); vazio = o padrão do Windows.
+  Se o fone for desconectado e reconectado, ela volta a ouvir sozinha em alguns segundos.
+- `[voz] velocidade` e `volume`: criados quando você fala "fala mais devagar", "mais baixo" etc.
 - `[cerebro] modelo`: `qwen3:8b` (recomendado, ~1,2 s), `qwen3.5:9b` (~4 s) ou `qwen3.5:2b` (~0,6 s, mais fraco).
 - `[apelidos]`: o que você fala = nome do programa no Menu Iniciar.
 
-Depois de mudar, feche e abra a Morrigan de novo. Se algo der errado, veja "Abrir registro" no menu.
+Depois de mudar, use "Reiniciar" no menu do ícone (ou diga "Morrigan, reinicia").
+Se algo der errado, diga "Morrigan, faz um diagnóstico" ou veja "Abrir registro" no menu.
+O registro guarda até 1 MB e mais 3 arquivos antigos (`morrigan.log.1` a `.3`).
 
 ## Seus dados
 

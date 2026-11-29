@@ -56,7 +56,7 @@ def definir_inicio_com_windows(ligar: bool) -> None:
 
 
 class Bandeja:
-    def __init__(self, sair: Callable[[], None]) -> None:
+    def __init__(self, sair: Callable[[], None], reiniciar: Callable[[], None] | None = None) -> None:
         import pystray
         from pystray import Menu, MenuItem as Item
 
@@ -77,6 +77,8 @@ class Bandeja:
             Item("Abrir registro", lambda: os.startfile(RAIZ / "morrigan.log")),
             Item("Iniciar com o Windows", alternar_inicio, checked=lambda _: inicia_com_windows()),
             Menu.SEPARATOR,
+            Item("Reiniciar (aplica a configuração)", lambda: reiniciar() if reiniciar else None,
+                 visible=reiniciar is not None),
             Item("Sair", lambda: sair()),
         )
         self.icone = pystray.Icon("Morrigan", self._icones["esperando"], "Morrigan: esperando", menu)
