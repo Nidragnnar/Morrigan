@@ -1,0 +1,10 @@
+# Base e dados pesados (não versionar)
+openjarvis/
+ollama-models/
+.cache/
+.venv/
+vozes/
+*.log
+install-log*.txt
+__pycache__/
+.pytest_cache/

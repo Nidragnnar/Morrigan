@@ -1,0 +1,40 @@
+# Configuração da Morrigan. Mudou algo? Feche e abra a Morrigan de novo.
+
+[escuta]
+# "ambos": atende pela palavra de ativação E pelo atalho de teclado.
+# "palavra": só pela palavra. "atalho": só pelo atalho.
+modo = "ambos"
+atalho = "ctrl+alt+m"
+# Grafias que o reconhecimento costuma produzir para "Morrigan".
+palavras_ativacao = ["morrigan", "morrigã", "morigan", "moriga", "morgan", "morrígan", "morrigam"]
+# Volume mínimo para considerar que alguém está falando (0 = automático).
+limiar_fala = 0
+# Segundos de silêncio que encerram uma fala.
+silencio_fim = 0.8
+
+[ouvido]
+# Modelo de reconhecimento: "base" é mais rápido, "small" acerta mais.
+modelo = "small"
+
+[voz]
+# "piper" (voz neural local, masculina) ou "windows" (voz Maria do Windows).
+motor = "piper"
+piper_modelo = "vozes/pt_BR-faber-medium.onnx"
+# 1.0 = normal; menor = mais rápido.
+piper_lentidao = 0.95
+windows_voz = "Maria"
+
+[cerebro]
+url = "http://127.0.0.1:11434"
+modelo = "qwen3.5:2b"
+
+# Apelidos: o que você fala = nome do programa no Menu Iniciar.
+[apelidos]
+"navegador" = "Google Chrome"
+"chrome" = "Google Chrome"
+"vs code" = "Visual Studio Code"
+"código" = "Visual Studio Code"
+"bloco de notas" = "Bloco de Notas"
+"calculadora" = "Calculadora"
+"explorador" = "Explorador de Arquivos"
+"arquivos" = "Explorador de Arquivos"

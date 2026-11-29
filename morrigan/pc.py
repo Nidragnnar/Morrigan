@@ -1,0 +1,204 @@
+"""Ações no Windows: programas, janelas, volume, mídia, energia."""
+
+from __future__ import annotations
+
+import ctypes
+import difflib
+import json
+import os
+import subprocess
+import webbrowser
+from ctypes import wintypes
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import quote_plus
+
+import psutil
+
+from .comandos import normalizar
+
+user32 = ctypes.windll.user32
+SEM_JANELA = 0x08000000  # CREATE_NO_WINDOW
+
+
+@dataclass(frozen=True)
+class App:
+    nome: str
+    appid: str
+
+    @property
+    def exe(self) -> str:
+        """Nome do executável, quando o AppID aponta para um .exe."""
+        return Path(self.appid).stem.lower() if self.appid.lower().endswith(".exe") else ""
+
+
+# ---------- Programas ----------
+
+def listar_apps() -> list[App]:
+    """Programas do Menu Iniciar (os mesmos que o Windows mostra)."""
+    r = subprocess.run(
+        ["powershell", "-NoProfile", "-Command",
+         "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress"],
+        capture_output=True, text=True, encoding="utf-8", creationflags=SEM_JANELA, timeout=30,
+    )
+    dados = json.loads(r.stdout or "[]")
+    if isinstance(dados, dict):
+        dados = [dados]
+    return [App(d["Name"], d["AppID"]) for d in dados if d.get("Name") and d.get("AppID")]
+
+
+def achar_app(falado: str, apps: list[App], apelidos: dict[str, str]) -> App | None:
+    """Acha o programa mais parecido com o que foi falado."""
+    alvo = normalizar(falado)
+    apelidos_n = {normalizar(k): normalizar(v) for k, v in apelidos.items()}
+    alvo = apelidos_n.get(alvo, alvo)
+    if not alvo:
+        return None
+    por_nome = {normalizar(a.nome): a for a in apps}
+    if alvo in por_nome:
+        return por_nome[alvo]
+    # Nome começa com o falado ("visual studio" -> "visual studio code").
+    comeca = sorted((n for n in por_nome if n.startswith(alvo + " ")), key=len)
+    if comeca:
+        return por_nome[comeca[0]]
+    # Falado aparece como palavra(s) inteira(s) no nome ("steam" em "steam vr").
+    contem = sorted((n for n in por_nome if f" {alvo} " in f" {n} "), key=len)
+    if contem:
+        return por_nome[contem[0]]
+    parecido = difflib.get_close_matches(alvo, list(por_nome), n=1, cutoff=0.75)
+    return por_nome[parecido[0]] if parecido else None
+
+
+def abrir_app(app: App) -> None:
+    subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app.appid}"], creationflags=SEM_JANELA)
+
+
+def abrir_pasta(pasta_usuario: str) -> Path:
+    p = Path.home() / pasta_usuario
+    os.startfile(p)
+    return p
+
+
+# ---------- Janelas ----------
+
+EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+
+def janelas() -> list[tuple[int, str, str]]:
+    """(hwnd, título, nome do processo) das janelas visíveis com título."""
+    saida: list[tuple[int, str, str]] = []
+
+    def cb(hwnd, _):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        n = user32.GetWindowTextLengthW(hwnd)
+        if n == 0:
+            return True
+        buf = ctypes.create_unicode_buffer(n + 1)
+        user32.GetWindowTextW(hwnd, buf, n + 1)
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        try:
+            proc = psutil.Process(pid.value).name()
+        except psutil.Error:
+            proc = ""
+        saida.append((hwnd, buf.value, proc))
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(cb), 0)
+    return saida
+
+
+def fechar(falado: str, apps: list[App], apelidos: dict[str, str]) -> int:
+    """Fecha (como clicar no X) as janelas do programa. Devolve quantas."""
+    alvo = normalizar(falado)
+    app = achar_app(falado, apps, apelidos)
+    nomes = {alvo}
+    if app:
+        nomes.add(normalizar(app.nome))
+        if app.exe:
+            nomes.add(app.exe)
+    fechadas = 0
+    for hwnd, titulo, proc in janelas():
+        p = normalizar(Path(proc).stem)
+        t = normalizar(titulo)
+        if p in nomes or any(n and (t == n or t.endswith(" " + n)) for n in nomes):
+            user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
+            fechadas += 1
+    return fechadas
+
+
+def area_de_trabalho() -> None:
+    import keyboard
+    keyboard.send("windows+d")
+
+
+# ---------- Volume ----------
+
+def _volume():
+    from pycaw.pycaw import AudioUtilities
+    return AudioUtilities.GetSpeakers().EndpointVolume
+
+
+def volume_atual() -> int:
+    return round(_volume().GetMasterVolumeLevelScalar() * 100)
+
+
+def volume_definir(pct: int) -> int:
+    pct = max(0, min(100, pct))
+    v = _volume()
+    v.SetMasterVolumeLevelScalar(pct / 100, None)
+    if pct > 0:
+        v.SetMute(0, None)
+    return pct
+
+
+def volume_mudo(mudo: bool) -> None:
+    _volume().SetMute(1 if mudo else 0, None)
+
+
+def esta_mudo() -> bool:
+    return bool(_volume().GetMute())
+
+
+# ---------- Mídia ----------
+
+def _tecla(vk: int) -> None:
+    user32.keybd_event(vk, 0, 0, 0)
+    user32.keybd_event(vk, 0, 2, 0)  # KEYEVENTF_KEYUP
+
+
+def midia_pausar() -> None:
+    _tecla(0xB3)
+
+
+def midia_proxima() -> None:
+    _tecla(0xB0)
+
+
+def midia_anterior() -> None:
+    _tecla(0xB1)
+
+
+# ---------- Web ----------
+
+def pesquisar(termo: str) -> None:
+    webbrowser.open("https://www.google.com/search?q=" + quote_plus(termo))
+
+
+def youtube(termo: str) -> None:
+    webbrowser.open("https://www.youtube.com/results?search_query=" + quote_plus(termo))
+
+
+# ---------- Energia ----------
+
+def bloquear() -> None:
+    user32.LockWorkStation()
+
+
+def desligar(reiniciar: bool = False, segundos: int = 60) -> None:
+    subprocess.run(["shutdown", "/r" if reiniciar else "/s", "/t", str(segundos)], creationflags=SEM_JANELA)
+
+
+def cancelar_desligar() -> bool:
+    return subprocess.run(["shutdown", "/a"], creationflags=SEM_JANELA).returncode == 0

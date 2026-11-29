@@ -1,0 +1,28 @@
+[project]
+name = "morrigan"
+version = "0.1.0"
+description = "Morrigan: assistente de voz local para o PC (Windows)"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "faster-whisper>=1.1",
+    "sounddevice>=0.5",
+    "numpy>=1.26",
+    "piper-tts>=1.3",
+    "pycaw>=20240210",
+    "comtypes>=1.4",
+    "keyboard>=0.13.5",
+    "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.scripts]
+morrigan = "morrigan.app:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
