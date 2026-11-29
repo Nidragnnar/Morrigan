@@ -16,8 +16,24 @@ ACOES = (
     "digitar", "print", "clima", "agendar", "lembretes_listar",
     "memorizar", "memoria_listar", "memoria_esquecer", "tocando", "spotify", "resumo",
     "focar", "janela", "alternar_janela", "calcular", "cotacao", "noticias",
-    "repetir", "voz_ajuste", "diagnostico", "reiniciar_morrigan",
+    "repetir", "voz_ajuste", "diagnostico", "reiniciar_morrigan", "tecla",
 )
+
+# Teclas faladas: frase (sem acento) -> combinação para o keyboard.send.
+TECLAS = {
+    "enter": "enter", "da enter": "enter", "aperta enter": "enter", "envia": "enter", "manda": "enter",
+    "esc": "esc", "aperta esc": "esc", "escape": "esc", "tab": "tab", "aperta tab": "tab",
+    "espaco": "space", "aperta espaco": "space", "apaga": "backspace", "apaga isso": "backspace",
+    "copia": "ctrl+c", "copiar": "ctrl+c", "cola": "ctrl+v", "colar": "ctrl+v",
+    "recorta": "ctrl+x", "recortar": "ctrl+x", "desfaz": "ctrl+z", "desfazer": "ctrl+z",
+    "refaz": "ctrl+y", "refazer": "ctrl+y", "salva": "ctrl+s", "salvar": "ctrl+s", "salva isso": "ctrl+s",
+    "seleciona tudo": "ctrl+a", "selecionar tudo": "ctrl+a",
+    "nova aba": "ctrl+t", "abre uma nova aba": "ctrl+t", "fecha a aba": "ctrl+w", "fecha essa aba": "ctrl+w",
+    "proxima aba": "ctrl+tab", "aba anterior": "ctrl+shift+tab",
+    "atualiza": "f5", "atualiza a pagina": "f5", "recarrega a pagina": "f5",
+    "tela cheia": "f11", "volta a pagina": "alt+left", "pagina anterior": "alt+left",
+    "rola pra baixo": "page down", "desce": "page down", "rola pra cima": "page up", "sobe": "page up",
+}
 
 NUMEROS = {
     "zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5,
@@ -302,6 +318,13 @@ def _interpretar(texto: str) -> Comando | None:
         return Comando("print")
     if re.search(r"\b(?:clima|previsao do tempo|temperatura|vai chover|esta chovendo|como (?:esta|ta) o tempo|tempo (?:hoje|amanha|agora))\b", t):
         return Comando("clima", "amanha" if "amanha" in t else "hoje")
+
+    # Teclas faladas ("aperta enter", "copia", "nova aba").
+    tecla = re.sub(r"^(?:aperta|aperte|clica|pressiona)\s+(?:o |a |no |na )?(?:tecla )?(?=\S)", "aperta ", t)
+    if tecla in TECLAS:
+        return Comando("tecla", TECLAS[tecla])
+    if tecla.startswith("aperta ") and tecla[7:] in TECLAS:
+        return Comando("tecla", TECLAS[tecla[7:]])
 
     # Sobre a própria Morrigan: repetir, ajustar a voz, diagnóstico, reiniciar.
     if re.fullmatch(r"(?:repet\w*|repita|fala de novo|diz de novo|o que (?:voce )?(?:disse|falou)|nao entendi|como)(?: (?:por favor|de novo|isso|o que (?:voce )?disse))?", t):

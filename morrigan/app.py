@@ -96,6 +96,49 @@ class Executor:
         self.agenda = Agenda(arquivo_agenda, avisar, relogio)
         self.memoria = Memoria(arquivo_memoria)
 
+    def personalizado(self, frase: str, profundidade: int = 0) -> str | None:
+        """Rotinas e comandos do config ([rotinas] e [comandos]). None = não é personalizado."""
+        t = normalizar(frase)
+        t = re.sub(r"^(?:ativ\w*|liga\w*|inici\w*|faz\w*|execut\w*|rod\w*)\s+(?:o |a )?", "", t)
+        for nome, passos in self.cfg.rotinas.items():
+            if t == normalizar(nome) and profundidade < 2:
+                falhas = []
+                for passo in passos:
+                    sub = self.personalizado(passo, profundidade + 1)
+                    if sub is None:
+                        cmd = interpretar(passo)
+                        if cmd is None or cmd.acao in ("encerrar", "desligar", "reiniciar"):
+                            falhas.append(passo)
+                            continue
+                        try:
+                            self.executar(cmd)
+                        except Exception as e:
+                            log.warning("rotina %s, passo %r: %s", nome, passo, e)
+                            falhas.append(passo)
+                    time.sleep(0.3)  # dá tempo de cada programa abrir
+                if falhas:
+                    return f"Rotina {nome} feita, mas não entendi: {'; '.join(falhas)}."
+                return f"Rotina {nome} pronta."
+        for frase_cfg, alvo in self.cfg.comandos.items():
+            if normalizar(frase) == normalizar(frase_cfg):
+                return self._abrir_alvo(alvo)
+        return None
+
+    def _abrir_alvo(self, alvo: str) -> str:
+        """Abre site, pasta, arquivo ou programa (comandos personalizados)."""
+        if re.match(r"^https?://", alvo):
+            pc.abrir_site(alvo)
+            return "Abrindo."
+        caminho = Path(os.path.expandvars(os.path.expanduser(alvo)))
+        if caminho.exists():
+            os.startfile(caminho)
+            return "Abrindo."
+        app = pc.achar_app(alvo, self.apps, self.cfg.apelidos)
+        if app:
+            pc.abrir_app(app)
+            return f"Abrindo {app.nome}."
+        return f"Não achei {alvo}. Confira o caminho no config."
+
     def resumo(self) -> str:
         """Saudação + hora + data + clima + lembretes de hoje."""
         from .agenda import hora_curta
@@ -231,6 +274,9 @@ class Executor:
         if a == "alternar_janela":
             pc.alternar_janela()
             return ""
+        if a == "tecla":
+            pc.tecla(c.alvo)
+            return ""
         if a == "tocando":
             from .musica import frase_tocando, tocando_agora
             return frase_tocando(tocando_agora())
@@ -343,7 +389,7 @@ class Morrigan:
         self.bandeja = None
         try:
             from .bandeja import Bandeja
-            self.bandeja = Bandeja(self._sair, self.reiniciar)
+            self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes)
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
         print("Carregando voz...")
@@ -375,6 +421,12 @@ class Morrigan:
             self._estado("falando")
             self.voz.falar(texto)
             self._estado("esperando")
+
+    def _proximos_lembretes(self) -> list[str]:
+        """Textos para o menu do ícone ('pagar a conta — amanhã às 9 horas')."""
+        if not hasattr(self, "executor"):
+            return []  # o ícone aparece antes de o resto carregar
+        return [self.executor._descrever(i).replace(", ", " — ", 1) for i in self.executor.agenda.listar()]
 
     def _sobre_mim(self, cmd: Comando) -> str | None:
         """Comandos sobre a própria Morrigan. None = não é um deles."""
@@ -497,6 +549,15 @@ class Morrigan:
     def processar(self, frase: str) -> bool:
         """Trata um pedido. Devolve True se foi conversa (abre janela de continuação)."""
         print(f"Você: {frase}")
+        try:
+            proprio = self.executor.personalizado(frase)
+        except Exception as e:
+            log.exception("comando personalizado")
+            proprio = f"Erro no comando personalizado: {e}"
+        if proprio is not None:
+            log.info("personalizado: %r -> %s", frase, proprio)
+            self._falar(proprio)
+            return False
         cmd = interpretar(frase)
         resposta = ""
         conversa = False

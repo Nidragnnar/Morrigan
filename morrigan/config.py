@@ -34,12 +34,21 @@ class Config:
     ollama_modelo: str = "qwen3:8b"
     apelidos: dict[str, str] = field(default_factory=dict)
     cidade: str = ""
+    # "modo trabalho" = ["abre o VS Code", "volume em 30"]: frases executadas em ordem.
+    rotinas: dict[str, list[str]] = field(default_factory=dict)
+    # "abre meu projeto" = "Z:\\Projeto" (pasta, arquivo, programa ou site).
+    comandos: dict[str, str] = field(default_factory=dict)
 
 
 def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | None = None) -> None:
-    """Muda (ou cria) 'chave = valor' na [secao] do config.toml, sem mexer no resto nem nos comentários."""
-    caminho = caminho or RAIZ / "config.toml"
+    """Muda (ou cria) 'chave = valor' na [secao], sem mexer no resto nem nos comentários.
+
+    Padrão: config.local.toml (dados pessoais, fora do git)."""
+    caminho = caminho or RAIZ / "config.local.toml"
     texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
+    if not texto.strip() and caminho.name == "config.local.toml":
+        texto = ("# Suas configurações pessoais. Valem por cima do config.toml e ficam só no seu PC\n"
+                 "# (não vão para o GitHub nem para o pacote dos amigos).\n")
     linha = f'{chave} = {valor!r}' if isinstance(valor, float) else f'{chave} = "{valor}"'
     linha = linha.replace("'", '"')
     m = re.search(rf"(?m)^\[{re.escape(secao)}\]\s*$", texto)
@@ -59,12 +68,28 @@ def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | Non
     tmp.replace(caminho)
 
 
+def _ler(caminho: Path) -> dict:
+    return tomllib.loads(caminho.read_text(encoding="utf-8")) if caminho.exists() else {}
+
+
+def mesclar(base: dict, pessoal: dict) -> dict:
+    """config.local.toml por cima do config.toml, seção por seção."""
+    d = {k: (dict(v) if isinstance(v, dict) else v) for k, v in base.items()}
+    for secao, valores in pessoal.items():
+        if isinstance(valores, dict) and isinstance(d.get(secao), dict):
+            d[secao].update(valores)
+        else:
+            d[secao] = valores
+    return d
+
+
 def carregar(caminho: Path | None = None) -> Config:
+    """Lê config.toml (padrão, vai para o git) e por cima config.local.toml (seu, fica só no PC)."""
     caminho = caminho or RAIZ / "config.toml"
     c = Config()
-    if not caminho.exists():
+    d = mesclar(_ler(caminho), _ler(caminho.with_name("config.local.toml")))
+    if not d:
         return c
-    d = tomllib.loads(caminho.read_text(encoding="utf-8"))
     e, o, v, b = d.get("escuta", {}), d.get("ouvido", {}), d.get("voz", {}), d.get("cerebro", {})
     c.modo = e.get("modo", c.modo)
     c.atalho = e.get("atalho", c.atalho)
@@ -91,4 +116,6 @@ def carregar(caminho: Path | None = None) -> Config:
     c.ollama_modelo = b.get("modelo", c.ollama_modelo)
     c.apelidos = dict(d.get("apelidos", {}))
     c.cidade = d.get("clima", {}).get("cidade", c.cidade)
+    c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items()}
+    c.comandos = {k: str(v) for k, v in d.get("comandos", {}).items()}
     return c
