@@ -26,6 +26,9 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 
 **Cor do ícone:** azul-acinzentado = esperando · verde = ouvindo · amarelo = pensando · roxo = falando.
 
+**Menu do ícone** (botão direito no **M**): próximos lembretes, configuração, guia, registro,
+iniciar com o Windows, reiniciar e sair.
+
 **Para sair:** diga **"tchau Morrigan"** ou use "Sair" no menu do ícone.
 
 ## O que ela entende
@@ -57,6 +60,8 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 | Cotações | "quanto está o dólar?", "cotação do euro", "preço do bitcoin", "cotação" (dólar e euro) |
 | Notícias | "quais as notícias de hoje?" (3 manchetes do g1) |
 | Energia | "bloqueia o computador", "desliga o PC" (pede confirmação e espera 1 minuto), "cancelar desligamento" |
+| Teclas | "aperta enter", "copia", "cola", "recorta", "desfaz", "salva", "seleciona tudo", "nova aba", "fecha essa aba", "atualiza a página", "tela cheia" |
+| Rotinas e comandos seus | "modo trabalho", "abre meu projeto"... (você cria no `config.local.toml`, veja abaixo) |
 | Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
@@ -65,7 +70,30 @@ forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abr
 (até 7 dias de atraso). Os repetidos não avisam atrasado: só passam para a próxima vez.
 "Às 5" depois do meio-dia vira 17h; para dizer a hora exata use "da manhã", "da tarde" ou "da noite".
 
+## Rotinas e comandos seus
+
+No `config.local.toml` (crie se não existir, na pasta da Morrigan):
+
+```toml
+[rotinas]
+"modo trabalho" = ["abre o VS Code", "abre o Chrome", "volume em 30"]
+"modo jogo" = ["fecha o Chrome", "abre o Steam", "volume em 60"]
+
+[comandos]
+"abre meu projeto" = "Z:\\NidraRealm"
+"abre o email" = "https://mail.google.com"
+```
+
+Diga "Morrigan, modo trabalho" (ou "ativa o modo trabalho"). Cada passo é um pedido normal.
+Por segurança, desligar/reiniciar o PC nunca rodam dentro de rotina.
+Depois de editar, use "Reiniciar" no menu do ícone.
+
 ## Ajustes (`config.toml`, ou "Abrir configuração" no menu do ícone)
+
+O `config.toml` traz os padrões. O que é só seu (cidade, rotinas, comandos, velocidade da voz)
+fica no `config.local.toml`, que vale por cima dele e não vai para o GitHub nem para o pacote
+dos amigos. Os ajustes falados ("fala mais devagar") são gravados lá automaticamente.
+
 
 - `[clima] cidade`: sua cidade, ex.: `cidade = "Curitiba"`.
 - `[escuta] modo`: `ambos`, `palavra` ou `atalho`.

@@ -23,6 +23,13 @@ function Ok($msg)        { Write-Host "      $msg" -ForegroundColor Green }
 function Aviso($msg)     { Write-Host "      $msg" -ForegroundColor Yellow }
 function Falha($msg)     { Write-Host ""; Write-Host "ERRO: $msg" -ForegroundColor Red; throw $msg }
 
+function Salvar-Pessoal($secao, $chave, $valor) {
+    # O valor vai por variável de ambiente para acentos chegarem certos ao Python.
+    $env:MORRIGAN_VALOR = $valor
+    & "$Raiz\.venv\Scripts\python.exe" -c "import os; from morrigan.config import salvar_valor; salvar_valor('$secao', '$chave', os.environ['MORRIGAN_VALOR'])"
+    if ($LASTEXITCODE -ne 0) { Falha "Não consegui salvar $chave no config.local.toml." }
+}
+
 function Atualizar-Path {
     $m = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     $u = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -119,10 +126,9 @@ if (-not $Modelo) {
 Write-Host "      Baixando $Modelo (pode demorar)..."
 & $ollama pull $Modelo
 if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o modelo $Modelo." }
-$cfg = Get-Content "$Raiz\config.toml" -Raw -Encoding UTF8
-$cfg = $cfg -replace '(?m)^motor = "[^"]*"', ('motor = "' + $motorVoz + '"')
-# Troca só o modelo da seção [cerebro] (a seção [ouvido] também tem "modelo =").
-$cfg = $cfg -replace '(\[cerebro\][\s\S]*?\r?\nmodelo = )"[^"]*"', ('${1}"' + $Modelo + '"')
+# Escolhas pessoais vão para config.local.toml (o config.toml fica como veio).
+Salvar-Pessoal 'voz' 'motor' $motorVoz
+Salvar-Pessoal 'cerebro' 'modelo' $Modelo
 Ok "Cérebro $Modelo pronto."
 
 # ---------------------------------------------------------------- 7. Reconhecimento de fala
@@ -135,9 +141,8 @@ Ok "Reconhecimento pronto."
 Passo 8 "Últimos ajustes"
 if (-not $Automatico) {
     $cidade = Read-Host "      Sua cidade, para a previsão do tempo (Enter para pular)"
-    if ($cidade) { $cfg = $cfg -replace '(?m)^cidade = "[^"]*"', ('cidade = "' + $cidade.Replace('"', '') + '"') }
+    if ($cidade) { Salvar-Pessoal 'clima' 'cidade' $cidade.Replace('"', '') }
 }
-[IO.File]::WriteAllText("$Raiz\config.toml", $cfg, (New-Object Text.UTF8Encoding $false))
 & "$Raiz\.venv\Scripts\python.exe" -c "from morrigan.bandeja import _imagem; _imagem((150, 80, 200)).save('morrigan.ico', sizes=[(16,16),(32,32),(48,48),(64,64)])"
 if (-not $SemAtalho) {
     $atalho = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrigan.lnk'

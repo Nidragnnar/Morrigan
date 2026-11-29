@@ -1,4 +1,6 @@
-# Configuração da Morrigan. Mudou algo? Feche e abra a Morrigan de novo.
+# Configuração padrão da Morrigan. Mudou algo? Use "Reiniciar" no menu do ícone.
+# Dica: coloque o que é só seu (cidade, rotinas, comandos) no config.local.toml.
+# Ele vale por cima deste arquivo e não vai para o GitHub nem para o pacote dos amigos.
 
 [escuta]
 # "ambos": atende pela palavra de ativação E pelo atalho de teclado.
@@ -40,7 +42,19 @@ modelo = "qwen3:8b"
 
 [clima]
 # Sua cidade, para "como está o tempo?" (ex.: "São Paulo"). Só o nome vai para o Open-Meteo.
+# Melhor pôr no config.local.toml.
 cidade = ""
+
+# Rotinas: uma frase faz várias coisas, na ordem (cada passo é falado como um pedido normal).
+# Diga "Morrigan, modo trabalho" ou "Morrigan, ativa o modo trabalho".
+[rotinas]
+# "modo trabalho" = ["abre o VS Code", "abre o Chrome", "volume em 30"]
+# "modo jogo" = ["fecha o Chrome", "abre o Steam", "volume em 60"]
+
+# Comandos: frase exata = pasta, arquivo, site ou programa.
+[comandos]
+# "abre meu projeto" = "C:\\Projetos\\MeuJogo"
+# "abre o email" = "https://mail.google.com"
 
 # Apelidos: o que você fala = nome do programa no Menu Iniciar.
 [apelidos]

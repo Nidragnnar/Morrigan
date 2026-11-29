@@ -1,6 +1,7 @@
 """Testa trazer para a frente, maximizar, minimizar e fechar com o Bloco de Notas.
 
-Só mexe num Bloco de Notas aberto pelo próprio teste."""
+Só mexe num Bloco de Notas aberto pelo próprio teste e NÃO digita nada: o Bloco de Notas do
+Windows 11 reabre as abas da sessão anterior, e texto digitado poderia cair num arquivo seu."""
 
 from __future__ import annotations
 

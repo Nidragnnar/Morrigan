@@ -343,6 +343,58 @@ def test_ajustar_voz_tem_limites(tmp_path, monkeypatch):
     assert config_mod.carregar(arq).voz_velocidade == 1.6
 
 
+@pytest.mark.parametrize("frase, esperado", [
+    ("aperta enter", Comando("tecla", "enter")),
+    ("Aperte a tecla Esc.", Comando("tecla", "esc")),
+    ("copia", Comando("tecla", "ctrl+c")),
+    ("cola", Comando("tecla", "ctrl+v")),
+    ("desfaz", Comando("tecla", "ctrl+z")),
+    ("salva", Comando("tecla", "ctrl+s")),
+    ("seleciona tudo", Comando("tecla", "ctrl+a")),
+    ("nova aba", Comando("tecla", "ctrl+t")),
+    ("fecha essa aba", Comando("tecla", "ctrl+w")),
+    ("atualiza a página", Comando("tecla", "f5")),
+    # Não confundir com outros comandos:
+    ("fecha essa janela", Comando("janela", "fechar")),
+    ("volta o som", Comando("som")),
+    ("guarda que eu gosto de pizza", Comando("memorizar", "eu gosto de pizza")),
+])
+def test_teclas_faladas(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def test_config_local_por_cima(tmp_path):
+    from morrigan.config import carregar
+    (tmp_path / "config.toml").write_text(
+        '[clima]\ncidade = ""\n[voz]\nmotor = "piper"\n[apelidos]\n"chrome" = "Google Chrome"\n', encoding="utf-8")
+    (tmp_path / "config.local.toml").write_text(
+        '[clima]\ncidade = "Rondon"\n[apelidos]\n"jogo" = "Steam"\n'
+        '[rotinas]\n"modo trabalho" = ["abre o Chrome", "volume em 30"]\n', encoding="utf-8")
+    c = carregar(tmp_path / "config.toml")
+    assert c.cidade == "Rondon" and c.motor_voz == "piper"
+    assert c.apelidos == {"chrome": "Google Chrome", "jogo": "Steam"}  # apelidos somam
+    assert c.rotinas == {"modo trabalho": ["abre o Chrome", "volume em 30"]}
+
+
+def test_rotina_e_comando_personalizado(tmp_path, monkeypatch):
+    feitos = []
+    monkeypatch.setattr(app_mod.pc, "abrir_app", lambda app: feitos.append(("abrir", app.nome)))
+    monkeypatch.setattr(app_mod.pc, "volume_definir", lambda v: feitos.append(("volume", v)) or v)
+    monkeypatch.setattr(app_mod.pc, "abrir_site", lambda u: feitos.append(("site", u)))
+    monkeypatch.setattr(app_mod.time, "sleep", lambda s: None)
+    cfg = Config()
+    cfg.rotinas = {"modo trabalho": ["abre o Chrome", "volume em 30", "faz um bolo", "desliga o PC"]}
+    cfg.comandos = {"abre o email": "https://mail.google.com", "abre minha pasta": str(tmp_path / "nao-existe")}
+    ex = app_mod.Executor(cfg, APPS, perguntar=lambda p: "sim")
+    ex.agenda.parar()
+    assert ex.personalizado("Ativa o modo trabalho.") == \
+        "Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC."
+    assert feitos == [("abrir", "Google Chrome"), ("volume", 30)]  # desligar nunca roda em rotina
+    assert ex.personalizado("abre o email") == "Abrindo." and feitos[-1] == ("site", "https://mail.google.com")
+    assert ex.personalizado("abre minha pasta").startswith("Não achei")
+    assert ex.personalizado("abre o Chrome") is None  # não é personalizado: segue o fluxo normal
+
+
 def test_escolher_microfone():
     from morrigan.ouvido import escolher_microfone
     devs = [{"name": "Alto-falantes (fifine)", "max_input_channels": 0},

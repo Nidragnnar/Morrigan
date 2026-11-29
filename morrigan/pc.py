@@ -158,6 +158,12 @@ def janela_mostrar(hwnd: int, modo: str) -> None:
         user32.ShowWindow(hwnd, 3 if modo == "maximizar" else 6)  # SW_MAXIMIZE / SW_MINIMIZE
 
 
+def tecla(combinacao: str) -> None:
+    """Aperta a tecla/atalho na janela em foco ('enter', 'ctrl+c')."""
+    import keyboard
+    keyboard.send(combinacao)
+
+
 def alternar_janela() -> None:
     import keyboard
     keyboard.send("alt+tab")

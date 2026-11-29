@@ -56,7 +56,8 @@ def definir_inicio_com_windows(ligar: bool) -> None:
 
 
 class Bandeja:
-    def __init__(self, sair: Callable[[], None], reiniciar: Callable[[], None] | None = None) -> None:
+    def __init__(self, sair: Callable[[], None], reiniciar: Callable[[], None] | None = None,
+                 proximos: Callable[[], list[str]] | None = None) -> None:
         import pystray
         from pystray import Menu, MenuItem as Item
 
@@ -69,8 +70,20 @@ class Bandeja:
             except Exception as e:
                 log.warning("não consegui mudar o início com o Windows: %s", e)
 
+        def itens_lembretes():
+            # Montado na hora em que o menu abre.
+            try:
+                textos = proximos() if proximos else []
+            except Exception:
+                textos = []
+            if not textos:
+                yield Item("Nenhum lembrete", None, enabled=False)
+            for t in textos[:8]:
+                yield Item(t, None, enabled=False)
+
         menu = Menu(
             Item(lambda _: f"Morrigan: {ESTADOS[self._estado][1]}", None, enabled=False),
+            Item("Próximos lembretes", Menu(itens_lembretes)),
             Menu.SEPARATOR,
             Item("Abrir configuração", lambda: os.startfile(RAIZ / "config.toml")),
             Item("Abrir guia", lambda: os.startfile(RAIZ / "GUIA.md")),
