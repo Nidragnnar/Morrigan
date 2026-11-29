@@ -44,13 +44,19 @@ PALAVRAS = Config().palavras_ativacao + ["morrigã", "morigan"]
     ("pesquisar", Comando("pesquisar")),
     ("abre o YouTube", Comando("abrir", "youtube")),
     ("timer de 5 minutos", Comando("lembrete", "", 300)),
+    ("time de 5 minutos.", Comando("lembrete", "", 300)),
     ("põe um cronômetro de 30 segundos", Comando("lembrete", "", 30)),
     ("marca uma hora e meia", Comando("lembrete", "", 5400)),
     ("me lembra daqui a 10 minutos de tirar o bolo do forno", Comando("lembrete", "tirar o bolo do forno", 600)),
     ("Me avisa em meia hora pra ligar pro João.", Comando("lembrete", "ligar pro João.", 1800)),
     ("me lembra em 2 horas que a reunião começa", Comando("lembrete", "a reunião começa", 7200)),
     ("quanto falta?", Comando("timer_restante")),
-    ("cancela o timer", Comando("timer_cancelar")),
+    ("cancela o timer", Comando("timer_cancelar", "timers")),
+    ("cancela todos os lembretes", Comando("timer_cancelar", "todos")),
+    ("cancela o lembrete de pagar a conta", Comando("timer_cancelar", "pagar a conta")),
+    ("cancela o lembrete", Comando("timer_cancelar", "proximo")),
+    ("quais são meus lembretes?", Comando("lembretes_listar")),
+    ("o que eu tenho agendado", Comando("lembretes_listar")),
     ("digita: Olá, tudo bem? Já chego aí.", Comando("digitar", "Olá, tudo bem? Já chego aí.")),
     ("escreve Bom dia, pessoal!", Comando("digitar", "Bom dia, pessoal!")),
     ("tira um print", Comando("print")),
@@ -69,7 +75,102 @@ def test_interpretar(frase, esperado):
     assert interpretar(frase) == esperado
 
 
+A = "agendar"
+
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("me lembra amanhã às 9 de pagar a conta", Comando(A, "pagar a conta", hora="9:00", dia="amanha")),
+    ("Me lembra às 15h30 de ligar pro João", Comando(A, "ligar pro João", hora="15:30")),
+    ("me lembra hoje às 10 da noite de tirar o lixo", Comando(A, "tirar o lixo", hora="22:00", dia="hoje", periodo="noite")),
+    ("me lembra de comprar pão na sexta às 18 horas", Comando(A, "comprar pão", hora="18:00", dia="sexta")),
+    ("todo dia às 22h me lembra de tomar o remédio", Comando(A, "tomar o remédio", hora="22:00", repetir="diario")),
+    ("me lembra todo dia às 8 e meia de alongar", Comando(A, "alongar", hora="8:30", repetir="diario")),
+    ("toda segunda às 8 me lembra da reunião", Comando(A, "reunião", hora="8:00", dia="segunda", repetir="semanal")),
+    ("me acorda amanhã às 7", Comando(A, "", hora="7:00", dia="amanha")),
+    ("coloca um alarme para as 6 e 15 da manhã", Comando(A, "", hora="6:15", periodo="manha")),
+    ("me lembra ao meio-dia de almoçar", Comando(A, "almoçar", hora="12:00", periodo="fixo")),
+    ("me lembra às 3 da tarde de buscar o carro", Comando(A, "buscar o carro", hora="15:00", periodo="tarde")),
+    ("me lembra às 15 30 de ligar", Comando(A, "ligar", hora="15:30")),
+])
+def test_agendar(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def _relogio(ano=2026, mes=11, dia=29, h=14, m=0):  # 29/11/2026 é domingo
+    return lambda: datetime(ano, mes, dia, h, m)
+
+
+@pytest.mark.parametrize("hora, dia, periodo, agora_h, esperado", [
+    ("9:00", "amanha", "", 14, datetime(2026, 11, 30, 9, 0)),
+    ("15:30", "", "", 14, datetime(2026, 11, 29, 15, 30)),
+    ("5:00", "", "", 14, datetime(2026, 11, 29, 17, 0)),      # "às 5" depois do meio-dia = 17h
+    ("5:00", "", "manha", 14, datetime(2026, 11, 30, 5, 0)),   # "5 da manhã" = amanhã
+    ("9:00", "", "", 22, datetime(2026, 11, 30, 9, 0)),        # já passou das 21h: amanhã
+    ("18:00", "sexta", "", 14, datetime(2026, 12, 4, 18, 0)),
+    ("8:00", "domingo", "", 14, datetime(2026, 12, 6, 8, 0)),  # domingo já passou hoje: próximo
+    ("8:00", "depois", "", 14, datetime(2026, 12, 1, 8, 0)),
+])
+def test_calcular_quando(hora, dia, periodo, agora_h, esperado):
+    from morrigan.agenda import calcular_quando
+    assert calcular_quando(hora, dia, datetime(2026, 11, 29, agora_h, 0), periodo) == esperado
+
+
+def test_agenda_sobrevive_e_avisa_atrasado(tmp_path):
+    from morrigan.agenda import Agenda
+    arq = tmp_path / "lembretes.json"
+    agora = [datetime(2026, 11, 29, 14, 0)]
+    avisos = []
+    a = Agenda(arq, avisos.append, lambda: agora[0])
+    a.adicionar(datetime(2026, 11, 29, 15, 0), "pagar a conta")
+    a.adicionar(datetime(2026, 11, 29, 22, 0), "tomar o remédio", repetir="diario")
+    a.parar()
+    # "Reabre" no dia seguinte às 9h: o de 15h venceu com o PC desligado.
+    agora[0] = datetime(2026, 11, 30, 9, 0)
+    b = Agenda(arq, avisos.append, lambda: agora[0])
+    b.verificar()
+    b.parar()
+    assert avisos == ["Lembrete: pagar a conta. Era para ontem às 15 horas, mas eu estava fechada."]
+    # O diário não avisa atrasado e foi remarcado para hoje às 22h.
+    itens = b.listar()
+    assert [(i.texto, i.dt) for i in itens] == [("tomar o remédio", datetime(2026, 11, 30, 22, 0))]
+
+
+def test_lembrete_diario_repete(tmp_path):
+    from morrigan.agenda import Agenda
+    agora = [datetime(2026, 11, 29, 21, 59)]
+    avisos = []
+    a = Agenda(None, avisos.append, lambda: agora[0])
+    a.parar()
+    a.adicionar(datetime(2026, 11, 29, 22, 0), "tomar o remédio", repetir="diario")
+    agora[0] = datetime(2026, 11, 29, 22, 0, 1)
+    a.verificar()
+    assert avisos == ["Lembrete: tomar o remédio."]
+    assert a.listar()[0].dt == datetime(2026, 11, 30, 22, 0)
+
+
+def test_executor_agendar_e_listar(tmp_path):
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", arquivo_agenda=tmp_path / "l.json",
+                          relogio=_relogio())
+    ex.agenda.parar()
+    assert ex.executar(interpretar("me lembra amanhã às 9 de pagar a conta")) == "Certo, te lembro amanhã às 9 horas."
+    assert ex.executar(interpretar("todo dia às 22h me lembra de tomar o remédio")) == \
+        "Certo, te lembro todo dia às 22 horas."
+    assert ex.executar(interpretar("toda segunda às 8 me lembra da reunião")) == \
+        "Certo, te lembro toda segunda-feira às 8 horas."
+    assert ex.executar(interpretar("me acorda amanhã às 7")) == "Certo, alarme para amanhã às 7 horas."
+    lista = ex.executar(Comando("lembretes_listar"))
+    assert lista.startswith("Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;")
+    assert ex.executar(interpretar("cancela o lembrete de pagar a conta")) == \
+        "Cancelei: pagar a conta, amanhã às 9 horas."
+    # Persistiu no arquivo: uma "nova Morrigan" enxerga os 3 que sobraram.
+    ex2 = app_mod.Executor(Config(), [], perguntar=lambda p: "", arquivo_agenda=tmp_path / "l.json",
+                           relogio=_relogio())
+    ex2.agenda.parar()
+    assert len(ex2.agenda.listar()) == 3
+
+
 @pytest.mark.parametrize("frase", [
+    "o time de futebol ganhou ontem",
     "qual a capital da França",
     "me conta uma piada",
     "como você está",
@@ -186,16 +287,17 @@ def test_dividir_frases():
         "Ok. A capital é Paris.", "Quer mais alguma coisa?"]
 
 
-def test_timer_avisa_e_cancela():
+def test_timer_avisa_e_cancela(tmp_path):
     import time as t
     avisos = []
-    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", avisar=avisos.append)
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", avisar=avisos.append,
+                          arquivo_agenda=tmp_path / "l.json")
     assert ex.executar(Comando("lembrete", "tirar o bolo.", 1)) == "Certo, te lembro em 1 segundo."
     assert ex.executar(Comando("lembrete", "", 60)) == "Timer de 1 minuto começando agora."
     assert ex.executar(Comando("timer_restante")).startswith("Faltam 1 segundo.")
-    t.sleep(1.4)
-    assert avisos == ["Lembrete: tirar o bolo"]
-    assert ex.executar(Comando("timer_cancelar")) == "Cancelei tudo."
+    t.sleep(2.2)
+    assert avisos == ["Lembrete: tirar o bolo."]
+    assert ex.executar(Comando("timer_cancelar", "timers")).startswith("Cancelei: timer de 1 minuto")
     assert ex.executar(Comando("timer_restante")) == "Não há nenhum timer ativo."
 
 

@@ -36,6 +36,10 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 | Música/vídeo | "pausa a música", "continua", "próxima música", "música anterior" |
 | Timer | "timer de 5 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
 | Lembrete | "me lembra daqui a 10 minutos de tirar o bolo", "me avisa em meia hora pra ligar pro João" |
+| Lembrete com hora | "me lembra amanhã às 9 de pagar a conta", "me lembra às 3 da tarde de buscar o carro", "me lembra na sexta às 18 de comprar pão" |
+| Lembrete repetido | "todo dia às 22h me lembra de tomar o remédio", "toda segunda às 8 me lembra da reunião" |
+| Alarme | "me acorda amanhã às 7", "coloca um alarme para as 6 e 15 da manhã" |
+| Ver e cancelar | "quais são meus lembretes?", "cancela o lembrete de pagar a conta", "cancela todos os lembretes" |
 | Ditado | "digita: Olá, tudo bem?" (escreve na janela que estiver em foco) |
 | Print | "tira um print" (salva em Imagens\Screenshots) |
 | Clima | "como está o tempo?", "vai chover amanhã?" (configure a cidade antes) |
@@ -45,7 +49,10 @@ Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar
 | Energia | "bloqueia o computador", "desliga o PC" (pede confirmação e espera 1 minuto), "cancelar desligamento" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
-Timers e lembretes somem se a Morrigan for fechada.
+Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
+forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir
+(até 7 dias de atraso). Os repetidos não avisam atrasado: só passam para a próxima vez.
+"Às 5" depois do meio-dia vira 17h; para dizer a hora exata use "da manhã", "da tarde" ou "da noite".
 
 ## Ajustes (`config.toml`, ou "Abrir configuração" no menu do ícone)
 
@@ -54,7 +61,7 @@ Timers e lembretes somem se a Morrigan for fechada.
 - `[escuta] atalho`: a combinação de teclas.
 - `[voz] motor`: `piper` (voz neural masculina) ou `windows` (voz Maria, feminina).
 - `[ouvido] modelo`: `small` (acerta mais) ou `base` (mais rápido).
-- `[cerebro] modelo`: `qwen3.5:9b` (mais esperto, ~3 s) ou `qwen3.5:2b` (~0,6 s).
+- `[cerebro] modelo`: `qwen3:8b` (recomendado, ~1,2 s), `qwen3.5:9b` (~4 s) ou `qwen3.5:2b` (~0,6 s, mais fraco).
 - `[apelidos]`: o que você fala = nome do programa no Menu Iniciar.
 
 Depois de mudar, feche e abra a Morrigan de novo. Se algo der errado, veja "Abrir registro" no menu.

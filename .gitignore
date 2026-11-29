@@ -5,6 +5,8 @@ ollama-models/
 .venv/
 vozes/
 *.log
+# Dados pessoais da Morrigan
+lembretes.json*
 install-log*.txt
 __pycache__/
 .pytest_cache/
