@@ -13,6 +13,8 @@ palavras_ativacao = ["morrigan", "morrigã", "morigan", "moriga", "morgan", "mor
 limiar_fala = 0
 # Segundos de silêncio que encerram uma fala.
 silencio_fim = 0.8
+# Baixa o volume do PC enquanto ela escuta seu pedido (e devolve depois).
+abaixar_ao_ouvir = true
 
 [ouvido]
 # Modelo de reconhecimento: "base" é mais rápido, "small" acerta mais.

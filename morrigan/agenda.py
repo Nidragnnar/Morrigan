@@ -25,6 +25,7 @@ class Item:
     texto: str = ""       # "" = timer/alarme
     repetir: str = ""     # "", "diario" ou "semanal"
     segundos: int = 0     # duração original do timer (para a frase)
+    tipo: str = ""        # "timer" (texto = nome: "do arroz"); vazio = lembrete/alarme
 
     @property
     def dt(self) -> datetime:
@@ -95,6 +96,7 @@ class Agenda:
                  relogio: Callable[[], datetime] = datetime.now) -> None:
         self.arquivo, self.avisar, self.relogio = arquivo, avisar, relogio
         self.itens: list[Item] = []
+        self.ultimo_vencido: tuple[Item, datetime] | None = None
         self._trava = threading.Lock()
         self._parar = threading.Event()
         self._carregar()
@@ -123,10 +125,11 @@ class Agenda:
 
     # ----- operações -----
 
-    def adicionar(self, quando: datetime, texto: str = "", repetir: str = "", segundos: int = 0) -> Item:
+    def adicionar(self, quando: datetime, texto: str = "", repetir: str = "", segundos: int = 0,
+                  tipo: str = "") -> Item:
         with self._trava:
             novo = Item(max((i.id for i in self.itens), default=0) + 1,
-                        quando.isoformat(timespec="seconds"), texto, repetir, segundos)
+                        quando.isoformat(timespec="seconds"), texto, repetir, segundos, tipo)
             self.itens.append(novo)
             self._salvar()
             return novo
@@ -156,10 +159,12 @@ class Agenda:
     # ----- vencimento -----
 
     def _frase(self, item: Item, atraso: timedelta) -> str:
-        if item.texto:
+        from .app import duracao_falada
+        if item.tipo == "timer" and item.texto:
+            frase = f"O timer {item.texto} terminou."
+        elif item.texto:
             frase = f"Lembrete: {item.texto}."
         elif item.segundos:
-            from .app import duracao_falada
             frase = f"O timer de {duracao_falada(item.segundos)} terminou."
         else:
             frase = "Alarme!"
@@ -190,6 +195,7 @@ class Agenda:
                     self.itens.remove(item)
                     if atraso <= ATRASO_MAXIMO:
                         avisos.append(self._frase(item, atraso))
+                self.ultimo_vencido = (item, agora)  # para a soneca
             if mudou:
                 self._salvar()
         for frase in avisos:

@@ -17,6 +17,7 @@ class Config:
     palavras_ativacao: list[str] = field(default_factory=lambda: ["morrigan"])
     limiar_fala: int = 0
     silencio_fim: float = 0.8
+    abaixar_ao_ouvir: bool = True
     modelo_ouvido: str = "small"
     microfone: str = ""
     motor_voz: str = "piper"
@@ -96,6 +97,7 @@ def carregar(caminho: Path | None = None) -> Config:
     c.palavras_ativacao = e.get("palavras_ativacao", c.palavras_ativacao)
     c.limiar_fala = int(e.get("limiar_fala", c.limiar_fala))
     c.silencio_fim = float(e.get("silencio_fim", c.silencio_fim))
+    c.abaixar_ao_ouvir = bool(e.get("abaixar_ao_ouvir", c.abaixar_ao_ouvir))
     c.modelo_ouvido = o.get("modelo", c.modelo_ouvido)
     c.microfone = o.get("microfone", c.microfone)
     c.motor_voz = v.get("motor", c.motor_voz)
