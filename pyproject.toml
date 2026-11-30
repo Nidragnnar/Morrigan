@@ -1,6 +1,6 @@
 [project]
 name = "morrigan"
-version = "0.2.0"
+version = "0.3.0"
 description = "Morrigan: assistente de voz local para o PC (Windows)"
 requires-python = ">=3.11,<3.14"
 dependencies = [

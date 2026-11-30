@@ -451,6 +451,87 @@ def test_rotina_e_comando_personalizado(tmp_path, monkeypatch):
     assert ex.personalizado("abre o Chrome") is None  # não é personalizado: segue o fluxo normal
 
 
+@pytest.mark.parametrize("frase, esperado", [
+    ("lê isso", Comando("ler_selecao")),
+    ("leia pra mim", Comando("ler_selecao")),
+    ("lê o texto selecionado", Comando("ler_selecao")),
+    ("traduz isso", Comando("traduzir", "")),
+    ("traduz isso para o inglês", Comando("traduzir", "inglês")),
+    ("traduza pro espanhol", Comando("traduzir", "espanhol")),
+    ("resume isso", Comando("resumir")),
+    ("faz um resumo disso", Comando("resumir")),
+    ("converte 10 milhas em quilômetros", Comando("converter", "10.0|milhas|quilometros")),
+    ("quantos centímetros tem 5 polegadas", Comando("converter", "5.0|polegadas|centimetros")),
+    ("quanto é 100 dólares em reais", Comando("converter", "100.0|dolares|reais")),
+    ("30 graus celsius em fahrenheit", Comando("converter", "30.0|graus celsius|fahrenheit")),
+    ("converte 2,5 quilos em libras", Comando("converter", "2.5|quilos|libras")),
+    ("converte 1.500 metros em quilômetros", Comando("converter", "1500.0|metros|quilometros")),
+    ("quanto está o dólar?", Comando("cotacao", "USD")),  # cotação continua igual
+    ("começa um pomodoro", Comando("pomodoro", valor=1500)),
+    ("pomodoro de 50 minutos", Comando("pomodoro", valor=3000)),
+    ("cancela o pomodoro", Comando("timer_cancelar", "pomodoro")),
+])
+def test_rodada_selecao_conversao_pomodoro(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+@pytest.mark.parametrize("valor, de, para, frase", [
+    (10, "milhas", "quilometros", "10 milhas dão 16,09 quilômetros."),
+    (1, "milha", "metros", "1 milha dá 1609 metros."),
+    (5, "polegadas", "centimetros", "5 polegadas dão 12,7 centímetros."),
+    (30, "graus celsius", "fahrenheit", "30 graus Celsius dão 86 graus Fahrenheit."),
+    (100, "fahrenheit", "celsius", "100 graus Fahrenheit dão 37,78 graus Celsius."),
+    (2.5, "quilos", "libras", "2,5 quilos dão 5,51 libras."),
+    (3, "metros", "quilos", "Essas unidades não combinam."),
+])
+def test_converter_unidades(valor, de, para, frase):
+    from morrigan.conversao import converter
+    assert converter(valor, de, para) == frase
+
+
+def test_converter_moedas():
+    from morrigan.conversao import converter
+    precos = {"USD": 5.0, "EUR": 6.0}
+    assert converter(100, "dolares", "reais", precos.__getitem__) == "100 dólares dão 500 reais, pela cotação de agora."
+    assert converter(60, "reais", "euros", precos.__getitem__) == "60 reais dão 10 euros, pela cotação de agora."
+    assert converter(12, "euros", "dolares", precos.__getitem__) == "12 euros dão 14,4 dólares, pela cotação de agora."
+
+
+def test_selecao_ler_traduzir_resumir(monkeypatch):
+    area = []
+    monkeypatch.setattr(app_mod.pc, "texto_selecionado", lambda: "Hello world.")
+    monkeypatch.setattr(app_mod.pc, "escrever_area", area.append)
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "")
+    ex.agenda.parar()
+    assert ex.executar(Comando("ler_selecao")) == "Hello world."
+    assert ex.executar(Comando("traduzir", "")) == "Preciso do Ollama aberto para isso."
+    ex.llm = lambda instrucao, texto: "Olá, mundo." if "Traduza" in instrucao else "Um resumo."
+    assert ex.executar(Comando("traduzir", "")).startswith("Olá, mundo. . A tradução ficou")
+    assert area == ["Olá, mundo."]
+    assert ex.executar(Comando("resumir")) == "Um resumo."
+    monkeypatch.setattr(app_mod.pc, "texto_selecionado", lambda: "")
+    assert ex.executar(Comando("ler_selecao")).startswith("Não tem nenhum texto selecionado")
+
+
+def test_pomodoro(tmp_path):
+    from datetime import datetime as dt, timedelta as td
+    agora = [dt(2026, 11, 30, 9, 0)]
+    avisos = []
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "", avisar=avisos.append,
+                          arquivo_agenda=tmp_path / "l.json", relogio=lambda: agora[0])
+    ex.agenda.parar()
+    assert ex.executar(Comando("pomodoro", valor=1500)).startswith("Pomodoro começando: 4 rodadas de 25 minutos")
+    assert len(ex.agenda.listar()) == 7  # 3 x (fim do foco + fim da pausa) + fim do ciclo
+    agora[0] += td(minutes=25, seconds=1)
+    ex.agenda.verificar()
+    assert avisos == ["Pomodoro: fim do foco 1 de 4. Pausa de 5 minutos."]
+    agora[0] += td(minutes=5)
+    ex.agenda.verificar()
+    assert avisos[-1] == "Pomodoro: fim da pausa. Foco 2 de 4."
+    assert ex.executar(interpretar("cancela o pomodoro")) == "Cancelei 5."
+    assert ex.agenda.listar() == []
+
+
 def test_versao():
     from morrigan import __version__
     assert interpretar("qual é a sua versão?") == Comando("versao")

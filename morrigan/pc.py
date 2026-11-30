@@ -7,6 +7,7 @@ import difflib
 import json
 import os
 import subprocess
+import time
 import webbrowser
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -156,6 +157,75 @@ def janela_mostrar(hwnd: int, modo: str) -> None:
         user32.PostMessageW(hwnd, 0x0010, 0, 0)
     else:
         user32.ShowWindow(hwnd, 3 if modo == "maximizar" else 6)  # SW_MAXIMIZE / SW_MINIMIZE
+
+
+# ---------- Área de transferência (só texto) ----------
+
+_k32 = ctypes.windll.kernel32
+_k32.GlobalLock.restype = ctypes.c_void_p
+_k32.GlobalLock.argtypes = [ctypes.c_void_p]
+_k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+_k32.GlobalAlloc.restype = ctypes.c_void_p
+user32.GetClipboardData.restype = ctypes.c_void_p
+user32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+CF_UNICODETEXT = 13
+
+
+def _abrir_area() -> bool:
+    for _ in range(10):  # outro programa pode estar com ela aberta
+        if user32.OpenClipboard(None):
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def ler_area() -> str | None:
+    """Texto da área de transferência (None se não houver texto)."""
+    if not _abrir_area():
+        return None
+    try:
+        h = user32.GetClipboardData(CF_UNICODETEXT)
+        if not h:
+            return None
+        p = _k32.GlobalLock(h)
+        try:
+            return ctypes.wstring_at(p)
+        finally:
+            _k32.GlobalUnlock(h)
+    finally:
+        user32.CloseClipboard()
+
+
+def escrever_area(texto: str) -> None:
+    dados = ctypes.create_unicode_buffer(texto)
+    tam = ctypes.sizeof(dados)
+    h = _k32.GlobalAlloc(0x0002, tam)  # GMEM_MOVEABLE
+    p = _k32.GlobalLock(h)
+    ctypes.memmove(p, dados, tam)
+    _k32.GlobalUnlock(h)
+    if _abrir_area():
+        try:
+            user32.EmptyClipboard()
+            user32.SetClipboardData(CF_UNICODETEXT, h)
+        finally:
+            user32.CloseClipboard()
+
+
+def texto_selecionado() -> str:
+    """Copia o texto selecionado na janela em foco e devolve a área de transferência como estava."""
+    antes = ler_area()
+    marca = "⁣morrigan⁣"  # se continuar lá depois do Ctrl+C, nada estava selecionado
+    escrever_area(marca)
+    tecla("ctrl+c")
+    texto = marca
+    for _ in range(10):
+        time.sleep(0.05)
+        texto = ler_area() or ""
+        if texto != marca:
+            break
+    if antes is not None:
+        escrever_area(antes)
+    return "" if texto == marca else texto.strip()
 
 
 def tecla(combinacao: str) -> None:
