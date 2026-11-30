@@ -9,6 +9,7 @@ from typing import Callable
 
 from PIL import Image, ImageDraw, ImageFont
 
+from . import __version__
 from .config import RAIZ
 
 log = logging.getLogger(__name__)
@@ -82,7 +83,7 @@ class Bandeja:
                 yield Item(t, None, enabled=False)
 
         menu = Menu(
-            Item(lambda _: f"Morrigan: {ESTADOS[self._estado][1]}", None, enabled=False),
+            Item(lambda _: f"Morrigan {__version__}: {ESTADOS[self._estado][1]}", None, enabled=False),
             Item("Próximos lembretes", Menu(itens_lembretes)),
             Menu.SEPARATOR,
             Item("Abrir configuração", lambda: os.startfile(RAIZ / "config.toml")),
@@ -115,6 +116,11 @@ class Bandeja:
             log.warning("notificação falhou: %s", e)
 
     def parar(self) -> None:
+        import time
+        # Parar antes de o ícone terminar de aparecer deixa o laço dele vivo: espera até 2 s.
+        fim = time.monotonic() + 2
+        while not self.icone.visible and time.monotonic() < fim:
+            time.sleep(0.05)
         try:
             self.icone.stop()
         except Exception:

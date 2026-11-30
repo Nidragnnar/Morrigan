@@ -95,6 +95,25 @@ class Executor:
         self.relogio = relogio
         self.agenda = Agenda(arquivo_agenda, avisar, relogio)
         self.memoria = Memoria(arquivo_memoria)
+        self._apps_relidos = -1e9  # última releitura do Menu Iniciar
+
+    def achar_app_relendo(self, falado: str):
+        """Não achou o programa: relê o Menu Iniciar (algo pode ter sido instalado) e tenta de novo.
+
+        Relê no máximo uma vez por minuto (a leitura leva ~2 s)."""
+        agora = time.monotonic()
+        if agora - self._apps_relidos < 60:
+            return None
+        self._apps_relidos = agora
+        try:
+            novos = pc.listar_apps()
+        except Exception as e:
+            log.warning("reler programas: %s", e)
+            return None
+        if novos:
+            log.info("programas relidos: %d -> %d", len(self.apps), len(novos))
+            self.apps[:] = novos  # mesma lista: quem guardou a referência vê os novos
+        return pc.achar_app(falado, self.apps, self.cfg.apelidos)
 
     def personalizado(self, frase: str, profundidade: int = 0) -> str | None:
         """Rotinas e comandos do config ([rotinas] e [comandos]). None = não é personalizado."""
@@ -277,6 +296,10 @@ class Executor:
             return self._lembretes(c)
         if a == "datas":
             return self.datas(c.alvo, c.hora)
+        if a == "versao":
+            from . import DATA_VERSAO, __version__
+            ano, mes, dia = (int(x) for x in DATA_VERSAO.split("-"))
+            return f"Sou a Morrigan versão {__version__}, de {dia} de {MESES[mes - 1]} de {ano}."
         if a in ("memorizar", "memoria_listar", "memoria_esquecer"):
             return self._memoria(c)
         if a == "resumo":
@@ -297,7 +320,7 @@ class Executor:
             if achadas:
                 pc.focar(achadas[0])
                 return ""
-            app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos)
+            app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos) or self.achar_app_relendo(c.alvo)
             if app:  # não estava aberto: abre
                 pc.abrir_app(app)
                 return f"{app.nome} não estava aberto. Abrindo."
@@ -346,13 +369,17 @@ class Executor:
                 return ""
             c = Comando(a, termo)
         if a == "abrir":
-            app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos)
             site = SITES.get(normalizar(c.alvo))
+            app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos)
             if not app and site:
                 pc.abrir_site(site)
                 return f"Abrindo {c.alvo}."
+            app = app or self.achar_app_relendo(c.alvo)
             if not app:
-                return f"Não achei nenhum programa chamado {c.alvo}."
+                if self.confirmar(f"Não achei o programa {c.alvo}. Quer que eu pesquise na internet?"):
+                    pc.pesquisar(c.alvo)
+                    return f"Pesquisando {c.alvo}."
+                return "Tudo bem."
             pc.abrir_app(app)
             return f"Abrindo {app.nome}."
         if a == "fechar":
@@ -429,13 +456,18 @@ class Morrigan:
             self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes)
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
-        print("Carregando voz...")
-        self.voz = Voz(cfg)
-        print("Carregando reconhecimento de fala...")
-        self.ouvido = Transcritor(cfg)
+        # Carrega em paralelo: reconhecimento e lista de programas enquanto a voz carrega.
+        from concurrent.futures import ThreadPoolExecutor
+        t0 = time.monotonic()
+        print("Carregando voz, reconhecimento de fala e programas...")
+        with ThreadPoolExecutor(max_workers=2) as fila:
+            f_ouvido = fila.submit(Transcritor, cfg)
+            f_apps = fila.submit(pc.listar_apps)
+            self.voz = Voz(cfg)
+            self.ouvido = f_ouvido.result()
+            self.apps = f_apps.result()
         self.cortador = Cortador(cfg)
-        print("Lendo programas do Menu Iniciar...")
-        self.apps = pc.listar_apps()
+        log.info("carregada em %.1fs (%d programas)", time.monotonic() - t0, len(self.apps))
         self.cerebro = Cerebro(cfg)
         self.tem_cerebro = self.cerebro.disponivel()
         if self.tem_cerebro:
@@ -691,7 +723,9 @@ class Morrigan:
         if modo in ("atalho", "ambos"):
             dica.append(f"aperte {self.cfg.atalho.upper()}")
         print(f"\nMorrigan pronta: {' ou '.join(dica)}. Para sair: \"tchau Morrigan\" ou o ícone perto do relógio.\n")
-        log.info("pronta (modo=%s, modelo=%s, voz=%s)", modo, self.cfg.ollama_modelo, self.cfg.motor_voz)
+        from . import __version__
+        log.info("pronta (versão %s, modo=%s, modelo=%s, voz=%s)", __version__, modo,
+                 self.cfg.ollama_modelo, self.cfg.motor_voz)
         nome = self.executor.memoria.nome()
         self._falar(f"Oi, {nome}. Morrigan pronta." if nome else "Morrigan pronta.")
         while True:
@@ -774,6 +808,11 @@ def main() -> None:
     finally:
         if m.bandeja:
             m.bandeja.parar()
+        log.info("encerrada")
+        logging.shutdown()
+        # Garante que o processo termina (e solta a trava) mesmo se alguma thread de
+        # biblioteca ficar presa. Lembretes e memória já são salvos a cada mudança.
+        os._exit(0)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ ACOES = (
     "memorizar", "memoria_listar", "memoria_esquecer", "tocando", "spotify", "resumo",
     "focar", "janela", "alternar_janela", "calcular", "cotacao", "noticias",
     "repetir", "voz_ajuste", "diagnostico", "reiniciar_morrigan", "tecla",
-    "timer", "soneca", "datas", "nao_perturbe",
+    "timer", "soneca", "datas", "nao_perturbe", "versao",
 )
 
 # Teclas faladas: frase (sem acento) -> combinação para o keyboard.send.
@@ -387,6 +387,8 @@ def _interpretar(texto: str) -> Comando | None:
     m = re.search(r"\b(?:fal\w*|voz|fale)\b.*\bmais (devagar|lento|rapido|depressa|baixo|alto|baixinho)\b", t)
     if m:
         return Comando("voz_ajuste", {"lento": "devagar", "depressa": "rapido", "baixinho": "baixo"}.get(m.group(1), m.group(1)))
+    if re.search(r"\b(?:qual|que) (?:e )?(?:a )?(?:sua )?versao\b|\bversao da morrigan\b", t):
+        return Comando("versao")
     if re.search(r"\bdiagnostic\w*\b|\bta tudo (?:bem|funcionando) com voce\b|\bteste (?:do|de) sistema\b|\bverific\w* (?:o )?sistema\b", t):
         return Comando("diagnostico")
     if re.fullmatch(r"(?:se )?reinici\w*(?: (?:voce|a morrigan|morrigan|se))?|recarreg\w* (?:a )?configurac\w*", t):

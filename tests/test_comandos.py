@@ -451,6 +451,28 @@ def test_rotina_e_comando_personalizado(tmp_path, monkeypatch):
     assert ex.personalizado("abre o Chrome") is None  # não é personalizado: segue o fluxo normal
 
 
+def test_versao():
+    from morrigan import __version__
+    assert interpretar("qual é a sua versão?") == Comando("versao")
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: "")
+    ex.agenda.parar()
+    assert ex.executar(Comando("versao")).startswith(f"Sou a Morrigan versão {__version__}, de ")
+
+
+def test_vocabulario_personalizado():
+    from morrigan.ouvido import VOCABULARIO, vocabulario
+    cfg = Config()
+    assert vocabulario(cfg) == VOCABULARIO
+    cfg.apelidos = {"chrome": "Google Chrome", "nidra": "NidraRealm"}
+    cfg.rotinas = {"modo trabalho": ["abre o VS Code"]}
+    cfg.cidade = "Toledo"
+    v = vocabulario(cfg)
+    assert v.startswith("Morrigan.") and "nidra" in v and "modo trabalho" in v and "Toledo" in v
+    assert v.lower().count("chrome") == 1  # não repete o que já está na dica fixa
+    cfg.apelidos = {f"programa numero {i}": "x" for i in range(100)}
+    assert len(vocabulario(cfg)) <= 240
+
+
 def test_escolher_microfone():
     from morrigan.ouvido import escolher_microfone
     devs = [{"name": "Alto-falantes (fifine)", "max_input_channels": 0},
@@ -594,6 +616,23 @@ def test_pesquisa_youtube_vai_para_o_youtube(monkeypatch):
     ex = app_mod.Executor(Config(), [], perguntar=lambda p: "vídeo sobre Dragon Age")
     ex.executar(Comando("pesquisar", "YouTube"))
     assert buscas == ["vídeo sobre Dragon Age"]
+
+
+def test_abrir_programa_novo_e_oferecer_pesquisa(monkeypatch):
+    abertos, buscas, leituras = [], [], []
+    novos = APPS + [App("Blender", "blender.exe")]
+    monkeypatch.setattr(app_mod.pc, "abrir_app", lambda a: abertos.append(a.nome))
+    monkeypatch.setattr(app_mod.pc, "pesquisar", buscas.append)
+    monkeypatch.setattr(app_mod.pc, "listar_apps", lambda: leituras.append(1) or list(novos))
+    respostas = iter(["sim", "não"])
+    ex = app_mod.Executor(Config(), list(APPS), perguntar=lambda p: next(respostas))
+    ex.agenda.parar()
+    # Instalado depois de a Morrigan abrir: relê o Menu Iniciar e acha.
+    assert ex.executar(Comando("abrir", "blender")) == "Abrindo Blender."
+    # Não existe: relê só uma vez por minuto e oferece pesquisar.
+    assert ex.executar(Comando("abrir", "photoshop")) == "Pesquisando photoshop."
+    assert ex.executar(Comando("abrir", "gimp")) == "Tudo bem."
+    assert abertos == ["Blender"] and buscas == ["photoshop"] and len(leituras) == 1
 
 
 def test_abrir_site_quando_nao_e_programa(monkeypatch):

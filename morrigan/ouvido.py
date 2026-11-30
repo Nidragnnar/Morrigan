@@ -20,6 +20,23 @@ QUADRO = 480  # 30 ms
 VOCABULARIO = "Morrigan. Chrome, YouTube, Discord, Steam, Spotify, VS Code."
 
 
+def vocabulario(cfg: Config, limite: int = 240) -> str:
+    """Dica para o Whisper: nomes fixos + apelidos, rotinas, comandos e cidade do usuário.
+
+    Curta de propósito: dica longa demais faz o Whisper inventar essas palavras."""
+    extras: list[str] = []
+    for nome in [*cfg.apelidos, *cfg.rotinas, *cfg.comandos, cfg.cidade]:
+        nome = nome.strip()
+        if nome and nome.lower() not in VOCABULARIO.lower() and nome not in extras:
+            extras.append(nome)
+    texto = VOCABULARIO
+    for nome in extras:
+        if len(texto) + len(nome) + 2 > limite:
+            break
+        texto = texto.rstrip(".") + f", {nome}."
+    return texto
+
+
 def escolher_microfone(dispositivos: list[dict], nome: str) -> int | None:
     """Índice do microfone cujo nome contém 'nome' (None = padrão do Windows)."""
     if not nome.strip():
@@ -188,13 +205,14 @@ class Transcritor:
     def __init__(self, cfg: Config) -> None:
         from faster_whisper import WhisperModel
         self.cfg = cfg
+        self.dica = vocabulario(cfg)
         self.modelo = WhisperModel(cfg.modelo_ouvido, device="cpu", compute_type="int8",
                                    download_root=str(RAIZ / ".cache" / "whisper"))
 
     def transcrever(self, audio: np.ndarray) -> str:
         segs, _ = self.modelo.transcribe(
             audio, language="pt", beam_size=3, condition_on_previous_text=False,
-            initial_prompt=VOCABULARIO,
+            initial_prompt=self.dica,
             vad_filter=False, without_timestamps=True,
         )
         return " ".join(s.text.strip() for s in segs).strip()
