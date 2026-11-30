@@ -74,6 +74,19 @@ class Cerebro:
             return Comando(acao, str(d.get("alvo") or ""), d.get("valor")), resposta
         return None, resposta or "Não entendi. Pode repetir?"
 
+    def tarefa(self, instrucao: str, texto: str) -> str:
+        """Texto livre (sem JSON): traduzir, resumir... sobre um texto dado."""
+        r = self.http.post("/api/chat", json={
+            "model": self.cfg.ollama_modelo, "stream": False, "think": False,
+            "options": {"temperature": 0.2}, "keep_alive": "30m",
+            "messages": [
+                {"role": "system", "content": instrucao + " Responda só com o resultado, sem comentários, sem markdown."},
+                {"role": "user", "content": texto[:6000]},
+            ],
+        })
+        r.raise_for_status()
+        return r.json()["message"]["content"].strip()
+
     def aquecer(self) -> None:
         """Carrega o modelo na placa antes da primeira pergunta."""
         try:

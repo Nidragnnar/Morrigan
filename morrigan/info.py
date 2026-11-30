@@ -43,6 +43,13 @@ def cotacao(moeda: str = "") -> str:
     return " ".join(frases)
 
 
+def preco_em_reais(codigo: str) -> float:
+    """Quanto 1 unidade da moeda vale em reais ('USD' -> 5.55)."""
+    r = httpx.get(f"https://economia.awesomeapi.com.br/json/last/{codigo}-BRL", timeout=10)
+    r.raise_for_status()
+    return float(r.json()[f"{codigo}BRL"]["bid"])
+
+
 def manchetes(n: int = 3) -> list[str]:
     r = httpx.get(RSS_NOTICIAS, timeout=10, follow_redirects=True)
     r.raise_for_status()

@@ -159,7 +159,9 @@ class Agenda:
     # ----- vencimento -----
 
     def _frase(self, item: Item, atraso: timedelta) -> str:
-        from .app import duracao_falada
+        from .executor import duracao_falada
+        if item.tipo == "aviso":  # frase pronta (pomodoro)
+            return item.texto
         if item.tipo == "timer" and item.texto:
             frase = f"O timer {item.texto} terminou."
         elif item.texto:

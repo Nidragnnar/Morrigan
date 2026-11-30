@@ -59,6 +59,9 @@ iniciar com o Windows, reiniciar e sair.
 | Hora e data | "que horas são?", "que dia é hoje?" |
 | Pesquisa | "pesquisa receita de bolo", "toca lofi no YouTube", "pesquisa no YouTube" (ela pergunta o quê) |
 | Janelas | "muda para o Chrome" (abre se não estiver aberto), "maximiza", "minimiza essa janela", "fecha essa janela", "troca de janela", "minimiza tudo" |
+| Texto selecionado | selecione com o mouse e diga "lê isso", "traduz isso" (ou "traduz para o inglês"; a tradução fica na área de transferência) ou "resume isso". Se a área de transferência tinha uma imagem, ela se perde |
+| Conversões | "converte 10 milhas em quilômetros", "quantos centímetros tem 5 polegadas", "30 graus celsius em fahrenheit", "converte 100 dólares em reais" |
+| Pomodoro | "começa um pomodoro" (4 x 25 min com pausas de 5 e pausa longa de 15), "pomodoro de 50 minutos", "cancela o pomodoro" |
 | Contas | "quanto é 17 vezes 23?", "quanto é 15% de 230?", "raiz de 144", "2 elevado a 10" (conta exata, sem o cérebro) |
 | Cotações | "quanto está o dólar?", "cotação do euro", "preço do bitcoin", "cotação" (dólar e euro) |
 | Notícias | "quais as notícias de hoje?" (3 manchetes do g1) |
