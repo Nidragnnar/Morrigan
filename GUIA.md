@@ -35,7 +35,7 @@ iniciar com o Windows, reiniciar e sair.
 
 | Pedido | Exemplos |
 |---|---|
-| Abrir programa ou site | "abre o Chrome", "abre o bloco de notas", "abre o YouTube" |
+| Abrir programa ou site | "abre o Chrome", "abre o bloco de notas", "abre o YouTube" (programa instalado com ela aberta também é achado; se não existir, ela oferece pesquisar) |
 | Fechar programa | "fecha o Chrome" (igual a clicar no X; o programa pergunta se quer salvar) |
 | Abrir pasta | "abre a pasta de downloads", "abre documentos" |
 | Volume | "aumenta o volume", "abaixa o volume em 20", "volume em 30", "tira o som", "volta o som" |
@@ -65,7 +65,7 @@ iniciar com o Windows, reiniciar e sair.
 | Energia | "bloqueia o computador", "desliga o PC" (pede confirmação e espera 1 minuto), "cancelar desligamento" |
 | Teclas | "aperta enter", "copia", "cola", "recorta", "desfaz", "salva", "seleciona tudo", "nova aba", "fecha essa aba", "atualiza a página", "tela cheia" |
 | Rotinas e comandos seus | "modo trabalho", "abre meu projeto"... (você cria no `config.local.toml`, veja abaixo) |
-| Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia" |
+| Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia", "qual a sua versão?" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
