@@ -55,9 +55,7 @@ def executar(c: Comando, ctx: Contexto) -> str:
         pc.bloquear()
         return ""
     if a in ("desligar", "reiniciar"):
-        verbo = "reiniciar" if a == "reiniciar" else "desligar"
-        if not ctx.confirmar(f"Quer mesmo {verbo} o computador?"):
-            return "Tudo bem, cancelei."
+        verbo = "reiniciar" if a == "reiniciar" else "desligar"  # a confirmação vem da segurança
         pc.desligar(reiniciar=a == "reiniciar", segundos=60)
         return f"Vou {verbo} em um minuto. Se mudar de ideia, diga: cancelar desligamento."
     # cancelar_desligar

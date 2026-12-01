@@ -63,3 +63,20 @@ def test_modo_jogo_pelo_laco(tmp_path):
     assert m.voz.falas[-1].startswith("Modo jogo ligado")
     m.processar("sai do modo jogo")
     assert not m.jogo.ativo and m.voz.falas[-1].startswith("Modo jogo desligado")
+
+
+def test_cerebro_fecha_programa_so_com_confirmacao(tmp_path, monkeypatch):
+    fechados = []
+    monkeypatch.setattr(pc, "fechar", lambda alvo, apps, apelidos: fechados.append(alvo) or 1)
+    cerebro = CerebroFalso([(Comando("fechar", "Chrome"), "")])
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro, respostas_usuario=["não"])
+    m.processar("acho que já deu de navegador por hoje")
+    assert m.voz.falas == ["Quer mesmo que eu feche Chrome?", "Tudo bem, cancelei."]
+    assert fechados == []
+
+
+def test_cerebro_com_acao_inventada_e_bloqueado(tmp_path):
+    cerebro = CerebroFalso([(Comando("formatar_disco", "C:"), "")])
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro)
+    m.processar("limpa tudo do meu computador")
+    assert m.voz.falas == ["Isso eu não faço por aqui."]

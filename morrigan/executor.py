@@ -6,11 +6,12 @@ import logging
 import os
 import re
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import habilidades, pc
+from . import habilidades, pc, seguranca
 from .comandos import Comando
 from .roteador import interpretar
 from .texto import normalizar, termo_da_frase  # noqa: F401
@@ -64,7 +65,9 @@ class Executor:
                     sub = self.personalizado(passo, profundidade + 1)
                     if sub is None:
                         cmd = interpretar(passo)
-                        if cmd is None or cmd.acao in ("encerrar", "desligar", "reiniciar"):
+                        if cmd is not None:
+                            cmd = replace(cmd, origem="rotina")
+                        if cmd is None or seguranca.avaliar(cmd, set(habilidades.acoes())) is seguranca.Risco.BLOQUEADO:
                             falhas.append(passo)
                             continue
                         try:
@@ -105,7 +108,11 @@ class Executor:
         return descrever(item, self.relogio())
 
     def executar(self, c: Comando) -> str:
-        dono = habilidades.por_acao().get(c.acao)
-        if dono is None:
-            return "Ainda não sei fazer isso."
-        return dono.executar(c, self.contexto())
+        donos = habilidades.por_acao()
+        risco = seguranca.avaliar(c, set(donos))
+        if risco is seguranca.Risco.BLOQUEADO:
+            log.info("bloqueado: %s", c)
+            return seguranca.BLOQUEADO_FRASE
+        if risco is seguranca.Risco.CONFIRMAR and not self.confirmar(seguranca.pergunta(c)):
+            return seguranca.recusa(c)
+        return donos[c.acao].executar(c, self.contexto())
