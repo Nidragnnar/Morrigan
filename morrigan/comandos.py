@@ -212,23 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Cotações e notícias.
-    m = re.search(r"\b(dolar|euro|bitcoin|libra|peso argentino)\b", t)
-    if m and re.search(r"\b(?:quanto|cotacao|preco|valor|como (?:esta|ta))\b", t):
-        return Comando("cotacao", {"dolar": "USD", "euro": "EUR", "bitcoin": "BTC", "libra": "GBP",
-                                   "peso argentino": "ARS"}[m.group(1)])
-    if re.search(r"\bcotac\w*\b|\bcomo (?:esta|ta)o? (?:o )?cambio\b", t):
-        return Comando("cotacao")
-    if re.search(r"\bnoticias?\b|\bmanchetes?\b|\bo que (?:esta )?acontec\w* (?:no mundo|no brasil|hoje)\b", t) \
-            and not re.match(r"^(?:pesquis|procur|busc)", t):
-        return Comando("noticias")
-
-    # Resumo do dia: saudação sozinha ou pedido de resumo.
-    if re.fullmatch(r"(?:(?:oi|ola|e ai)\s+)?(?:bom dia|boa tarde|boa noite)(?: morrigan)?", t) \
-            or re.search(r"\bresumo do (?:dia|meu dia)\b|\bo que (?:eu )?tenho (?:pra|para) hoje\b|\bcomo (?:esta|e|vai ser) (?:o )?meu dia\b", t):
-        return Comando("resumo")
-    t = re.sub(r"^(?:bom dia|boa tarde|boa noite)\s+(?=\S)", "", t)  # "bom dia, abre o Chrome"
-
     # Memória: "lembra que eu ...", "meu nome é ...", "o que você sabe sobre mim", "esquece que ...".
     # "lembra que" às vezes sai "lembrei que" no reconhecimento.
     m = re.match(r"^(?:lembr(?:a|e|ei)|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)
