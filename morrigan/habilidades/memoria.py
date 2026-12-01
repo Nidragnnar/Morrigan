@@ -39,10 +39,7 @@ def executar(c: Comando, ctx: Contexto) -> str:
         if not fatos:
             return "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café."
         return "Eu sei que: " + "; ".join(fatos[:8]) + "." + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else "")
-    # memoria_esquecer
-    if c.alvo == "tudo":
-        if not ctx.confirmar("Quer que eu esqueça tudo o que sei sobre você?"):
-            return "Tudo bem, não apaguei nada."
+    # memoria_esquecer ("tudo" já foi confirmado pela segurança)
     fora = ctx.memoria.esquecer(c.alvo)
     if not fora:
         return "Não achei isso na minha memória."

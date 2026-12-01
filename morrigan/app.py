@@ -8,6 +8,7 @@ import queue
 import sys
 import threading
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -297,6 +298,8 @@ class Morrigan:
                 self.ultima_fala = resposta
                 resposta = ""
             cmd, resposta = corrigir_comando_do_cerebro(cmd, resposta, frase)
+            if cmd is not None:
+                cmd = replace(cmd, origem="cerebro")  # a segurança confere o que o cérebro pede
         if cmd is not None:
             log.info("comando: %s", cmd)
             try:

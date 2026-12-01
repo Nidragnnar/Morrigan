@@ -1,0 +1,121 @@
+"""Segurança: cada ação executa direto, pede confirmação ou é bloqueada, conforme de onde veio."""
+
+import pytest
+
+from morrigan import habilidades, pc
+from morrigan.comandos import Comando
+from morrigan.config import Config
+from morrigan.executor import Encerrar, Executor
+from morrigan.pc import App
+from morrigan.seguranca import Risco, avaliar, pergunta
+
+LIVRE, CONFIRMAR, BLOQUEADO = Risco.LIVRE, Risco.CONFIRMAR, Risco.BLOQUEADO
+CONHECIDAS = set(habilidades.acoes())
+
+
+@pytest.mark.parametrize("cmd, regra, cerebro, rotina", [
+    (Comando("desligar"), CONFIRMAR, CONFIRMAR, BLOQUEADO),
+    (Comando("reiniciar"), CONFIRMAR, CONFIRMAR, BLOQUEADO),
+    (Comando("fechar", "Chrome"), LIVRE, CONFIRMAR, LIVRE),
+    (Comando("janela", "fechar"), LIVRE, CONFIRMAR, LIVRE),
+    (Comando("janela", "minimizar"), LIVRE, LIVRE, LIVRE),
+    (Comando("digitar", "olá"), LIVRE, CONFIRMAR, LIVRE),
+    (Comando("tecla", "ctrl+c"), LIVRE, CONFIRMAR, LIVRE),
+    (Comando("memoria_esquecer", "tudo"), CONFIRMAR, CONFIRMAR, BLOQUEADO),
+    (Comando("memoria_esquecer", "café"), LIVRE, LIVRE, LIVRE),
+    (Comando("timer_cancelar", "todos"), LIVRE, CONFIRMAR, BLOQUEADO),
+    (Comando("timer_cancelar", "timers"), LIVRE, LIVRE, LIVRE),
+    (Comando("encerrar"), LIVRE, BLOQUEADO, BLOQUEADO),
+    (Comando("abrir", "Chrome"), LIVRE, LIVRE, LIVRE),
+    (Comando("hora"), LIVRE, LIVRE, LIVRE),
+])
+def test_tabela_de_risco(cmd, regra, cerebro, rotina):
+    from dataclasses import replace
+    assert avaliar(replace(cmd, origem="regra"), CONHECIDAS) == regra
+    assert avaliar(replace(cmd, origem="cerebro"), CONHECIDAS) == cerebro
+    assert avaliar(replace(cmd, origem="rotina"), CONHECIDAS) == rotina
+
+
+def test_perguntas_de_desligar_iguais_as_de_antes():
+    assert pergunta(Comando("desligar")) == "Quer mesmo desligar o computador?"
+    assert pergunta(Comando("reiniciar")) == "Quer mesmo reiniciar o computador?"
+    assert pergunta(Comando("memoria_esquecer", "tudo")) == "Quer que eu esqueça tudo o que sei sobre você?"
+
+
+APPS = [App("Google Chrome", "Chrome")]
+
+
+def _executor(respostas, monkeypatch=None):
+    perguntas = []
+
+    def perguntar(p):
+        perguntas.append(p)
+        return respostas.pop(0) if respostas else ""
+    ex = Executor(Config(), list(APPS), perguntar)
+    ex.agenda.parar()
+    return ex, perguntas
+
+
+def test_acao_desconhecida_bloqueada():
+    ex, perguntas = _executor([])
+    assert ex.executar(Comando("formatar_disco", "C:", origem="cerebro")) == "Isso eu não faço por aqui."
+    assert perguntas == []
+
+
+@pytest.mark.parametrize("resposta", ["", "hã?", "não sei", "talvez"])
+def test_confirmacao_vazia_ou_duvidosa_nao_executa(resposta, monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(pc, "desligar", lambda **k: chamadas.append(k))
+    ex, perguntas = _executor([resposta])
+    assert ex.executar(Comando("desligar")) == "Tudo bem, cancelei."
+    assert perguntas == ["Quer mesmo desligar o computador?"] and chamadas == []
+
+
+def test_cerebro_fecha_pede_confirmacao(monkeypatch):
+    fechados = []
+    monkeypatch.setattr(pc, "fechar", lambda alvo, apps, apelidos: fechados.append(alvo) or 1)
+    ex, perguntas = _executor(["não"])
+    assert ex.executar(Comando("fechar", "Chrome", origem="cerebro")) == "Tudo bem, cancelei."
+    assert perguntas == ["Quer mesmo que eu feche Chrome?"] and fechados == []
+    ex, perguntas = _executor(["sim"])
+    assert ex.executar(Comando("fechar", "Chrome", origem="cerebro")) == "Fechando Chrome."
+
+
+def test_regra_fecha_direto(monkeypatch):
+    fechados = []
+    monkeypatch.setattr(pc, "fechar", lambda alvo, apps, apelidos: fechados.append(alvo) or 1)
+    ex, perguntas = _executor([])
+    assert ex.executar(Comando("fechar", "Chrome")) == "Fechando Chrome."
+    assert perguntas == [] and fechados == ["Chrome"]
+
+
+def test_cerebro_digitando_pede_confirmacao(monkeypatch):
+    digitado = []
+    monkeypatch.setattr(pc, "digitar", digitado.append)
+    ex, perguntas = _executor(["não"])
+    ex.executar(Comando("digitar", "rm -rf", origem="cerebro"))
+    assert perguntas == ["Quer que eu digite isso?"] and digitado == []
+
+
+def test_cerebro_nao_encerra_a_morrigan():
+    ex, _ = _executor([])
+    assert ex.executar(Comando("encerrar", origem="cerebro")) == "Isso eu não faço por aqui."
+    with pytest.raises(Encerrar):
+        ex.executar(Comando("encerrar"))
+
+
+def test_rotina_nao_desliga_nem_encerra(monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(pc, "desligar", lambda **k: chamadas.append(k))
+    ex, perguntas = _executor(["sim", "sim"])
+    ex.cfg.rotinas = {"tchau geral": ["desliga o PC", "tchau Morrigan", "esquece tudo sobre mim"]}
+    assert ex.personalizado("tchau geral") == \
+        "Rotina tchau geral feita, mas não entendi: desliga o PC; tchau Morrigan; esquece tudo sobre mim."
+    assert chamadas == [] and perguntas == []
+
+
+def test_esquecer_tudo_pergunta_uma_vez_so():
+    ex, perguntas = _executor(["sim"])
+    ex.memoria.adicionar("Eu gosto de café")
+    assert ex.executar(Comando("memoria_esquecer", "tudo")) == "Esqueci."
+    assert perguntas == ["Quer que eu esqueça tudo o que sei sobre você?"]
