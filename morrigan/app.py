@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -12,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import pc
-from .comandos import Comando, interpretar, remover_ativacao
+from .comandos import Comando, interpretar, normalizar, remover_ativacao
 from .config import RAIZ, Config, carregar
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .executor import (  # noqa: F401
@@ -21,6 +22,20 @@ from .executor import (  # noqa: F401
 )
 
 log = logging.getLogger("morrigan")
+
+
+def corrigir_comando_do_cerebro(cmd: Comando | None, resposta: str, frase: str) -> tuple[Comando | None, str]:
+    """Conserta escolhas tortas do modelo pequeno antes de executar."""
+    if cmd is None:
+        return cmd, resposta
+    if cmd.acao in ("pesquisar", "youtube") and not cmd.alvo:
+        return Comando(cmd.acao, termo_da_frase(frase)), resposta  # esqueceu o termo: usa a frase
+    if cmd.acao == "pesquisar" and re.search(r"\byoutube\b", normalizar(cmd.alvo)):
+        termo = re.sub(r"(?i)\s*\b(?:no |na )?youtube\b\s*", " ", cmd.alvo).strip()
+        return Comando("youtube", termo), resposta  # "música animada youtube" era para o YouTube
+    if cmd.acao == "calcular" and not re.search(r"\d", cmd.alvo):
+        return None, resposta  # escolheu "calcular" sem a conta: fala a resposta do próprio cérebro
+    return cmd, resposta
 
 
 class Morrigan:
@@ -84,6 +99,41 @@ class Morrigan:
         if not hasattr(self, "executor"):
             return []  # o ícone aparece antes de o resto carregar
         return [self.executor._descrever(i).replace(", ", " — ", 1) for i in self.executor.agenda.listar()]
+
+    def _pensar_falando(self, frase: str) -> tuple[Comando | None, str, bool]:
+        """Pergunta ao cérebro e já vai falando cada frase da conversa assim que fica pronta.
+
+        Devolve (comando, resposta completa, se algo já foi falado)."""
+        fatos = self.executor.memoria.textos()
+        if not self.voz.pode_falar_de_outra_thread:  # voz do Windows: jeito antigo
+            cmd, resposta = self.cerebro.pensar(frase, fatos)
+            return cmd, resposta, False
+        fila: queue.Queue[str | None] = queue.Queue()
+        estado = {"falou": False, "cortada": False, "primeira": None}
+        t0 = time.monotonic()
+
+        def falador() -> None:
+            while (f := fila.get()) is not None:
+                if estado["cortada"]:
+                    continue  # atalho apertado: descarta o resto da resposta
+                if estado["primeira"] is None:
+                    estado["primeira"] = time.monotonic() - t0
+                self._estado("falando")
+                self.voz.falar(f)
+                estado["falou"] = True
+                estado["cortada"] = self.voz.foi_interrompida()
+
+        t = threading.Thread(target=falador, daemon=True)
+        t.start()
+        try:
+            cmd, resposta = self.cerebro.pensar_em_fluxo(frase, fatos, ao_falar=fila.put)
+        finally:
+            fila.put(None)
+            t.join()
+            self._estado("esperando")
+        if estado["primeira"] is not None:
+            log.info("primeira frase falada em %.2fs", estado["primeira"])
+        return cmd, resposta, estado["falou"]
 
     def _sobre_mim(self, cmd: Comando) -> str | None:
         """Comandos sobre a própria Morrigan. None = não é um deles."""
@@ -267,16 +317,18 @@ class Morrigan:
                 return False
             self._estado("pensando")
             t0 = time.monotonic()
+            ja_falou = False
             try:
-                cmd, resposta = self.cerebro.pensar(frase, self.executor.memoria.textos())
+                cmd, resposta, ja_falou = self._pensar_falando(frase)
             except Exception as e:
                 log.warning("cérebro falhou: %s", e)
                 cmd, resposta = None, "Tive um problema para pensar nisso. Tente de novo."
             log.info("cérebro (%.1fs): %s | %s", time.monotonic() - t0, cmd, resposta)
             conversa = cmd is None
-            # Modelo pequeno às vezes esquece o termo da busca: usa a própria frase.
-            if cmd and cmd.acao in ("pesquisar", "youtube") and not cmd.alvo:
-                cmd = Comando(cmd.acao, termo_da_frase(frase))
+            if ja_falou:  # a conversa já foi falada enquanto o cérebro escrevia
+                self.ultima_fala = resposta
+                resposta = ""
+            cmd, resposta = corrigir_comando_do_cerebro(cmd, resposta, frase)
         if cmd is not None:
             log.info("comando: %s", cmd)
             try:

@@ -18,6 +18,12 @@ log = logging.getLogger(__name__)
 _FIM_FRASE = re.compile(r"(?<=[.!?…])\s+")
 
 
+def limpar_para_fala(texto: str) -> str:
+    """Tira emojis e símbolos que a voz leria errado (o modelo às vezes põe 🌊 mesmo proibido)."""
+    texto = "".join(c for c in texto if c.isalnum() or c.isspace() or c in ".,!?;:'\"%$°ºª()-–—…/@#&+=*")
+    return re.sub(r"\s+", " ", texto).strip()
+
+
 def dividir_frases(texto: str) -> list[str]:
     partes = [p.strip() for p in _FIM_FRASE.split(texto.strip()) if p.strip()]
     # Junta pedaços muito curtos ("Ok.") ao seguinte para não picotar.
@@ -104,10 +110,19 @@ class Voz:
         """Corta a fala no meio (atalho apertado enquanto ela fala)."""
         self._parar.set()
 
+    @property
+    def pode_falar_de_outra_thread(self) -> bool:
+        """A voz do Windows (COM) só funciona na thread que a criou; Piper/Kokoro em qualquer uma."""
+        return self._sapi is None
+
+    def foi_interrompida(self) -> bool:
+        """True se a última fala foi cortada pelo atalho (vale até a próxima fala começar)."""
+        return self._parar.is_set()
+
     def falar(self, texto: str) -> None:
-        texto = texto.strip()
-        if not texto:
-            return
+        texto = limpar_para_fala(texto)
+        if not re.search(r"\w", texto):
+            return  # só símbolos (ex.: um emoji sozinho): nada a falar
         print(f"Morrigan: {texto}")
         self._parar.clear()
         self.falando.set()
