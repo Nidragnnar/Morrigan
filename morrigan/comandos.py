@@ -212,12 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Não me perturbe.
-    if re.fullmatch(r"(?:pode )?volt(?:a|ar)", t) or re.search(r"\b(?:pode voltar|desativ\w* o (?:nao perturbe|modo silencioso)|sai\w* do (?:nao perturbe|modo silencioso)|volta a me ouvir)\b", t):
-        return Comando("nao_perturbe", valor=0)
-    if re.search(r"\bnao (?:me )?perturb\w*\b|\bmodo silencioso\b|\bfica quiet\w*\b|\bsilencio total\b", t):
-        return Comando("nao_perturbe", valor=duracao(t) or 3600)
-
     # Ditado: digita o texto falado (com acentos) na janela em foco.
     m = re.match(r"^(?:digit[ae]|digitar|escrev[ae]|escrever)\b\s*(.*)$", t)
     if m and m.group(1):
