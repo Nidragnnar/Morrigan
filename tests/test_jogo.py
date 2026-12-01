@@ -68,3 +68,60 @@ def test_cerebro_modo_jogo_troca_modelo(monkeypatch):
     assert c._pedido("oi", None, False)["options"]["num_gpu"] == 0
     c.modo_jogo(False)
     assert "num_gpu" not in c._pedido("oi", None, False)["options"]
+
+
+class _CerebroDoJogo:
+    def __init__(self):
+        self.modelo = Config().ollama_modelo
+        self.trocas, self.aquecidas = [], 0
+
+    def modo_jogo(self, ligar, leve):
+        self.trocas.append(ligar)
+        self.modelo = leve if ligar else Config().ollama_modelo
+        return self.modelo
+
+    def aquecer(self):
+        self.aquecidas += 1
+
+
+def _controlador(sinal, agora=None):
+    import threading
+
+    from morrigan.jogo import ControladorJogo, MemoriaPlaca
+    cerebro, mudancas = _CerebroDoJogo(), []
+    ctrl = ControladorJogo(Config(), cerebro, threading.Lock(), ao_mudar=lambda lig, mod: mudancas.append(lig),
+                           verificar=lambda lista: sinal[0], memoria=lambda: MemoriaPlaca(outros_na_placa=GB),
+                           total=lambda: 8 * GB, relogio=lambda: agora[0] if agora else 0.0,
+                           em_fundo=lambda f: f())
+    return ctrl, cerebro, mudancas
+
+
+def test_controlador_entra_com_placa_cheia():
+    ctrl, cerebro, mudancas = _controlador(["placa cheia"])
+    ctrl.passo()
+    assert ctrl.ativo and ctrl.motivo == "placa cheia"
+    assert cerebro.trocas == [True] and mudancas == [True]
+
+
+def test_controlador_nao_aquece_o_grande_se_comeca_em_jogo():
+    ctrl, cerebro, _ = _controlador(["tela cheia"])
+    ctrl.primeira_volta()
+    assert ctrl.ativo and cerebro.aquecidas == 0
+    ctrl, cerebro, _ = _controlador([""])
+    ctrl.primeira_volta()
+    assert not ctrl.ativo and cerebro.aquecidas == 1
+
+
+def test_controlador_desligar_manual_pausa_30_minutos():
+    agora = [1000.0]
+    ctrl, cerebro, _ = _controlador(["placa cheia"], agora)
+    ctrl.ligar_manual()
+    assert ctrl.ativo and ctrl.motivo == "pedido"
+    ctrl.desligar_manual()
+    assert not ctrl.ativo
+    agora[0] += 29 * 60
+    ctrl.passo()
+    assert not ctrl.ativo
+    agora[0] += 2 * 60
+    ctrl.passo()
+    assert ctrl.ativo

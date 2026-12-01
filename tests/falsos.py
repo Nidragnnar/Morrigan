@@ -54,6 +54,13 @@ class CerebroFalso:
     def tarefa(self, instrucao, texto):
         return texto
 
+    def modo_jogo(self, ligar, leve=""):
+        self.modelo = leve if ligar else "falso"
+        return self.modelo
+
+    def aquecer(self):
+        pass
+
 
 class MicFalso:
     def limpar(self) -> None:
@@ -82,8 +89,7 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
                           arquivo_agenda=pasta / "lembretes.json", arquivo_memoria=pasta / "memoria.json")
     m.executor.llm = m.cerebro.tarefa
     m._trava_cerebro = threading.Lock()
-    from morrigan.jogo import ModoJogo
-    m.modo_jogo = ModoJogo()
-    m._jogo_forcado = False
-    m._jogo_pausa_ate = 0.0
+    from morrigan.jogo import ControladorJogo, MemoriaPlaca
+    m.jogo = ControladorJogo(cfg, m.cerebro, m._trava_cerebro, verificar=lambda lista: "",
+                             memoria=MemoriaPlaca, total=lambda: 8 * 2**30, em_fundo=lambda f: None)
     return m
