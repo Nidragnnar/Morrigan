@@ -212,11 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Pomodoro.
-    m = re.search(r"\b(?:comec\w*|inici\w*|lig\w*|faz\w*|bot\w*|poe|coloc\w*)?\s*(?:um |o )?pomodoro\b(?:\s+de\s+(.+))?", t)
-    if m and not re.search(r"\b(?:cancel\w*|para|parar|desliga\w*)\b", t):
-        return Comando("pomodoro", valor=(duracao(m.group(1)) if m.group(1) else None) or 1500)
-
     # Cotações e notícias.
     m = re.search(r"\b(dolar|euro|bitcoin|libra|peso argentino)\b", t)
     if m and re.search(r"\b(?:quanto|cotacao|preco|valor|como (?:esta|ta))\b", t):
