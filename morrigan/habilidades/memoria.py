@@ -1,0 +1,54 @@
+"""Memória: guardar, listar e esquecer o que você conta para a Morrigan."""
+
+from __future__ import annotations
+
+import re
+
+from ..comandos import Comando, _trecho_original
+from ..texto import normalizar
+from .base import Contexto, Habilidade, Regra
+
+
+def _memoria(t: str, original: str) -> Comando | None:
+    # "lembra que eu ...", "meu nome é ...", "o que você sabe sobre mim", "esquece que ...".
+    # "lembra que" às vezes sai "lembrei que" no reconhecimento.
+    m = re.match(r"^(?:lembr(?:a|e|ei)|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)
+    if m:
+        return Comando("memorizar", _trecho_original(original, m.group(1)))
+    m = re.match(r"^(?:o )?meu nome (?:e|eh)\s+(.+)$", t)
+    if m:
+        return Comando("memorizar", "Meu nome é " + _trecho_original(original, m.group(1)))
+    if re.search(r"\bo que (?:voce|vc) (?:sabe|lembra|guardou) (?:sobre|de) mim\b|\bo que (?:voce|vc) sabe de mim\b", t):
+        return Comando("memoria_listar")
+    m = re.match(r"^esquec\w*\s+(?:(tudo)(?: (?:sobre|de) mim)?|(?:que|o que|isso de|sobre)\s+(.+))$", t)
+    if m:
+        return Comando("memoria_esquecer", "tudo" if m.group(1) else _trecho_original(original, m.group(2)))
+    return None
+
+
+def executar(c: Comando, ctx: Contexto) -> str:
+    if c.acao == "memorizar":
+        if not ctx.memoria.adicionar(c.alvo):
+            return "Isso eu já sabia."
+        nome = ctx.memoria.nome()
+        if normalizar(c.alvo).startswith("meu nome e") and nome:
+            return f"Prazer, {nome}. Vou lembrar."
+        return "Pode deixar, vou lembrar."
+    if c.acao == "memoria_listar":
+        fatos = ctx.memoria.textos()
+        if not fatos:
+            return "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café."
+        return "Eu sei que: " + "; ".join(fatos[:8]) + "." + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else "")
+    # memoria_esquecer
+    if c.alvo == "tudo":
+        if not ctx.confirmar("Quer que eu esqueça tudo o que sei sobre você?"):
+            return "Tudo bem, não apaguei nada."
+    fora = ctx.memoria.esquecer(c.alvo)
+    if not fora:
+        return "Não achei isso na minha memória."
+    return "Esqueci." if len(fora) == 1 else f"Esqueci {len(fora)} coisas."
+
+
+ACOES = ("memorizar", "memoria_listar", "memoria_esquecer")
+REGRAS = (Regra(70, _memoria),)
+HABILIDADE = Habilidade("memoria", ACOES, REGRAS, executar)
