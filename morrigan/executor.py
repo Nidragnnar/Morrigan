@@ -16,18 +16,12 @@ from .roteador import interpretar
 from .texto import normalizar, termo_da_frase  # noqa: F401
 from .config import Config
 from .habilidades.base import Contexto, Encerrar, achar_app_relendo  # noqa: F401 (Encerrar reexportado)
+from .habilidades.navegacao import SITES  # noqa: F401 (reexportado)
 from .falas import DIAS, MESES, data_falada, duracao_falada, hora_falada  # noqa: F401
 
 log = logging.getLogger("morrigan.executor")
 
 SIM = {"sim", "pode", "confirmo", "confirma", "isso", "claro", "manda", "pode sim", "sim pode", "com certeza"}
-
-
-SITES = {
-    "youtube": "https://www.youtube.com", "google": "https://www.google.com",
-    "gmail": "https://mail.google.com", "whatsapp": "https://web.whatsapp.com",
-    "twitch": "https://www.twitch.tv", "netflix": "https://www.netflix.com",
-}
 
 
 class Executor:
@@ -112,112 +106,6 @@ class Executor:
 
     def executar(self, c: Comando) -> str:
         dono = habilidades.por_acao().get(c.acao)
-        if dono is not None and dono.nome != "legado":
-            return dono.executar(c, self.contexto())
-        return self._executar_legado(c)
-
-    def _executar_legado(self, c: Comando) -> str:
-        a = c.acao
-        if a == "focar":
-            achadas = pc.janelas_do(c.alvo, self.apps, self.cfg.apelidos)
-            if achadas:
-                pc.focar(achadas[0])
-                return ""
-            app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos) or self.achar_app_relendo(c.alvo)
-            if app:  # não estava aberto: abre
-                pc.abrir_app(app)
-                return f"{app.nome} não estava aberto. Abrindo."
-            return f"Não achei {c.alvo} aberto."
-        if a == "janela":
-            hwnd = pc.janela_atual()
-            if hwnd:
-                pc.janela_mostrar(hwnd, c.alvo)
-            return ""
-        if a == "alternar_janela":
-            pc.alternar_janela()
-            return ""
-        if a == "tocando":
-            from .musica import frase_tocando, tocando_agora
-            return frase_tocando(tocando_agora())
-        if a == "spotify":
-            from .musica import spotify_buscar
-            if not c.alvo:
-                c = Comando(a, self.perguntar("O que você quer ouvir no Spotify?"))
-                if not c.alvo:
-                    return ""
-            spotify_buscar(c.alvo, tem_app=pc.achar_app("spotify", self.apps, {}) is not None)
-            return f"Abri a busca de {c.alvo} no Spotify."
-        if a == "pesquisar" and normalizar(c.alvo) == "youtube":
-            a = "youtube"  # "pesquisa no YouTube" que veio como pesquisa comum
-        if a in ("pesquisar", "youtube") and normalizar(c.alvo) in ("", "youtube", "google", "internet"):
-            onde = "no YouTube" if a == "youtube" else ""
-            termo = self.perguntar(f"O que você quer procurar {onde}?".replace("  ", " ").replace(" ?", "?"))
-            if not termo:
-                return ""
-            c = Comando(a, termo)
-        if a == "abrir":
-            site = SITES.get(normalizar(c.alvo))
-            app = pc.achar_app(c.alvo, self.apps, self.cfg.apelidos)
-            if not app and site:
-                pc.abrir_site(site)
-                return f"Abrindo {c.alvo}."
-            app = app or self.achar_app_relendo(c.alvo)
-            if not app:
-                if self.confirmar(f"Não achei o programa {c.alvo}. Quer que eu pesquise na internet?"):
-                    pc.pesquisar(c.alvo)
-                    return f"Pesquisando {c.alvo}."
-                return "Tudo bem."
-            pc.abrir_app(app)
-            return f"Abrindo {app.nome}."
-        if a == "fechar":
-            n = pc.fechar(c.alvo, self.apps, self.cfg.apelidos)
-            return f"Fechando {c.alvo}." if n else f"Não encontrei {c.alvo} aberto."
-        if a == "pasta":
-            pc.abrir_pasta(c.alvo)
-            return "Abrindo a pasta."
-        if a == "volume_subir":
-            return f"Volume em {pc.volume_definir(pc.volume_atual() + (c.valor or 10))} por cento."
-        if a == "volume_descer":
-            return f"Volume em {pc.volume_definir(pc.volume_atual() - (c.valor or 10))} por cento."
-        if a == "volume_definir":
-            return f"Volume em {pc.volume_definir(c.valor if c.valor is not None else 50)} por cento."
-        if a == "mudo":
-            pc.volume_mudo(True)
-            return ""  # sem som, não adianta falar
-        if a == "som":
-            pc.volume_mudo(False)
-            return "Som de volta."
-        if a == "midia_pausar":
-            pc.midia_pausar()
-            return ""
-        if a == "midia_proxima":
-            pc.midia_proxima()
-            return ""
-        if a == "midia_anterior":
-            pc.midia_anterior()
-            return ""
-        if a == "hora":
-            return hora_falada(datetime.now())
-        if a == "data":
-            return data_falada(datetime.now())
-        if a == "pesquisar":
-            pc.pesquisar(c.alvo)
-            return f"Pesquisando {c.alvo}."
-        if a == "youtube":
-            pc.youtube(c.alvo)
-            return f"Procurando {c.alvo} no YouTube."
-        if a == "area_de_trabalho":
-            pc.area_de_trabalho()
-            return ""
-        if a == "bloquear":
-            pc.bloquear()
-            return ""
-        if a in ("desligar", "reiniciar"):
-            verbo = "reiniciar" if a == "reiniciar" else "desligar"
-            if not self.confirmar(f"Quer mesmo {verbo} o computador?"):
-                return "Tudo bem, cancelei."
-            pc.desligar(reiniciar=a == "reiniciar", segundos=60)
-            return f"Vou {verbo} em um minuto. Se mudar de ideia, diga: cancelar desligamento."
-        if a == "cancelar_desligar":
-            return "Cancelado." if pc.cancelar_desligar() else "Não havia nada agendado."
-        return "Ainda não sei fazer isso."
+        if dono is None:
+            return "Ainda não sei fazer isso."
+        return dono.executar(c, self.contexto())

@@ -22,15 +22,48 @@ def _print(t: str, original: str) -> Comando | None:
     return None
 
 
+def _energia(t: str, original: str) -> Comando | None:
+    # Desligar / reiniciar o PC (exigem confirmação).
+    if re.search(r"cancel\w* (?:o )?(?:desligamento|reinicio|desligar)", t):
+        return Comando("cancelar_desligar")
+    if re.search(r"\b(?:deslig\w*|apag\w*)\b.*\b(?:pc|computador|maquina)\b", t):
+        return Comando("desligar")
+    if re.search(r"\breinici\w*\b.*\b(?:pc|computador|maquina)\b", t):
+        return Comando("reiniciar")
+    if re.search(r"\bbloque\w*\b.*\b(?:pc|computador|tela|maquina)\b", t):
+        return Comando("bloquear")
+    return None
+
+
+def _area_de_trabalho(t: str, original: str) -> Comando | None:
+    if re.search(r"\bminimiz\w* tudo\b|\bmostr\w* a area de trabalho\b", t):
+        return Comando("area_de_trabalho")
+    return None
+
+
 def executar(c: Comando, ctx: Contexto) -> str:
-    if c.acao == "encerrar":
+    a = c.acao
+    if a == "encerrar":
         raise Encerrar
-    if c.acao == "print":
+    if a == "print":
         pc.print_tela()
         return "Print salvo na pasta Imagens, Screenshots."
-    raise NotImplementedError(c.acao)
+    if a == "area_de_trabalho":
+        pc.area_de_trabalho()
+        return ""
+    if a == "bloquear":
+        pc.bloquear()
+        return ""
+    if a in ("desligar", "reiniciar"):
+        verbo = "reiniciar" if a == "reiniciar" else "desligar"
+        if not ctx.confirmar(f"Quer mesmo {verbo} o computador?"):
+            return "Tudo bem, cancelei."
+        pc.desligar(reiniciar=a == "reiniciar", segundos=60)
+        return f"Vou {verbo} em um minuto. Se mudar de ideia, diga: cancelar desligamento."
+    # cancelar_desligar
+    return "Cancelado." if pc.cancelar_desligar() else "Não havia nada agendado."
 
 
-ACOES = ("encerrar", "print")
-REGRAS = (Regra(10, _encerrar), Regra(150, _print))
+ACOES = ("encerrar", "print", "desligar", "reiniciar", "bloquear", "cancelar_desligar", "area_de_trabalho")
+REGRAS = (Regra(10, _encerrar), Regra(150, _print), Regra(190, _energia), Regra(230, _area_de_trabalho))
 HABILIDADE = Habilidade("sistema", ACOES, REGRAS, executar)
