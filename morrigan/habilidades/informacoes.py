@@ -37,6 +37,12 @@ def _sem_saudacao(t: str) -> str:
     return re.sub(r"^(?:bom dia|boa tarde|boa noite)\s+(?=\S)", "", t)  # "bom dia, abre o Chrome"
 
 
+def _clima(t: str, original: str) -> Comando | None:
+    if re.search(r"\b(?:clima|previsao do tempo|temperatura|vai chover|esta chovendo|como (?:esta|ta) o tempo|tempo (?:hoje|amanha|agora))\b", t):
+        return Comando("clima", "amanha" if "amanha" in t else "hoje")
+    return None
+
+
 def resumo(ctx: Contexto) -> str:
     """Saudação + hora + data + clima + lembretes de hoje."""
     from ..agenda import hora_curta
@@ -64,6 +70,13 @@ def executar(c: Comando, ctx: Contexto) -> str:
     a = c.acao
     if a == "resumo":
         return resumo(ctx)
+    if a == "clima":
+        from ..clima import previsao
+        try:
+            return previsao(ctx.cfg.cidade, c.alvo or "hoje")
+        except Exception as e:  # sem internet etc.
+            log.warning("clima: %s", e)
+            return "Não consegui ver o clima agora. Verifique a internet."
     from .. import info
     try:
         return info.cotacao(c.alvo) if a == "cotacao" else info.noticias()
@@ -72,6 +85,6 @@ def executar(c: Comando, ctx: Contexto) -> str:
         return "Não consegui buscar isso agora. Verifique a internet."
 
 
-ACOES = ("cotacao", "noticias", "resumo")
-REGRAS = (Regra(50, _cotacoes_noticias), Regra(60, _resumo), Etapa(65, _sem_saudacao))
+ACOES = ("cotacao", "noticias", "resumo", "clima")
+REGRAS = (Regra(50, _cotacoes_noticias), Regra(60, _resumo), Etapa(65, _sem_saudacao), Regra(151, _clima))
 HABILIDADE = Habilidade("informacoes", ACOES, REGRAS, executar)

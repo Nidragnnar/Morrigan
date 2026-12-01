@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from .. import pc
 from ..comandos import Comando
 from .base import Contexto, Encerrar, Habilidade, Regra
 
@@ -15,10 +16,21 @@ def _encerrar(t: str, original: str) -> Comando | None:
     return None
 
 
+def _print(t: str, original: str) -> Comando | None:
+    if re.search(r"\b(?:tir\w*|faz\w*|bat\w*) (?:um |uma )?(?:print|captura|screenshot|foto da tela)\b|^print(?: da tela)?$", t):
+        return Comando("print")
+    return None
+
+
 def executar(c: Comando, ctx: Contexto) -> str:
     if c.acao == "encerrar":
         raise Encerrar
+    if c.acao == "print":
+        pc.print_tela()
+        return "Print salvo na pasta Imagens, Screenshots."
     raise NotImplementedError(c.acao)
 
 
-HABILIDADE = Habilidade("sistema", ("encerrar",), (Regra(10, _encerrar),), executar)
+ACOES = ("encerrar", "print")
+REGRAS = (Regra(10, _encerrar), Regra(150, _print))
+HABILIDADE = Habilidade("sistema", ACOES, REGRAS, executar)
