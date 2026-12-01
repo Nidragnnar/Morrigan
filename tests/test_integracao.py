@@ -80,3 +80,12 @@ def test_cerebro_com_acao_inventada_e_bloqueado(tmp_path):
     m = montar_morrigan(Config(), tmp_path, cerebro=cerebro)
     m.processar("limpa tudo do meu computador")
     assert m.voz.falas == ["Isso eu não faço por aqui."]
+
+
+def test_habilidade_que_quebra_nao_derruba(tmp_path, monkeypatch):
+    def quebra():
+        raise OSError("sem permissão")
+    monkeypatch.setattr(pc, "print_tela", quebra)
+    m = montar_morrigan(Config(), tmp_path)
+    m.processar("tira um print")
+    assert m.voz.falas[-1] == "Não consegui fazer isso."

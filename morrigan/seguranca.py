@@ -9,6 +9,7 @@ from __future__ import annotations
 from enum import Enum
 
 from .comandos import Comando
+from .texto import normalizar
 
 
 class Risco(Enum):
@@ -30,6 +31,13 @@ _TABELA = {
     "esquecer_tudo": (C, C, B),        # Comando("memoria_esquecer", "tudo")
     "cancelar_todos": (L, C, B),       # Comando("timer_cancelar", "todos"): pelas regras segue direto, como antes
     "encerrar": (L, B, B),
+    # Ações sobre a própria Morrigan: só por pedido direto (antes da E1 o cérebro não as alcançava).
+    "repetir": (L, B, B),
+    "voz_ajuste": (L, B, B),
+    "modo_jogo": (L, B, B),
+    "nao_perturbe": (L, B, B),
+    "diagnostico": (L, B, B),
+    "reiniciar_morrigan": (L, B, B),
 }
 _ORIGENS = {"regra": 0, "cerebro": 1, "rotina": 2}
 
@@ -37,11 +45,12 @@ BLOQUEADO_FRASE = "Isso eu não faço por aqui."
 
 
 def _chave(cmd: Comando) -> str:
-    if cmd.acao == "janela" and cmd.alvo == "fechar":
+    alvo = normalizar(cmd.alvo)  # o cérebro pode mandar "Tudo", " todos "...
+    if cmd.acao == "janela" and alvo == "fechar":
         return "fechar_janela"
-    if cmd.acao == "memoria_esquecer" and cmd.alvo == "tudo":
+    if cmd.acao == "memoria_esquecer" and alvo == "tudo":
         return "esquecer_tudo"
-    if cmd.acao == "timer_cancelar" and cmd.alvo == "todos":
+    if cmd.acao == "timer_cancelar" and alvo == "todos":
         return "cancelar_todos"
     return cmd.acao
 
