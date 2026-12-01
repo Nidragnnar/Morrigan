@@ -7,7 +7,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from morrigan.comandos import interpretar, remover_ativacao
+from morrigan.comandos import remover_ativacao
+from morrigan.roteador import interpretar
 from morrigan.config import Config
 
 DADOS = Path(__file__).parent / "dados" / "referencia_interpretar.json"

@@ -95,7 +95,7 @@ def _():
 
 @etapa("comandos e agenda")
 def _():
-    from morrigan.comandos import interpretar
+    from morrigan.roteador import interpretar
     from morrigan.config import Config
     from morrigan.executor import Executor
     ex = Executor(Config(), [], perguntar=lambda p: "")

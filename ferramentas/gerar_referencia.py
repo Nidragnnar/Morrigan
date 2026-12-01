@@ -12,7 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from morrigan.comandos import interpretar, remover_ativacao  # noqa: E402
+from morrigan.comandos import remover_ativacao  # noqa: E402
+from morrigan.roteador import interpretar  # noqa: E402
 from morrigan.config import Config  # noqa: E402
 
 DADOS = Path(__file__).resolve().parent.parent / "tests" / "dados"

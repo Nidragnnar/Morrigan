@@ -9,8 +9,11 @@ from typing import Callable
 
 import httpx
 
-from .comandos import ACOES, Comando
+from . import habilidades
+from .comandos import Comando
 from .config import Config
+
+ACOES = habilidades.acoes()  # montada pelo registro das habilidades
 
 log = logging.getLogger(__name__)
 

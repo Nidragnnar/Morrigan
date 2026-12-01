@@ -8,7 +8,8 @@ import time
 
 import numpy as np
 
-from morrigan.comandos import interpretar, remover_ativacao
+from morrigan.comandos import remover_ativacao
+from morrigan.roteador import interpretar
 from morrigan.config import carregar
 from morrigan.ouvido import TAXA, Cortador, FonteArquivo, Transcritor
 from morrigan.voz import Voz

@@ -24,7 +24,8 @@ from pathlib import Path
 
 import numpy as np
 
-from morrigan.comandos import interpretar, normalizar, remover_ativacao
+from morrigan.comandos import normalizar, remover_ativacao
+from morrigan.roteador import interpretar
 from morrigan.config import RAIZ, carregar
 from morrigan.ouvido import TAXA, Cortador, FonteArquivo, Microfone, Transcritor
 

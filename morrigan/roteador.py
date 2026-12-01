@@ -1,0 +1,63 @@
+"""Roteador: prepara a frase e passa pelas regras das habilidades, na ordem de prioridade."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import replace
+
+from . import habilidades
+from .comandos import Comando
+from .habilidades.base import Etapa, Regra
+from .texto import normalizar, termo_da_frase, trecho_original
+
+# Preparo da frase (antes de qualquer habilidade).
+PREPARO = [
+    Etapa(0, lambda t: re.sub(r"\bpresquis", "pesquis", t)),  # erro comum do reconhecimento
+    Etapa(1, lambda t: re.sub(r"^(?:por favor|pfv|voce pode|pode|consegue|quero que voce|queria que voce)\s+", "", t)),
+    Etapa(2, lambda t: re.sub(r"\s+por favor$", "", t)),
+]
+
+# Ações cujo alvo volta com acentos: a Morrigan fala "música", não "musica".
+REACENTUAR = ("pesquisar", "youtube", "spotify", "abrir", "fechar", "focar")
+
+
+def rotear(texto: str, passos: list[Regra | Etapa]) -> Comando | None:
+    t = normalizar(texto)
+    for p in sorted(PREPARO + list(passos), key=lambda p: p.prioridade):
+        if isinstance(p, Etapa):
+            t = p.funcao(t)
+            if not t:
+                return None
+            continue
+        cmd = p.funcao(t, texto)
+        if cmd is not None:
+            return cmd
+    return None
+
+
+_PASSOS: list[Regra | Etapa] | None = None
+
+
+def interpretar(texto: str) -> Comando | None:
+    """Tenta entender a frase com regras fixas. None = deixa para o cérebro."""
+    global _PASSOS
+    if _PASSOS is None:
+        _PASSOS = habilidades.passos_em_ordem()
+    c = rotear(texto, _PASSOS)
+    if c and c.alvo and c.acao in REACENTUAR:
+        c = replace(c, alvo=trecho_original(texto, c.alvo))
+    return c
+
+
+def corrigir_comando_do_cerebro(cmd: Comando | None, resposta: str, frase: str) -> tuple[Comando | None, str]:
+    """Conserta escolhas tortas do modelo pequeno antes de executar."""
+    if cmd is None:
+        return cmd, resposta
+    if cmd.acao in ("pesquisar", "youtube") and not cmd.alvo:
+        return Comando(cmd.acao, termo_da_frase(frase)), resposta  # esqueceu o termo: usa a frase
+    if cmd.acao == "pesquisar" and re.search(r"\byoutube\b", normalizar(cmd.alvo)):
+        termo = re.sub(r"(?i)\s*\b(?:no |na )?youtube\b\s*", " ", cmd.alvo).strip()
+        return Comando("youtube", termo), resposta  # "música animada youtube" era para o YouTube
+    if cmd.acao == "calcular" and not re.search(r"\d", cmd.alvo):
+        return None, resposta  # escolheu "calcular" sem a conta: fala a resposta do próprio cérebro
+    return cmd, resposta

@@ -1,6 +1,7 @@
 import pytest
 
-from morrigan.comandos import Comando, interpretar, remover_ativacao
+from morrigan.comandos import Comando, remover_ativacao
+from morrigan.roteador import interpretar
 from morrigan.config import Config
 
 

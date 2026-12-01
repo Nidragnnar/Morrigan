@@ -11,7 +11,9 @@ from pathlib import Path
 from typing import Callable
 
 from . import pc
-from .comandos import Comando, interpretar, normalizar
+from .comandos import Comando
+from .roteador import interpretar
+from .texto import normalizar, termo_da_frase  # noqa: F401
 from .config import Config
 from .falas import DIAS, MESES, data_falada, duracao_falada, hora_falada  # noqa: F401
 
@@ -22,14 +24,6 @@ SIM = {"sim", "pode", "confirmo", "confirma", "isso", "claro", "manda", "pode si
 
 class Encerrar(Exception):
     pass
-
-
-def termo_da_frase(frase: str) -> str:
-    """'bota uma música animada no youtube' -> 'musica animada'."""
-    t = normalizar(frase)
-    t = re.sub(r"\s+(?:no|na) (?:youtube|google|internet)$", "", t)
-    t = re.sub(r"^(?:\w+)\s+(?:(?:um|uma|o|a|uns|umas|algum|alguma)\s+)?", "", t)
-    return t or normalizar(frase)
 
 
 SITES = {
