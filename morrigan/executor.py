@@ -137,28 +137,6 @@ class Executor:
             return f"É hoje! {quando[0].upper() + quando[1:]}."
         return f"Falta{'m' if faltam > 1 else ''} {faltam} dia{'s' if faltam > 1 else ''} para {quando}, {DIAS[alvo.weekday()]}."
 
-    def resumo(self) -> str:
-        """Saudação + hora + data + clima + lembretes de hoje."""
-        from .agenda import hora_curta
-        agora = self.relogio()
-        saudacao = "Bom dia" if 5 <= agora.hour < 12 else ("Boa tarde" if 12 <= agora.hour < 18 else "Boa noite")
-        nome = self.memoria.nome()
-        partes = [f"{saudacao}{', ' + nome if nome else ''}.", hora_falada(agora), data_falada(agora)]
-        if self.cfg.cidade:
-            try:
-                from .clima import previsao
-                partes.append(previsao(self.cfg.cidade, "hoje"))
-            except Exception as e:
-                log.warning("clima no resumo: %s", e)
-        hoje = [i for i in self.agenda.listar() if i.dt.date() == agora.date() and i.dt > agora]
-        if hoje:
-            itens = [f"{i.texto or 'alarme'} às {hora_curta(i.dt)}" for i in hoje[:4]]
-            plural = "lembretes" if len(hoje) > 1 else "lembrete"
-            partes.append(f"Hoje ainda tem {len(hoje)} {plural}: " + "; ".join(itens) + ".")
-        else:
-            partes.append("Nenhum lembrete para o resto de hoje.")
-        return " ".join(partes)
-
     def _memoria(self, c: Comando) -> str:
         if c.acao == "memorizar":
             if not self.memoria.adicionar(c.alvo):
@@ -269,15 +247,6 @@ class Executor:
             return f"Sou a Morrigan versão {__version__}, de {dia} de {MESES[mes - 1]} de {ano}."
         if a in ("memorizar", "memoria_listar", "memoria_esquecer"):
             return self._memoria(c)
-        if a == "resumo":
-            return self.resumo()
-        if a in ("cotacao", "noticias"):
-            from . import info
-            try:
-                return info.cotacao(c.alvo) if a == "cotacao" else info.noticias()
-            except Exception as e:
-                log.warning("%s: %s", a, e)
-                return "Não consegui buscar isso agora. Verifique a internet."
         if a == "focar":
             achadas = pc.janelas_do(c.alvo, self.apps, self.cfg.apelidos)
             if achadas:
