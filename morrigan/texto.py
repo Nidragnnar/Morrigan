@@ -51,3 +51,11 @@ def trecho_original(original: str, trecho_norm: str) -> str:
         if juntas == alvo:
             return " ".join(palavras[i:j]).strip(" ,.;:!?-")
     return trecho_norm
+
+
+def termo_da_frase(frase: str) -> str:
+    """'bota uma música animada no youtube' -> 'musica animada'."""
+    t = normalizar(frase)
+    t = re.sub(r"\s+(?:no|na) (?:youtube|google|internet)$", "", t)
+    t = re.sub(r"^(?:\w+)\s+(?:(?:um|uma|o|a|uns|umas|algum|alguma)\s+)?", "", t)
+    return t or normalizar(frase)

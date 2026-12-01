@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import os
 import queue
-import re
 import sys
 import threading
 import time
@@ -13,7 +12,8 @@ from datetime import datetime
 from pathlib import Path
 
 from . import pc
-from .comandos import Comando, interpretar, normalizar, remover_ativacao
+from .comandos import Comando, remover_ativacao
+from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .executor import (  # noqa: F401
@@ -22,20 +22,6 @@ from .executor import (  # noqa: F401
 )
 
 log = logging.getLogger("morrigan")
-
-
-def corrigir_comando_do_cerebro(cmd: Comando | None, resposta: str, frase: str) -> tuple[Comando | None, str]:
-    """Conserta escolhas tortas do modelo pequeno antes de executar."""
-    if cmd is None:
-        return cmd, resposta
-    if cmd.acao in ("pesquisar", "youtube") and not cmd.alvo:
-        return Comando(cmd.acao, termo_da_frase(frase)), resposta  # esqueceu o termo: usa a frase
-    if cmd.acao == "pesquisar" and re.search(r"\byoutube\b", normalizar(cmd.alvo)):
-        termo = re.sub(r"(?i)\s*\b(?:no |na )?youtube\b\s*", " ", cmd.alvo).strip()
-        return Comando("youtube", termo), resposta  # "música animada youtube" era para o YouTube
-    if cmd.acao == "calcular" and not re.search(r"\d", cmd.alvo):
-        return None, resposta  # escolheu "calcular" sem a conta: fala a resposta do próprio cérebro
-    return cmd, resposta
 
 
 class Morrigan:

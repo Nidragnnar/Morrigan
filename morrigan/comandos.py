@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import difflib
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from .texto import NUMEROS, normalizar  # noqa: F401 (reexportados)
 from .texto import resto_original as _resto_original
@@ -61,6 +61,8 @@ class Comando:
     dia: str = ""
     repetir: str = ""
     periodo: str = ""
+    # De onde veio: "regra" (frase entendida aqui), "cerebro" ou "rotina".
+    origem: str = "regra"
 
 
 def remover_ativacao(texto: str, palavras: list[str]) -> tuple[bool, str]:
@@ -208,24 +210,8 @@ V_ABRIR = r"(?:abr[ae]|abrir|inici[ae]|iniciar|execut[ae]|executar|ligu[ae] o|ro
 V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae]|matar)"
 
 
-def interpretar(texto: str) -> Comando | None:
-    """Tenta entender a frase com regras fixas. None = deixa para o cérebro."""
-    c = _interpretar(texto)
-    # Devolve acentos ao termo de busca/programa: a Morrigan fala "música", não "musica".
-    if c and c.alvo and c.acao in ("pesquisar", "youtube", "spotify", "abrir", "fechar", "focar"):
-        c = replace(c, alvo=_trecho_original(texto, c.alvo))
-    return c
-
-
-def _interpretar(texto: str) -> Comando | None:
-    texto_original = texto
-    t = normalizar(texto)
-    t = re.sub(r"\bpresquis", "pesquis", t)  # erro comum do reconhecimento
-    t = re.sub(r"^(?:por favor|pfv|voce pode|pode|consegue|quero que voce|queria que voce)\s+", "", t)
-    t = re.sub(r"\s+por favor$", "", t)
-    if not t:
-        return None
-
+def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
+    """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
     # Encerrar a própria Morrigan.
     if re.fullmatch(r"(?:pode )?(?:encerrar|desligar|fechar|dormir|descansar)(?: a)?(?: morrigan| voce)?|tchau(?: morrigan)?|ate mais", t):
         return Comando("encerrar")

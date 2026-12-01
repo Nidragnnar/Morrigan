@@ -1,6 +1,7 @@
 import pytest
 
-from morrigan.comandos import Comando, interpretar
+from morrigan.comandos import Comando
+from morrigan.roteador import interpretar
 from morrigan.config import Config
 
 

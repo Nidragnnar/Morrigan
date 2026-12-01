@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from morrigan.comandos import interpretar  # noqa: E402
+from morrigan.roteador import interpretar  # noqa: E402
 
 FRASES = Path(__file__).resolve().parent.parent / "tests" / "dados" / "frases_referencia.txt"
 
