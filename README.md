@@ -159,6 +159,7 @@ Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoe
 | esquecer tudo | confirma | confirma | bloqueada |
 | cancelar todos os lembretes | direto | confirma | bloqueada |
 | encerrar a Morrigan | direto | bloqueada | bloqueada |
+| sobre ela: repetir, voz, modo jogo, não perturbe, diagnóstico, reiniciar | direto | bloqueada | bloqueada |
 | ação que nenhuma habilidade conhece | bloqueada | bloqueada | bloqueada |
 | o resto | direto | direto | direto |
 

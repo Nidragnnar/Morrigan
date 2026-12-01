@@ -119,3 +119,36 @@ def test_esquecer_tudo_pergunta_uma_vez_so():
     ex.memoria.adicionar("Eu gosto de café")
     assert ex.executar(Comando("memoria_esquecer", "tudo")) == "Esqueci."
     assert perguntas == ["Quer que eu esqueça tudo o que sei sobre você?"]
+
+
+@pytest.mark.parametrize("cmd", [Comando("memoria_esquecer", "Tudo", origem="cerebro"),
+                                 Comando("memoria_esquecer", " tudo ", origem="cerebro"),
+                                 Comando("timer_cancelar", "Todos", origem="cerebro")])
+def test_tudo_e_todos_com_maiuscula_ainda_confirmam(cmd):
+    assert avaliar(cmd, CONHECIDAS) == CONFIRMAR
+
+
+@pytest.mark.parametrize("acao", ["repetir", "voz_ajuste", "modo_jogo", "nao_perturbe", "diagnostico",
+                                  "reiniciar_morrigan"])
+def test_cerebro_nao_mexe_no_nucleo(acao):
+    # Antes da E1 o cérebro não conseguia essas ações; só pedidos diretos (regras).
+    assert avaliar(Comando(acao, origem="regra"), CONHECIDAS) == LIVRE
+    assert avaliar(Comando(acao, origem="cerebro"), CONHECIDAS) == BLOQUEADO
+    assert avaliar(Comando(acao, origem="rotina"), CONHECIDAS) == BLOQUEADO
+
+
+def test_versao_continua_livre_para_o_cerebro():
+    assert avaliar(Comando("versao", origem="cerebro"), CONHECIDAS) == LIVRE
+
+
+def test_voz_ajuste_com_alvo_estranho_nao_mexe_na_voz():
+    from morrigan.habilidades import morrigan as hab
+    from morrigan.habilidades.base import Contexto
+    ajustes = []
+
+    class Nucleo:
+        class voz:
+            ajustar = staticmethod(ajustes.append)
+    ctx = Contexto(Config(), [], None, None, lambda p: "", lambda p: False, lambda f: None, nucleo=Nucleo())
+    assert hab.executar(Comando("voz_ajuste", "mais devagar"), ctx) == "Não entendi como mudar a voz."
+    assert ajustes == []

@@ -58,9 +58,12 @@ def executar(c: Comando, ctx: Contexto) -> str:
         n._falar(n.ultima_fala, guardar=False)
         return ""
     if c.acao == "voz_ajuste":
+        frase = {"devagar": "Assim, mais devagar, está melhor?", "rapido": "Assim, mais rápido, está melhor?",
+                 "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}.get(c.alvo)
+        if frase is None:  # alvo estranho: não mexe (ajustar grava no config)
+            return "Não entendi como mudar a voz."
         n.voz.ajustar(c.alvo)
-        return {"devagar": "Assim, mais devagar, está melhor?", "rapido": "Assim, mais rápido, está melhor?",
-                "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}[c.alvo]
+        return frase
     if c.acao == "diagnostico":
         return n.diagnostico()
     if c.acao == "modo_jogo":
