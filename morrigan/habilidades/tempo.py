@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from datetime import timedelta
 
-from ..comandos import Comando, duracao
-from ..falas import duracao_falada
+from ..comandos import _NUM, Comando, _agendar, _data_falada, _resto_original, _trecho_original, duracao
+from ..falas import DIAS, MESES, duracao_falada
+from ..texto import normalizar
 from .base import Contexto, Habilidade, Regra
 
 
@@ -14,6 +15,63 @@ def _pomodoro(t: str, original: str) -> Comando | None:
     m = re.search(r"\b(?:comec\w*|inici\w*|lig\w*|faz\w*|bot\w*|poe|coloc\w*)?\s*(?:um |o )?pomodoro\b(?:\s+de\s+(.+))?", t)
     if m and not re.search(r"\b(?:cancel\w*|para|parar|desliga\w*)\b", t):
         return Comando("pomodoro", valor=(duracao(m.group(1)) if m.group(1) else None) or 1500)
+    return None
+
+
+def _timers(t: str, original: str) -> Comando | None:
+    # Timers e lembretes.
+    if re.search(r"\b(?:cancel\w*|para|parar|desliga\w*|encerr\w*) (?:o )?pomodoro\b", t):
+        return Comando("timer_cancelar", "pomodoro")
+    m = re.search(r"\bcancel\w* (?:o |os |a |as |todos os |todas as )?(timers?|lembretes?|alarmes?|cronometros?|tudo)\b"
+                  r"(?:\s+(?:de|da|do|para|pra|pro|que)\s+(.+))?", t)
+    if m:
+        tipo, texto = m.group(1), (m.group(2) or "").strip()
+        if texto:
+            return Comando("timer_cancelar", _trecho_original(original, texto))
+        if tipo in ("lembretes", "tudo") or "todos" in t or "todas" in t:
+            return Comando("timer_cancelar", "todos")
+        return Comando("timer_cancelar", "proximo" if tipo == "lembrete" else "timers")
+    if re.search(r"\bquanto (?:tempo )?falta\b", t):
+        return Comando("timer_restante")
+    if re.search(r"\b(?:quais|que) (?:sao )?(?:os |meus )?lembretes\b|\blist\w* (?:os |meus )?lembretes\b"
+                 r"|\bo que (?:eu )?tenho (?:agendado|marcado)\b|^(?:meus )?lembretes$", t):
+        return Comando("lembretes_listar")
+    m = re.match(r"^(?:me )?(?:lembr\w*|avis\w*)(?: me)?\s+(?:daqui a|daqui|em|dentro de)\s+(.+)$", t)
+    if m:
+        seg = duracao(m.group(1))
+        if seg:
+            texto = re.split(r"\b(?:segundos?|minutos?|horas?|meia)\b", m.group(1))[-1]
+            texto = re.sub(r"^\s*(?:e meia\s*)?(?:de|da|do|para|pra|que|pro)?\s*", "", texto).strip()
+            return Comando("lembrete", _resto_original(original, texto) if texto else "", seg)
+    # Soneca logo depois de um aviso.
+    m = re.fullmatch(r"(?:soneca|mais (.+)|adi\w*(?: (?:o|a|esse|essa|isso))?(?: (?:lembrete|alarme|aviso))?(?: (?:por|em|para daqui a|pra daqui a))?(?: (.+))?"
+                     r"|(?:me )?(?:lembr\w*|avis\w*)(?: me)? de novo(?: (?:em|daqui a|daqui))?(?: (.+))?)", t)
+    if m:
+        resto = next((g for g in m.groups() if g), "")
+        seg = duracao(resto) if resto else 300
+        if seg or not resto:
+            return Comando("soneca", valor=seg or 300)
+
+    agendado = _agendar(t, original)
+    if agendado:
+        return agendado
+    # "time de 5 minutos": o reconhecimento costuma cortar o "r" de "timer".
+    if re.search(r"\b(?:timer|time|temporizador|cronometro|alarme)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
+        seg = duracao(t)
+        if seg:
+            # Nome opcional: "timer do arroz de 10 minutos" / "timer de 10 minutos pro bolo".
+            prep = r"(?:d[oa]s?|pr[oa]s?|para (?:o|a)|pra (?:o|a))"
+            m = re.search(rf"\b(?:timer|time|temporizador|cronometro|alarme)\s+({prep}\s+(?!\d)[a-z ]+?)\s+de\s+(?:\d|{_NUM})", t) \
+                or re.search(rf"\b(?:segundos?|minutos?|horas?|meia)\s+({prep}\s+[a-z ]+)$", t)
+            nome = _trecho_original(original, m.group(1).strip()) if m else ""
+            return Comando("timer", nome, seg)
+
+    # Datas: "quantos dias faltam para o Natal", "que dia da semana cai 15 de dezembro".
+    data = _data_falada(t)
+    if data and re.search(r"\bquantos dias\b|\bfalta\w*\b", t):
+        return Comando("datas", "dias", hora=data)
+    if data and re.search(r"\bdia da semana\b|\bque dia cai\b|\bcai (?:numa|em que|que dia)\b", t):
+        return Comando("datas", "semana", hora=data)
     return None
 
 
@@ -35,10 +93,99 @@ def pomodoro(ctx: Contexto, foco: int, rodadas: int = 4, pausa: int = 300, pausa
             f"{duracao_falada(pausa)}. Para parar, diga: cancela o pomodoro.")
 
 
+def datas(ctx: Contexto, tipo: str, mes_dia: str) -> str:
+    """'dias' até a data (próxima ocorrência) ou 'semana' em que ela cai. mes_dia = 'MM-DD'."""
+    hoje = ctx.relogio().date()
+    mes, dia = (int(x) for x in mes_dia.split("-"))
+    try:
+        alvo = hoje.replace(month=mes, day=dia)
+        if alvo < hoje:
+            alvo = alvo.replace(year=hoje.year + 1)
+    except ValueError:
+        return "Essa data não existe."
+    quando = f"{alvo.day} de {MESES[alvo.month - 1]}" + (f" de {alvo.year}" if alvo.year != hoje.year else "")
+    if tipo == "semana":
+        return f"{quando[0].upper() + quando[1:]} cai {'num' if alvo.weekday() >= 5 else 'numa'} {DIAS[alvo.weekday()]}."
+    faltam = (alvo - hoje).days
+    if faltam == 0:
+        return f"É hoje! {quando[0].upper() + quando[1:]}."
+    return f"Falta{'m' if faltam > 1 else ''} {faltam} dia{'s' if faltam > 1 else ''} para {quando}, {DIAS[alvo.weekday()]}."
+
+
+def descrever(item, agora) -> str:
+    """'pagar a conta, amanhã às 9 horas' (também usado no menu do ícone)."""
+    from ..agenda import quando_falado, quando_repetido
+    if item.tipo == "timer" and item.texto:
+        o_que = f"timer {item.texto}"
+    else:
+        o_que = item.texto or (f"timer de {duracao_falada(item.segundos)}" if item.segundos else "alarme")
+    if item.repetir:
+        return f"{o_que}, {quando_repetido(item.dt, item.repetir)}"
+    return f"{o_que}, {quando_falado(item.dt, agora)}"
+
+
+def _lembretes(c: Comando, ctx: Contexto) -> str:
+    from ..agenda import calcular_quando, quando_falado, quando_repetido
+    agora = ctx.relogio()
+    if c.acao == "lembrete":  # relativo: "daqui a 10 minutos"
+        seg = int(c.valor or 0)
+        item = ctx.agenda.adicionar(agora + timedelta(seconds=seg), c.alvo.rstrip("."), segundos=seg)
+        if item.texto:
+            return f"Certo, te lembro em {duracao_falada(seg)}."
+        return f"Timer de {duracao_falada(seg)} começando agora."
+    if c.acao == "timer":  # "timer de 5 minutos", "timer do arroz de 10 minutos"
+        seg = int(c.valor or 0)
+        nome = c.alvo.rstrip(".")
+        ctx.agenda.adicionar(agora + timedelta(seconds=seg), nome, segundos=seg, tipo="timer")
+        return f"Timer {nome + ' ' if nome else ''}de {duracao_falada(seg)} começando agora."
+    if c.acao == "soneca":
+        ultimo = ctx.agenda.ultimo_vencido
+        if not ultimo or agora - ultimo[1] > timedelta(minutes=30):
+            return "Não teve nenhum aviso agora há pouco para adiar."
+        item, seg = ultimo[0], int(c.valor or 300)
+        ctx.agenda.adicionar(agora + timedelta(seconds=seg), item.texto, segundos=item.segundos, tipo=item.tipo)
+        ctx.agenda.ultimo_vencido = None
+        return f"Certo, te aviso de novo em {duracao_falada(seg)}."
+    if c.acao == "agendar":  # hora marcada
+        quando = calcular_quando(c.hora, c.dia, agora, c.periodo)
+        item = ctx.agenda.adicionar(quando, c.alvo.rstrip("."), c.repetir)
+        quando_txt = quando_repetido(quando, c.repetir) if c.repetir else quando_falado(quando, agora)
+        return f"Certo, {'te lembro' if item.texto else 'alarme para'} {quando_txt}."
+    if c.acao == "lembretes_listar":
+        itens = ctx.agenda.listar()
+        if not itens:
+            return "Você não tem nenhum lembrete."
+        frases = [descrever(i, agora) for i in itens[:5]]
+        extra = f" E mais {len(itens) - 5}." if len(itens) > 5 else ""
+        return f"Você tem {len(itens)}: " + "; ".join(frases) + "." + extra
+    if c.acao == "timer_cancelar":
+        filtro = c.alvo or "timers"
+        if filtro == "proximo":
+            com_texto = [i for i in ctx.agenda.listar() if i.texto]
+            filtro = normalizar(com_texto[0].texto) if com_texto else "nada-para-cancelar"
+        fora = ctx.agenda.cancelar(filtro)
+        if not fora:
+            return "Não achei nada para cancelar."
+        if len(fora) == 1:
+            return f"Cancelei: {descrever(fora[0], agora)}."
+        return f"Cancelei {len(fora)}."
+    # timer_restante
+    itens = ctx.agenda.listar()
+    if not itens:
+        return "Não há nenhum timer ativo."
+    falta = duracao_falada(max(1, round((itens[0].dt - agora).total_seconds())))
+    return f"Faltam {falta}." + (f" Há mais {len(itens) - 1} na fila." if len(itens) > 1 else "")
+
+
 def executar(c: Comando, ctx: Contexto) -> str:
-    return pomodoro(ctx, int(c.valor or 1500))
+    if c.acao == "pomodoro":
+        return pomodoro(ctx, int(c.valor or 1500))
+    if c.acao == "datas":
+        return datas(ctx, c.alvo, c.hora)
+    return _lembretes(c, ctx)
 
 
-ACOES = ("pomodoro",)
-REGRAS = (Regra(40, _pomodoro),)
+ACOES = ("pomodoro", "lembrete", "timer", "soneca", "agendar", "lembretes_listar", "timer_cancelar",
+         "timer_restante", "datas")
+REGRAS = (Regra(40, _pomodoro), Regra(80, _timers))
 HABILIDADE = Habilidade("tempo", ACOES, REGRAS, executar)
