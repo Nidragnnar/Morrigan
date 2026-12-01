@@ -36,11 +36,16 @@ def _numero_pt(m: re.Match) -> str:
 def extrair(frase: str) -> str | None:
     """Converte a frase numa expressão ('17*23'). None se não for conta."""
     s = _sem_acento(frase).strip(" ?.!")
-    pede = re.search(r"\bquanto (?:e|da|fica|sao)\b|\bcalcul\w*\b|\bfaz (?:a|uma) conta\b|\bresultado de\b", s)
+    # "vinte e três" costuma sair "20 e 3": junta (dezenas e centenas + unidade).
+    s = re.sub(r"\b(\d*[1-9]0) e ([1-9])\b", lambda m: str(int(m.group(1)) + int(m.group(2))), s)
+    s = re.sub(r"\b(\d*[1-9]00) e (\d{1,2})\b", lambda m: str(int(m.group(1)) + int(m.group(2))), s)
+    # "quanto é" às vezes sai "conta": vale se vier conta + número.
+    pede = re.search(r"\bquanto (?:e|da|fica|sao)\b|\bcalcul\w*\b|\bfaz (?:a|uma) conta\b|\bresultado de\b"
+                     r"|\bconta\s+\d", s)
     tem_pct = re.search(r"\d+(?:[.,]\d+)?\s*(?:%|por cento) de\b", s)
     if not (pede or tem_pct):
         return None
-    s = re.sub(r"^.*?\b(?:quanto (?:e|da|fica|sao)|calcul\w*|faz (?:a|uma) conta(?: de)?|resultado de)\b", "", s)
+    s = re.sub(r"^.*?\b(?:quanto (?:e|da|fica|sao)|calcul\w*|faz (?:a|uma) conta(?: de)?|resultado de|conta(?=\s+\d))\b", "", s)
     s = re.sub(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?", _numero_pt, s)
     for palavra, n in sorted(_PALAVRAS.items(), key=lambda x: -len(x[0])):
         s = re.sub(rf"\b{palavra}\b", str(n), s)
