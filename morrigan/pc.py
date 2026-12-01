@@ -16,7 +16,7 @@ from urllib.parse import quote_plus
 
 import psutil
 
-from .comandos import normalizar
+from .texto import normalizar
 
 user32 = ctypes.windll.user32
 SEM_JANELA = 0x08000000  # CREATE_NO_WINDOW

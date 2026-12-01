@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .comandos import normalizar
+from .texto import normalizar
 
 # nome falado (sem acento) -> (grandeza, fator para a unidade base, plural falado, singular falado)
 UNIDADES: dict[str, tuple[str, float, str, str]] = {}

@@ -140,7 +140,7 @@ class Agenda:
 
     def cancelar(self, filtro: str) -> list[Item]:
         """filtro: 'timers' (só timers/alarmes), 'todos', ou parte do texto."""
-        from .comandos import normalizar
+        from .texto import normalizar
         f = normalizar(filtro)
         with self._trava:
             if f == "todos":
@@ -159,7 +159,7 @@ class Agenda:
     # ----- vencimento -----
 
     def _frase(self, item: Item, atraso: timedelta) -> str:
-        from .executor import duracao_falada
+        from .falas import duracao_falada
         if item.tipo == "aviso":  # frase pronta (pomodoro)
             return item.texto
         if item.tipo == "timer" and item.texto:
