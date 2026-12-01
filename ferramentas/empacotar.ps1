@@ -13,7 +13,8 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 
 # Arquivos do git (inclui novos ainda não commitados), menos testes e roteiros de teste.
 $arquivos = git ls-files --cached --others --exclude-standard | Where-Object {
-    $_ -notmatch '^(tests/|dist/)' -and $_ -notmatch '^ferramentas/teste_'
+    # O teste da própria voz vai junto (o amigo também pode rodar); os outros testes ficam de fora.
+    $_ -notmatch '^(tests/|dist/)' -and ($_ -notmatch '^ferramentas/teste_' -or $_ -eq 'ferramentas/teste_minha_voz.py')
 }
 foreach ($a in $arquivos) {
     if (-not (Test-Path $a)) { continue }  # apagado e ainda não commitado
