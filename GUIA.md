@@ -24,7 +24,7 @@ Apertar **Ctrl+Alt+M enquanto ela fala** faz ela calar.
 Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
 
-**Cor do ícone:** azul-acinzentado = esperando · verde = ouvindo · amarelo = pensando · roxo = falando.
+**Cor do ícone:** azul-acinzentado = esperando · verde = ouvindo · amarelo = pensando · roxo = falando · cinza escuro = modo jogo.
 
 **Menu do ícone** (botão direito no **M**): próximos lembretes, configuração, guia, registro,
 iniciar com o Windows, reiniciar e sair.
@@ -68,6 +68,7 @@ iniciar com o Windows, reiniciar e sair.
 | Energia | "bloqueia o computador", "desliga o PC" (pede confirmação e espera 1 minuto), "cancelar desligamento" |
 | Teclas | "aperta enter", "copia", "cola", "recorta", "desfaz", "salva", "seleciona tudo", "nova aba", "fecha essa aba", "atualiza a página", "tela cheia" |
 | Rotinas e comandos seus | "modo trabalho", "abre meu projeto"... (você cria no `config.local.toml`, veja abaixo) |
+| Modo jogo | liga sozinho quando você joga (ou "Morrigan, modo jogo"); "sai do modo jogo" desliga |
 | Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia", "qual a sua versão?" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
@@ -75,6 +76,20 @@ Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan o
 forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir
 (até 7 dias de atraso). Os repetidos não avisam atrasado: só passam para a próxima vez.
 "Às 5" depois do meio-dia vira 17h; para dizer a hora exata use "da manhã", "da tarde" ou "da noite".
+
+## Modo jogo
+
+O cérebro grande ocupa ~5,6 GB da placa de vídeo. Com um jogo aberto, os dois disputam a
+memória e **ficam mais lentos** (medido com o Minecraft: o cérebro escreveu na metade da velocidade).
+
+Por isso, quando você joga, a Morrigan **tira o cérebro grande da placa** (o ícone fica cinza
+escuro) e, se você conversar com ela, usa o **cérebro leve** (`qwen3:1.7b`, 1,4 GB): responde em
+menos de 1 segundo, mas erra mais fatos. Os comandos (volume, música, timer, abrir...) não mudam.
+
+Liga sozinho quando há jogo em tela cheia, quando a placa de vídeo enche, ou quando um programa da
+lista `[jogo] processos` está aberto (ex.: `processos = ["javaw"]` no `config.local.toml`).
+Desliga sozinho quando o cérebro grande cabe de novo na placa (conferido duas vezes seguidas).
+"Sai do modo jogo" desliga na hora e pausa o modo automático por 30 minutos.
 
 ## Rotinas e comandos seus
 

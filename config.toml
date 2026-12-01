@@ -43,6 +43,16 @@ url = "http://127.0.0.1:11434"
 # "qwen3:8b": ~1,2 s por resposta (recomendado). "qwen3.5:9b": ~4 s. "qwen3.5:2b": ~0,6 s, mais fraco.
 modelo = "qwen3:8b"
 
+[jogo]
+# Modo jogo: quando você joga, ela tira o cérebro grande da placa de vídeo (libera ~5,6 GB
+# para o jogo) e, se precisar conversar, usa o cérebro leve. Comandos comuns não mudam.
+# Liga sozinho com: jogo em tela cheia, placa de vídeo cheia, ou um processo da lista abaixo.
+automatico = true
+modelo_leve = "qwen3:1.7b"
+# Nomes dos programas dos seus jogos (sem .exe), ex.: ["javaw", "eldenring", "GTA5"].
+# Melhor pôr no config.local.toml.
+processos = []
+
 [clima]
 # Sua cidade, para "como está o tempo?" (ex.: "São Paulo"). Só o nome vai para o Open-Meteo.
 # Melhor pôr no config.local.toml.
