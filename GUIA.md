@@ -72,6 +72,10 @@ iniciar com o Windows, reiniciar e sair.
 | Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia", "qual a sua versão?" |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
+Quando é o modelo (e não um pedido direto seu) que decide fechar um programa ou janela, digitar
+ou apertar teclas, ela pergunta antes ("Quer mesmo que eu feche o Chrome?"). Desligar e reiniciar
+o PC sempre pedem confirmação; responda "sim" — silêncio ou qualquer outra coisa cancela.
+
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
 forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir
 (até 7 dias de atraso). Os repetidos não avisam atrasado: só passam para a próxima vez.

@@ -117,21 +117,26 @@ Depois de editar, use **Reiniciar** no menu do ícone ou diga "Morrigan, reinici
 ## Como funciona
 
 ```
-microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ──► interpretar()
- (30 ms)      (volume)     (texto)                              │  regras fixas: rápidas e exatas
+microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ──► roteador (regras das habilidades)
+ (30 ms)      (volume)     (texto)                              │  rápidas e exatas
                                                                 ▼
                                              não entendeu? ──► Cérebro (Ollama, resposta em JSON)
                                                                 │
                                                                 ▼
-                                       Executor ──► ação no Windows + frase ──► Voz (Piper/Kokoro)
+                         Segurança (livre / confirmar / bloquear) ──► Habilidade ──► ação + frase ──► Voz
 ```
 
 | Módulo | Papel |
 |---|---|
 | `app.py` | laço principal: escuta, atalho, bandeja, avisos, "não me perturbe" |
 | `ouvido.py` | microfone (reabre sozinho se o fone cair), corte das falas, Whisper |
-| `comandos.py` | interpreta a frase em um `Comando` (sem efeitos colaterais) |
-| `executor.py` | executa o `Comando` e devolve a frase falada |
+| `roteador.py` | prepara a frase e passa pelas regras das habilidades, pela prioridade |
+| `habilidades/` | um arquivo por assunto: regras que entendem a frase + execução das ações |
+| `seguranca.py` | decide se a ação executa direto, pede confirmação ou é bloqueada (pela ação e pela origem) |
+| `executor.py` | despachante: segurança, depois a habilidade dona da ação; rotinas do config |
+| `comandos.py` | o `Comando` e o vocabulário comum (números, teclas, pastas, horas faladas) |
+| `texto.py`, `falas.py` | normalizar texto; falar horas, datas e durações |
+| `jogo.py` | modo jogo: percebe o jogo e troca o cérebro (`ControladorJogo`) |
 | `cerebro.py` | conversa e frases livres pelo Ollama |
 | `voz.py` | Piper, Kokoro ou voz do Windows; fala frase a frase, pode ser interrompida |
 | `pc.py` | Windows: programas, janelas, volume, mídia, teclas, área de transferência |
@@ -142,10 +147,58 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `bandeja.py` | ícone, menu e notificações |
 | `config.py` | leitura de `config.toml` + `config.local.toml` |
 
+Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoes`, `memoria`,
+`morrigan`, `escrita`, `midia`, `janelas`, `navegacao`.
+
+### Segurança
+
+| Ação | Pelas regras | Escolhida pelo cérebro | Dentro de rotina |
+|---|---|---|---|
+| desligar, reiniciar o PC | confirma | confirma | bloqueada |
+| fechar programa ou janela, digitar, teclas | direto | confirma | direto |
+| esquecer tudo | confirma | confirma | bloqueada |
+| cancelar todos os lembretes | direto | confirma | bloqueada |
+| encerrar a Morrigan | direto | bloqueada | bloqueada |
+| ação que nenhuma habilidade conhece | bloqueada | bloqueada | bloqueada |
+| o resto | direto | direto | direto |
+
+O cérebro nunca roda comandos livres: ele só escolhe entre as ações das habilidades.
+
+### Como criar uma habilidade
+
+1. Crie `morrigan/habilidades/minha.py`:
+
+```python
+import re
+
+from ..comandos import Comando
+from .base import Contexto, Habilidade, Regra
+
+
+def _regra(t: str, original: str) -> Comando | None:
+    # t = frase sem acentos e minúscula; original = como foi falada
+    if re.search(r"\bcara ou coroa\b", t):
+        return Comando("cara_coroa")
+    return None  # None = deixa para as próximas regras
+
+
+def executar(c: Comando, ctx: Contexto) -> str:
+    import random
+    return random.choice(["Cara.", "Coroa."])  # a frase que ela fala
+
+
+HABILIDADE = Habilidade("minha", ("cara_coroa",), (Regra(255, _regra),), executar)
+```
+
+2. Registre em `habilidades/__init__.py` (import e lista `TODAS`).
+3. A prioridade decide a ordem (menor = antes). Veja as das outras habilidades para encaixar.
+4. Ação nova é livre por padrão; se for sensível, adicione-a em `seguranca.py`.
+5. `pytest -q`: o `test_referencia` avisa se a sua regra roubou frases de outra.
+
 ## Desenvolvimento
 
 ```powershell
-.venv\Scripts\python.exe -m pytest -q        # 282 testes, ~3 s, sem microfone nem som
+.venv\Scripts\python.exe -m pytest -q        # 354 testes, ~3,5 s, sem microfone nem som
 ```
 
 Roteiros de teste com o PC de verdade (em `ferramentas\`):
@@ -162,6 +215,8 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `teste_cerebro.py` | compara modelos do Ollama nas mesmas frases |
 | `amostras_voz.py` | gera a mesma frase em cada voz, para comparar ouvindo |
 | `medir_inicio.py` | tempo de cada parte da inicialização |
+| `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
+| `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
 | `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas |
 
