@@ -118,10 +118,6 @@ class Executor:
 
     def _executar_legado(self, c: Comando) -> str:
         a = c.acao
-        if a == "versao":
-            from . import DATA_VERSAO, __version__
-            ano, mes, dia = (int(x) for x in DATA_VERSAO.split("-"))
-            return f"Sou a Morrigan versão {__version__}, de {dia} de {MESES[mes - 1]} de {ano}."
         if a == "focar":
             achadas = pc.janelas_do(c.alvo, self.apps, self.cfg.apelidos)
             if achadas:

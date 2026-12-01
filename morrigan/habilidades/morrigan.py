@@ -8,6 +8,7 @@ import re
 from datetime import datetime, timedelta
 
 from ..comandos import Comando, duracao
+from ..falas import MESES
 from .base import Contexto, Habilidade, Regra
 
 
@@ -19,10 +20,55 @@ def _nao_perturbe(t: str, original: str) -> Comando | None:
     return None
 
 
+def _sobre_mim(t: str, original: str) -> Comando | None:
+    # Repetir, ajustar a voz, modo jogo, versão, diagnóstico, reiniciar.
+    if re.fullmatch(r"(?:repet\w*|repita|fala de novo|diz de novo|o que (?:voce )?(?:disse|falou)|nao entendi|como)(?: (?:por favor|de novo|isso|o que (?:voce )?disse))?", t):
+        return Comando("repetir")
+    m = re.search(r"\b(?:fal\w*|voz|fale)\b.*\bmais (devagar|lento|rapido|depressa|baixo|alto|baixinho)\b", t)
+    if m:
+        return Comando("voz_ajuste", {"lento": "devagar", "depressa": "rapido", "baixinho": "baixo"}.get(m.group(1), m.group(1)))
+    if re.search(r"\b(?:sai\w*|desativ\w*|deslig\w*|tira\w*|acab\w*) (?:do |o |a )?modo (?:de )?jogo\b|\bacabei de jogar\b|\bparei de jogar\b", t):
+        return Comando("modo_jogo", valor=0)
+    if re.search(r"\bmodo (?:de )?jogo\b|\bvou jogar\b|\bvou comecar a jogar\b", t):
+        return Comando("modo_jogo", valor=1)
+    if re.search(r"\b(?:qual|que) (?:e )?(?:a )?(?:sua )?versao\b|\bversao da morrigan\b", t):
+        return Comando("versao")
+    if re.search(r"\bdiagnostic\w*\b|\bta tudo (?:bem|funcionando) com voce\b|\bteste (?:do|de) sistema\b|\bverific\w* (?:o )?sistema\b", t):
+        return Comando("diagnostico")
+    if re.fullmatch(r"(?:se )?reinici\w*(?: (?:voce|a morrigan|morrigan|se))?|recarreg\w* (?:a )?configurac\w*", t):
+        return Comando("reiniciar_morrigan")
+    return None
+
+
+def versao() -> str:
+    from .. import DATA_VERSAO, __version__
+    ano, mes, dia = (int(x) for x in DATA_VERSAO.split("-"))
+    return f"Sou a Morrigan versão {__version__}, de {dia} de {MESES[mes - 1]} de {ano}."
+
+
 def executar(c: Comando, ctx: Contexto) -> str:
+    if c.acao == "versao":
+        return versao()
     n = ctx.nucleo
     if n is None:  # sem a Morrigan rodando (testes do executor)
         return "Ainda não sei fazer isso."
+    if c.acao == "repetir":
+        if not n.ultima_fala:
+            return "Ainda não falei nada."
+        n._falar(n.ultima_fala, guardar=False)
+        return ""
+    if c.acao == "voz_ajuste":
+        n.voz.ajustar(c.alvo)
+        return {"devagar": "Assim, mais devagar, está melhor?", "rapido": "Assim, mais rápido, está melhor?",
+                "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}[c.alvo]
+    if c.acao == "diagnostico":
+        return n.diagnostico()
+    if c.acao == "modo_jogo":
+        if c.valor:
+            n.jogo.ligar_manual()
+            return "Modo jogo ligado. Liberei a placa de vídeo; para conversar uso o cérebro leve."
+        n.jogo.desligar_manual()
+        return "Modo jogo desligado. O cérebro completo está voltando."
     if c.acao == "nao_perturbe":
         if not c.valor:
             n.silencio_ate = None
@@ -32,9 +78,12 @@ def executar(c: Comando, ctx: Contexto) -> str:
         from ..agenda import hora_curta
         return (f"Certo, não vou atender pelo nome até as {hora_curta(n.silencio_ate)}. "
                 f"Lembretes só na tela. Para me chamar, use o atalho.")
-    raise NotImplementedError(c.acao)
+    # reiniciar_morrigan
+    n._falar("Reiniciando.")
+    n.reiniciar()
+    return ""
 
 
-ACOES = ("nao_perturbe",)
-REGRAS = (Regra(130, _nao_perturbe),)
+ACOES = ("nao_perturbe", "repetir", "voz_ajuste", "modo_jogo", "versao", "diagnostico", "reiniciar_morrigan")
+REGRAS = (Regra(130, _nao_perturbe), Regra(180, _sobre_mim))
 HABILIDADE = Habilidade("morrigan", ACOES, REGRAS, executar)
