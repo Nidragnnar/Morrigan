@@ -73,6 +73,8 @@ class Voz:
             audio, taxa = self._kokoro.create(texto, voice=self.cfg.kokoro_voz,
                                               speed=self.cfg.kokoro_velocidade * vel, lang="pt-br")
             return (np.clip(audio * vol, -1, 1) * 32767).astype(np.int16), taxa
+        if self._piper is None:
+            raise RuntimeError("nenhuma voz neural carregou (Piper/Kokoro); só a voz do Windows está disponível")
         from piper.config import SynthesisConfig
         conf = SynthesisConfig(length_scale=self.cfg.piper_lentidao / vel)
         partes, taxa = [], 22050

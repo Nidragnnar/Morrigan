@@ -64,10 +64,13 @@ $ollama = (Get-Command ollama -ErrorAction SilentlyContinue).Source
 if (-not $ollama -and (Test-Path "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe")) { $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" }
 if (-not $ollama) {
     $setup = Join-Path $env:TEMP 'OllamaSetup.exe'
-    Write-Host "      Baixando o Ollama (~1 GB)..."
+    Write-Host "      Baixando o Ollama (~2 GB)..."
     Invoke-WebRequest -Uri 'https://ollama.com/download/OllamaSetup.exe' -OutFile $setup -UseBasicParsing
-    Write-Host "      Instalando (pode levar 1 minuto)..."
-    Start-Process -FilePath $setup -ArgumentList '/S' -Wait
+    Write-Host "      Instalando (pode levar alguns minutos)..."
+    # O instalador do Ollama é Inno Setup. Não usar Start-Process -Wait: ele espera também o
+    # aplicativo do Ollama que a instalação abre no fim (e que nunca fecha), travando aqui.
+    $proc = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -PassThru
+    if (-not $proc.WaitForExit(30 * 60 * 1000)) { Falha "A instalação do Ollama passou de 30 minutos. Instale pelo site ollama.com e rode este instalador de novo." }
     Remove-Item $setup -ErrorAction SilentlyContinue
     Atualizar-Path
     $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
@@ -85,6 +88,28 @@ Ok "Ollama pronto."
 
 # ---------------------------------------------------------------- 4. Programa e bibliotecas
 Passo 4 "Instalando a Morrigan e as bibliotecas (Python incluso)"
+# Reconhecimento de fala e vozes precisam do Visual C++ Redistributable (Windows limpo não tem).
+function Tem-VCRedist {
+    foreach ($k in 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64',
+                   'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\X64') {
+        $v = Get-ItemProperty -Path $k -ErrorAction SilentlyContinue
+        if ($v -and $v.Installed -eq 1) { return $true }
+    }
+    return $false
+}
+if (-not (Tem-VCRedist)) {
+    Write-Host "      Instalando o Visual C++ da Microsoft (o Windows vai pedir permissão)..."
+    $vc = Join-Path $env:TEMP 'vc_redist.x64.exe'
+    Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vc -UseBasicParsing
+    $p = Start-Process -FilePath $vc -ArgumentList '/install', '/quiet', '/norestart' -Verb RunAs -PassThru
+    $p.WaitForExit()
+    Remove-Item $vc -ErrorAction SilentlyContinue
+    # 0 = ok, 3010 = ok (pede reiniciar depois), 1638 = já havia versão mais nova
+    if ($p.ExitCode -notin 0, 3010, 1638 -or -not (Tem-VCRedist)) {
+        Falha "Não consegui instalar o Visual C++ (código $($p.ExitCode)). Instale pelo site da Microsoft: https://aka.ms/vs/17/release/vc_redist.x64.exe"
+    }
+    Ok "Visual C++ instalado."
+}
 & uv sync --python 3.13 --no-dev
 if ($LASTEXITCODE -ne 0) { Falha "uv sync falhou. Veja as mensagens acima." }
 Ok "Programa instalado."
