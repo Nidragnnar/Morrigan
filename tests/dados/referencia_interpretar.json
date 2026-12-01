@@ -1,0 +1,6110 @@
+[
+ {
+  "frase": "frase, esperado",
+  "comando": null
+ },
+ {
+  "frase": "hora, dia, periodo, agora_h, esperado",
+  "comando": null
+ },
+ {
+  "frase": "frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "valor, texto",
+  "comando": null
+ },
+ {
+  "frase": "hoje, frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "valor, de, para, frase",
+  "comando": null
+ },
+ {
+  "frase": "Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.",
+  "comando": null
+ },
+ {
+  "frase": "frase, valor",
+  "comando": null
+ },
+ {
+  "frase": "Rondon",
+  "comando": null
+ },
+ {
+  "frase": "frase, chamou, resto",
+  "comando": null
+ },
+ {
+  "frase": "falado, nome",
+  "comando": null
+ },
+ {
+  "frase": "h, m, texto",
+  "comando": null
+ },
+ {
+  "frase": "frase, termo",
+  "comando": null
+ },
+ {
+  "frase": "seg, texto",
+  "comando": null
+ },
+ {
+  "frase": "pagar a conta",
+  "comando": null
+ },
+ {
+  "frase": "tomar o remédio",
+  "comando": null
+ },
+ {
+  "frase": "Certo, te lembro amanhã às 9 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Certo, te lembro todo dia às 22 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Certo, te lembro toda segunda-feira às 8 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "8:00",
+   "dia": "segunda",
+   "repetir": "semanal",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Certo, alarme para amanhã às 7 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo",
+   "valor": null,
+   "hora": "7:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "voce tem 4 tomar o remedio amanha as 7 horas",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Cancelei: pagar a conta, amanhã às 9 horas.",
+  "comando": null
+ },
+ {
+  "frase": "Não tem nada tocando agora.",
+  "comando": null
+ },
+ {
+  "frase": "Está tocando Numb, de Linkin Park no Spotify.",
+  "comando": null
+ },
+ {
+  "frase": "Está pausado: Numb.",
+  "comando": null
+ },
+ {
+  "frase": "Meu nome é Nidra",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "Meu nome é Nidra",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "amanhã não entra",
+  "comando": null
+ },
+ {
+  "frase": "quanto é 9 elevado a 999999",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "9**999999",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é __import__",
+  "comando": null
+ },
+ {
+  "frase": "quanto custa um PS5",
+  "comando": null
+ },
+ {
+  "frase": "quanto tempo falta",
+  "comando": {
+   "acao": "timer_restante",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é o dólar hoje",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "USD",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "RAIZ",
+  "comando": null
+ },
+ {
+  "frase": "Timer do arroz de 10 minutos começando agora.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Você tem 1: timer do arroz, hoje às 12 horas e 10.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 43200,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Não teve nenhum aviso agora há pouco para adiar.",
+  "comando": null
+ },
+ {
+  "frase": "Certo, te aviso de novo em 5 minutos.",
+  "comando": null
+ },
+ {
+  "frase": "O timer do arroz terminou.",
+  "comando": null
+ },
+ {
+  "frase": "modo trabalho",
+  "comando": null
+ },
+ {
+  "frase": "abre o email",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "email",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre minha pasta",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "pasta",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.",
+  "comando": {
+   "acao": "desligar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Não achei",
+  "comando": null
+ },
+ {
+  "frase": "USD",
+  "comando": null
+ },
+ {
+  "frase": "EUR",
+  "comando": null
+ },
+ {
+  "frase": "100 dólares dão 500 reais, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "60 reais dão 10 euros, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "12 euros dão 14,4 dólares, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Hello world.",
+  "comando": null
+ },
+ {
+  "frase": "Preciso do Ollama aberto para isso.",
+  "comando": null
+ },
+ {
+  "frase": "Olá, mundo. . A tradução ficou",
+  "comando": null
+ },
+ {
+  "frase": "Um resumo.",
+  "comando": null
+ },
+ {
+  "frase": "Não tem nenhum texto selecionado",
+  "comando": null
+ },
+ {
+  "frase": "Pomodoro começando: 4 rodadas de 25 minutos",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Pomodoro: fim da pausa. Foco 2 de 4.",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Cancelei 5.",
+  "comando": null
+ },
+ {
+  "frase": "app em tela cheia",
+  "comando": null
+ },
+ {
+  "frase": "placa cheia (1.3 GB",
+  "comando": null
+ },
+ {
+  "frase": "jogo aberto: javaw",
+  "comando": null
+ },
+ {
+  "frase": "qwen3:8b (só processador)",
+  "comando": null
+ },
+ {
+  "frase": "O oceano é enorme!",
+  "comando": null
+ },
+ {
+  "frase": "São 20 horas, 25°C e 50% de chance — ok?",
+  "comando": null
+ },
+ {
+  "frase": "Google Chrome",
+  "comando": null
+ },
+ {
+  "frase": "NidraRealm",
+  "comando": null
+ },
+ {
+  "frase": "Prazer, Nidragnnar. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "Pode deixar, vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "Isso eu já sabia.",
+  "comando": null
+ },
+ {
+  "frase": "Prazer, Nidra. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.",
+  "comando": null
+ },
+ {
+  "frase": "Nidra",
+  "comando": null
+ },
+ {
+  "frase": "Tudo bem, não apaguei nada.",
+  "comando": null
+ },
+ {
+  "frase": "Esqueci.",
+  "comando": null
+ },
+ {
+  "frase": "Ainda não sei nada",
+  "comando": null
+ },
+ {
+  "frase": "o time de futebol ganhou ontem",
+  "comando": null
+ },
+ {
+  "frase": "qual a capital da França",
+  "comando": null
+ },
+ {
+  "frase": "me conta uma piada",
+  "comando": null
+ },
+ {
+  "frase": "como você está",
+  "comando": null
+ },
+ {
+  "frase": "Chrome",
+  "comando": null
+ },
+ {
+  "frase": "Visual Studio Code",
+  "comando": null
+ },
+ {
+  "frase": "Microsoft.VisualStudioCode",
+  "comando": null
+ },
+ {
+  "frase": "Bloco de Notas",
+  "comando": null
+ },
+ {
+  "frase": "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App",
+  "comando": null
+ },
+ {
+  "frase": "Steam",
+  "comando": null
+ },
+ {
+  "frase": "C:\\Program Files (x86)\\Steam\\steam.exe",
+  "comando": null
+ },
+ {
+  "frase": "Steam VR",
+  "comando": null
+ },
+ {
+  "frase": "Discord",
+  "comando": null
+ },
+ {
+  "frase": "Calculadora",
+  "comando": null
+ },
+ {
+  "frase": "vs code",
+  "comando": null
+ },
+ {
+  "frase": "Hoje é domingo, 29 de novembro.",
+  "comando": null
+ },
+ {
+  "frase": "Procurando lofi no YouTube.",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "lofi",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Abrindo Blender.",
+  "comando": null
+ },
+ {
+  "frase": "Pesquisando photoshop.",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "photoshop",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Tudo bem.",
+  "comando": null
+ },
+ {
+  "frase": "Abrindo youtube.",
+  "comando": null
+ },
+ {
+  "frase": "Certo, te lembro em 1 segundo.",
+  "comando": null
+ },
+ {
+  "frase": "Timer de 1 minuto começando agora.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 60,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Faltam 1 segundo.",
+  "comando": null
+ },
+ {
+  "frase": "Cancelei: timer de 1 minuto",
+  "comando": {
+   "acao": "timer_cancelar",
+   "alvo": "1 minuto",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Não há nenhum timer ativo.",
+  "comando": null
+ },
+ {
+  "frase": "Paraná",
+  "comando": null
+ },
+ {
+  "frase": "Mato Grosso",
+  "comando": null
+ },
+ {
+  "frase": "Tudo bem, cancelei.",
+  "comando": null
+ },
+ {
+  "frase": "um minuto",
+  "comando": null
+ },
+ {
+  "frase": "Abre o Chrome",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abrir o bloco de notas",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "bloco de notas",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "inicia o Steam pra mim",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "Steam",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Pode abrir o Discord, por favor?",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "Discord",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre a pasta de downloads",
+  "comando": {
+   "acao": "pasta",
+   "alvo": "Downloads",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre documentos",
+  "comando": {
+   "acao": "pasta",
+   "alvo": "Documents",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fecha o Chrome",
+  "comando": {
+   "acao": "fechar",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fechar a calculadora",
+  "comando": {
+   "acao": "fechar",
+   "alvo": "calculadora",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "aumenta o volume",
+  "comando": {
+   "acao": "volume_subir",
+   "alvo": "",
+   "valor": 10,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "aumenta o volume em 20",
+  "comando": {
+   "acao": "volume_subir",
+   "alvo": "",
+   "valor": 20,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abaixa o volume",
+  "comando": {
+   "acao": "volume_descer",
+   "alvo": "",
+   "valor": 10,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "diminui o volume em cinco",
+  "comando": {
+   "acao": "volume_descer",
+   "alvo": "",
+   "valor": 5,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "volume em 30%",
+  "comando": {
+   "acao": "volume_definir",
+   "alvo": "",
+   "valor": 30,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "coloca o volume em cinquenta",
+  "comando": {
+   "acao": "volume_definir",
+   "alvo": "",
+   "valor": 50,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "tira o som",
+  "comando": {
+   "acao": "mudo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "volta o som",
+  "comando": {
+   "acao": "som",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pausa a música",
+  "comando": {
+   "acao": "midia_pausar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "próxima música",
+  "comando": {
+   "acao": "midia_proxima",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pula essa",
+  "comando": {
+   "acao": "midia_proxima",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "música anterior",
+  "comando": {
+   "acao": "midia_anterior",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Que horas são?",
+  "comando": {
+   "acao": "hora",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "que dia é hoje",
+  "comando": {
+   "acao": "data",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pesquisa receita de bolo de cenoura",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "receita de bolo de cenoura",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "procura no google preço da RX 7600",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "preço da RX 7600",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "toca lofi no YouTube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "lofi",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pesquisa trailer do Hollow Knight no youtube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "trailer do Hollow Knight",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Presquisa no YouTube.",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pesquisa no youtube por receita de pão",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "receita de pão",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre o YouTube",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "YouTube",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "timer de 5 minutos",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 300,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "time de 5 minutos.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 300,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "põe um cronômetro de 30 segundos",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 30,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "marca uma hora e meia",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 5400,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra daqui a 10 minutos de tirar o bolo do forno",
+  "comando": {
+   "acao": "lembrete",
+   "alvo": "tirar o bolo do forno",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Me avisa em meia hora pra ligar pro João.",
+  "comando": {
+   "acao": "lembrete",
+   "alvo": "ligar pro João.",
+   "valor": 1800,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra em 2 horas que a reunião começa",
+  "comando": {
+   "acao": "lembrete",
+   "alvo": "a reunião começa",
+   "valor": 7200,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto falta?",
+  "comando": {
+   "acao": "timer_restante",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cancela o timer",
+  "comando": {
+   "acao": "timer_cancelar",
+   "alvo": "timers",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cancela todos os lembretes",
+  "comando": {
+   "acao": "timer_cancelar",
+   "alvo": "todos",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cancela o lembrete de pagar a conta",
+  "comando": {
+   "acao": "timer_cancelar",
+   "alvo": "pagar a conta",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cancela o lembrete",
+  "comando": {
+   "acao": "timer_cancelar",
+   "alvo": "proximo",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quais são meus lembretes?",
+  "comando": {
+   "acao": "lembretes_listar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "o que eu tenho agendado",
+  "comando": {
+   "acao": "lembretes_listar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "digita: Olá, tudo bem? Já chego aí.",
+  "comando": {
+   "acao": "digitar",
+   "alvo": "Olá, tudo bem? Já chego aí.",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "escreve Bom dia, pessoal!",
+  "comando": {
+   "acao": "digitar",
+   "alvo": "Bom dia, pessoal!",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "tira um print",
+  "comando": {
+   "acao": "print",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bate uma foto da tela",
+  "comando": {
+   "acao": "print",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "como está o tempo?",
+  "comando": {
+   "acao": "clima",
+   "alvo": "hoje",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "vai chover amanhã?",
+  "comando": {
+   "acao": "clima",
+   "alvo": "amanha",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "qual a previsão do tempo",
+  "comando": {
+   "acao": "clima",
+   "alvo": "hoje",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bloqueia o computador",
+  "comando": {
+   "acao": "bloquear",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "desliga o PC",
+  "comando": {
+   "acao": "desligar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "reinicia o computador",
+  "comando": {
+   "acao": "reiniciar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cancelar desligamento",
+  "comando": {
+   "acao": "cancelar_desligar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "minimiza tudo",
+  "comando": {
+   "acao": "area_de_trabalho",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "tchau Morrigan",
+  "comando": {
+   "acao": "encerrar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra amanhã às 9 de pagar a conta",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "pagar a conta",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Me lembra às 15h30 de ligar pro João",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "ligar pro João",
+   "valor": null,
+   "hora": "15:30",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra hoje às 10 da noite de tirar o lixo",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "tirar o lixo",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "hoje",
+   "repetir": "",
+   "periodo": "noite"
+  }
+ },
+ {
+  "frase": "me lembra de comprar pão na sexta às 18 horas",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "comprar pão",
+   "valor": null,
+   "hora": "18:00",
+   "dia": "sexta",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "todo dia às 22h me lembra de tomar o remédio",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "tomar o remédio",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra todo dia às 8 e meia de alongar",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "alongar",
+   "valor": null,
+   "hora": "8:30",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "toda segunda às 8 me lembra da reunião",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "reunião",
+   "valor": null,
+   "hora": "8:00",
+   "dia": "segunda",
+   "repetir": "semanal",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me acorda amanhã às 7",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "",
+   "valor": null,
+   "hora": "7:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "coloca um alarme para as 6 e 15 da manhã",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "",
+   "valor": null,
+   "hora": "6:15",
+   "dia": "",
+   "repetir": "",
+   "periodo": "manha"
+  }
+ },
+ {
+  "frase": "me lembra ao meio-dia de almoçar",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "almoçar",
+   "valor": null,
+   "hora": "12:00",
+   "dia": "",
+   "repetir": "",
+   "periodo": "fixo"
+  }
+ },
+ {
+  "frase": "me lembra às 3 da tarde de buscar o carro",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "buscar o carro",
+   "valor": null,
+   "hora": "15:00",
+   "dia": "",
+   "repetir": "",
+   "periodo": "tarde"
+  }
+ },
+ {
+  "frase": "me lembra às 15 30 de ligar",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "ligar",
+   "valor": null,
+   "hora": "15:30",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Lembrete: pagar a conta. Era para ontem às 15 horas, mas eu estava fechada.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "pagar a conta era para ontem mas eu estava fechada",
+   "valor": null,
+   "hora": "15:00",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Lembrete: tomar o remédio.",
+  "comando": null
+ },
+ {
+  "frase": "que música é essa?",
+  "comando": {
+   "acao": "tocando",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "o que está tocando?",
+  "comando": {
+   "acao": "tocando",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "qual o nome dessa música",
+  "comando": {
+   "acao": "tocando",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quem canta essa?",
+  "comando": {
+   "acao": "tocando",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "toca Linkin Park no Spotify",
+  "comando": {
+   "acao": "spotify",
+   "alvo": "Linkin Park",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "coloca música para estudar no Spotify",
+  "comando": {
+   "acao": "spotify",
+   "alvo": "música para estudar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Bom dia, Morrigan!",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "boa noite",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "o que eu tenho pra hoje?",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "resumo do dia",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "como vai ser meu dia",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, abre o Chrome",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "muda para o Chrome",
+  "comando": {
+   "acao": "focar",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "vai pro Discord",
+  "comando": {
+   "acao": "focar",
+   "alvo": "Discord",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "volta para o VS Code",
+  "comando": {
+   "acao": "focar",
+   "alvo": "VS Code",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "maximiza essa janela",
+  "comando": {
+   "acao": "janela",
+   "alvo": "maximizar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "minimiza essa janela",
+  "comando": {
+   "acao": "janela",
+   "alvo": "minimizar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fecha essa janela",
+  "comando": {
+   "acao": "janela",
+   "alvo": "fechar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fecha isso",
+  "comando": {
+   "acao": "janela",
+   "alvo": "fechar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "troca de janela",
+  "comando": {
+   "acao": "alternar_janela",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é 17 vezes 23?",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "17*23",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 391.",
+  "comando": null
+ },
+ {
+  "frase": "Quanto é 17 x 23?",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "17*23",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é 15% de 230",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "(15/100*230)",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 34,5.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é quinze por cento de duzentos e trinta",
+  "comando": null
+ },
+ {
+  "frase": "calcula 1.250,50 mais 349,50",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "1250.50+349.50",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 1600.",
+  "comando": null
+ },
+ {
+  "frase": "quanto dá 100 dividido por 3",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "100/3",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 33,333.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é raiz de 144",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "(144**0.5)",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 12.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é 2 elevado a 10",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "2**10",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 1024.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é 7 ao quadrado",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "7**2",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 49.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é 10 menos 25",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "10-25",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá -15.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é 5 dividido por 0",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "5/0",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Não dá para dividir por zero.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é dois mais dois",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "2+2",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 4.",
+  "comando": null
+ },
+ {
+  "frase": "conta 17 vezes 20 e 3",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "17*23",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é 100 e 5 mais 20 e 1",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "105+21",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Dá 126.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é 2 e 3",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "23",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "E Morrigan, bom dia!",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia!",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Em Morrigan, bom dia.",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia.",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "lembrei que eu prefiro café",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "eu prefiro café",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "eu prefiro café",
+  "comando": null
+ },
+ {
+  "frase": "toca lofi YouTube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "lofi",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Não consegui fazer essa conta.",
+  "comando": null
+ },
+ {
+  "frase": "quanto está o dólar?",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "USD",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "qual a cotação do euro",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "EUR",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "preço do bitcoin",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "BTC",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quais as notícias de hoje?",
+  "comando": {
+   "acao": "noticias",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me fala as manchetes",
+  "comando": {
+   "acao": "noticias",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pesquisa notícias do Corinthians",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "notícias do Corinthians",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "5 reais e 56 centavos",
+  "comando": null
+ },
+ {
+  "frase": "1 real",
+  "comando": null
+ },
+ {
+  "frase": "7 reais",
+  "comando": null
+ },
+ {
+  "frase": "331 mil e 696 reais",
+  "comando": null
+ },
+ {
+  "frase": "2 mil reais",
+  "comando": null
+ },
+ {
+  "frase": "pode repetir?",
+  "comando": {
+   "acao": "repetir",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "o que você disse?",
+  "comando": {
+   "acao": "repetir",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fala mais devagar",
+  "comando": {
+   "acao": "voz_ajuste",
+   "alvo": "devagar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fale mais rápido",
+  "comando": {
+   "acao": "voz_ajuste",
+   "alvo": "rapido",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fala mais baixo",
+  "comando": {
+   "acao": "voz_ajuste",
+   "alvo": "baixo",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fala mais alto, por favor",
+  "comando": {
+   "acao": "voz_ajuste",
+   "alvo": "alto",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "deixa sua voz mais baixinho",
+  "comando": {
+   "acao": "voz_ajuste",
+   "alvo": "baixo",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "mais alto",
+  "comando": {
+   "acao": "volume_subir",
+   "alvo": "",
+   "valor": 10,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "faz um diagnóstico",
+  "comando": {
+   "acao": "diagnostico",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "reinicia a Morrigan",
+  "comando": {
+   "acao": "reiniciar_morrigan",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "# comentário importante",
+  "comando": null
+ },
+ {
+  "frase": "aperta enter",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "enter",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Aperte a tecla Esc.",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "esc",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "seleciona tudo",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+a",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "nova aba",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+t",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fecha essa aba",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+w",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "atualiza a página",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "f5",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "guarda que eu gosto de pizza",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "eu gosto de pizza",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "timer do arroz de 10 minutos",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "timer de 15 minutos pro bolo",
+  "comando": {
+   "acao": "timer",
+   "alvo": "pro bolo",
+   "valor": 900,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "põe um timer da lasanha de 40 minutos",
+  "comando": {
+   "acao": "timer",
+   "alvo": "da lasanha",
+   "valor": 2400,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "mais 10 minutos",
+  "comando": {
+   "acao": "soneca",
+   "alvo": "",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "adia o alarme por 5 minutos",
+  "comando": {
+   "acao": "soneca",
+   "alvo": "",
+   "valor": 300,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra de novo em 15 minutos",
+  "comando": {
+   "acao": "soneca",
+   "alvo": "",
+   "valor": 900,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quantos dias faltam para o Natal?",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quantos dias faltam pro dia 15 de março",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "03-15",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "que dia da semana cai 25 de dezembro",
+  "comando": {
+   "acao": "datas",
+   "alvo": "semana",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "não me perturbe",
+  "comando": {
+   "acao": "nao_perturbe",
+   "alvo": "",
+   "valor": 3600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "não me perturbe por 2 horas",
+  "comando": {
+   "acao": "nao_perturbe",
+   "alvo": "",
+   "valor": 7200,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fica quieta por 30 minutos",
+  "comando": {
+   "acao": "nao_perturbe",
+   "alvo": "",
+   "valor": 1800,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode voltar",
+  "comando": {
+   "acao": "nao_perturbe",
+   "alvo": "",
+   "valor": 0,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Faltam 26 dias para 25 de dezembro, sexta-feira.",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quantos dias faltam para o Natal",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Falta 1 dia para 25 de dezembro, sexta-feira.",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quantos dias faltam pro natal",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "É hoje! 25 de dezembro.",
+  "comando": null
+ },
+ {
+  "frase": "Faltam 364 dias para 25 de dezembro de 2027, sábado.",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "25 de dezembro cai numa sexta-feira.",
+  "comando": {
+   "acao": "datas",
+   "alvo": "semana",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "que dia da semana cai 5 de dezembro",
+  "comando": {
+   "acao": "datas",
+   "alvo": "semana",
+   "valor": null,
+   "hora": "12-05",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "5 de dezembro cai num sábado.",
+  "comando": null
+ },
+ {
+  "frase": "quantos dias faltam pro dia 31 de fevereiro",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "02-31",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Essa data não existe.",
+  "comando": null
+ },
+ {
+  "frase": "volume em 30",
+  "comando": {
+   "acao": "volume_definir",
+   "alvo": "",
+   "valor": 30,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "faz um bolo",
+  "comando": null
+ },
+ {
+  "frase": "Ativa o modo trabalho.",
+  "comando": null
+ },
+ {
+  "frase": "Abrindo.",
+  "comando": null
+ },
+ {
+  "frase": "lê isso",
+  "comando": {
+   "acao": "ler_selecao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "leia pra mim",
+  "comando": {
+   "acao": "ler_selecao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "lê o texto selecionado",
+  "comando": {
+   "acao": "ler_selecao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "traduz isso",
+  "comando": {
+   "acao": "traduzir",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "traduz isso para o inglês",
+  "comando": {
+   "acao": "traduzir",
+   "alvo": "inglês",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "traduza pro espanhol",
+  "comando": {
+   "acao": "traduzir",
+   "alvo": "espanhol",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "resume isso",
+  "comando": {
+   "acao": "resumir",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "faz um resumo disso",
+  "comando": {
+   "acao": "resumir",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "converte 10 milhas em quilômetros",
+  "comando": {
+   "acao": "converter",
+   "alvo": "10.0|milhas|quilometros",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quantos centímetros tem 5 polegadas",
+  "comando": {
+   "acao": "converter",
+   "alvo": "5.0|polegadas|centimetros",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é 100 dólares em reais",
+  "comando": {
+   "acao": "converter",
+   "alvo": "100.0|dolares|reais",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "30 graus celsius em fahrenheit",
+  "comando": {
+   "acao": "converter",
+   "alvo": "30.0|graus celsius|fahrenheit",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "converte 2,5 quilos em libras",
+  "comando": {
+   "acao": "converter",
+   "alvo": "2.5|quilos|libras",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "converte 1.500 metros em quilômetros",
+  "comando": {
+   "acao": "converter",
+   "alvo": "1500.0|metros|quilometros",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "começa um pomodoro",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pomodoro de 50 minutos",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 3000,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cancela o pomodoro",
+  "comando": {
+   "acao": "timer_cancelar",
+   "alvo": "pomodoro",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "10 milhas dão 16,09 quilômetros.",
+  "comando": null
+ },
+ {
+  "frase": "1 milha dá 1609 metros.",
+  "comando": null
+ },
+ {
+  "frase": "5 polegadas dão 12,7 centímetros.",
+  "comando": null
+ },
+ {
+  "frase": "graus celsius",
+  "comando": null
+ },
+ {
+  "frase": "30 graus Celsius dão 86 graus Fahrenheit.",
+  "comando": null
+ },
+ {
+  "frase": "100 graus Fahrenheit dão 37,78 graus Celsius.",
+  "comando": null
+ },
+ {
+  "frase": "2,5 quilos dão 5,51 libras.",
+  "comando": null
+ },
+ {
+  "frase": "Essas unidades não combinam.",
+  "comando": null
+ },
+ {
+  "frase": "Olá, mundo.",
+  "comando": null
+ },
+ {
+  "frase": "Pomodoro: fim do foco 1 de 4. Pausa de 5 minutos.",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Sabia que a Lua se afasta 3,8 cm por ano?",
+  "comando": null
+ },
+ {
+  "frase": "Isso é \"lento\".",
+  "comando": null
+ },
+ {
+  "frase": "E o Sol é enorme!",
+  "comando": null
+ },
+ {
+  "frase": "Fim",
+  "comando": null
+ },
+ {
+  "frase": "Oi, tudo bem?",
+  "comando": null
+ },
+ {
+  "frase": "Sim.",
+  "comando": null
+ },
+ {
+  "frase": "placa cheia",
+  "comando": null
+ },
+ {
+  "frase": "modo jogo",
+  "comando": {
+   "acao": "modo_jogo",
+   "alvo": "",
+   "valor": 1,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "ativa o modo de jogo",
+  "comando": {
+   "acao": "modo_jogo",
+   "alvo": "",
+   "valor": 1,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "vou jogar",
+  "comando": {
+   "acao": "modo_jogo",
+   "alvo": "",
+   "valor": 1,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "sai do modo jogo",
+  "comando": {
+   "acao": "modo_jogo",
+   "alvo": "",
+   "valor": 0,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "desativa o modo jogo",
+  "comando": {
+   "acao": "modo_jogo",
+   "alvo": "",
+   "valor": 0,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "acabei de jogar",
+  "comando": {
+   "acao": "modo_jogo",
+   "alvo": "",
+   "valor": 0,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "O oceano é enorme! 🌊🐳",
+  "comando": null
+ },
+ {
+  "frase": "bota música no youtube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "música",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bota uma música animada no youtube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "música animada",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "17 vezes 23 é 391.",
+  "comando": null
+ },
+ {
+  "frase": "quanto é 17 vezes 23",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "17*23",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Ação concluída. Até já!",
+  "comando": null
+ },
+ {
+  "frase": "Ação concluída.",
+  "comando": null
+ },
+ {
+  "frase": "Até já!",
+  "comando": null
+ },
+ {
+  "frase": "Abrindo o Discord. Pronto.",
+  "comando": null
+ },
+ {
+  "frase": "qual é a sua versão?",
+  "comando": {
+   "acao": "versao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Sou a Morrigan versão",
+  "comando": null
+ },
+ {
+  "frase": ", de",
+  "comando": null
+ },
+ {
+  "frase": "abre o VS Code",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "VS Code",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan.",
+  "comando": null
+ },
+ {
+  "frase": "programa numero",
+  "comando": null
+ },
+ {
+  "frase": "Alto-falantes (fifine)",
+  "comando": null
+ },
+ {
+  "frase": "Microfone (fifine Headset)",
+  "comando": null
+ },
+ {
+  "frase": "Microfone (Webcam)",
+  "comando": null
+ },
+ {
+  "frase": "WEBCAM",
+  "comando": null
+ },
+ {
+  "frase": "lembra que eu prefiro café sem açúcar",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "eu prefiro café sem açúcar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Guarda que minha irmã se chama Ana.",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "minha irmã se chama Ana",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "anota isso: o Wi-Fi da casa é Morrigan123",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "o Wi-Fi da casa é Morrigan123",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Meu nome é Nidragnnar.",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "Meu nome é Nidragnnar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "o que você sabe sobre mim?",
+  "comando": {
+   "acao": "memoria_listar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "esquece que eu prefiro café",
+  "comando": {
+   "acao": "memoria_esquecer",
+   "alvo": "eu prefiro café",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "esquece tudo sobre mim",
+  "comando": {
+   "acao": "memoria_esquecer",
+   "alvo": "tudo",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, abre o Chrome.",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre o Chrome.",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Oi Morrigan",
+  "comando": null
+ },
+ {
+  "frase": "Ei, Morigan, que horas são?",
+  "comando": {
+   "acao": "hora",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigã aumenta o volume",
+  "comando": {
+   "acao": "volume_subir",
+   "alvo": "",
+   "valor": 10,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morridão. Toca lofi no YouTube.",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "lofi",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Toca lofi no YouTube.",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "lofi",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, digita: Olá, tudo bem?",
+  "comando": {
+   "acao": "digitar",
+   "alvo": "Olá, tudo bem?",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "digita: Olá, tudo bem?",
+  "comando": {
+   "acao": "digitar",
+   "alvo": "Olá, tudo bem?",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Mortadela é bom",
+  "comando": null
+ },
+ {
+  "frase": "Morango com chocolate",
+  "comando": null
+ },
+ {
+  "frase": "Moedas de ouro",
+  "comando": null
+ },
+ {
+  "frase": "eu estava falando com o Morgan ontem",
+  "comando": null
+ },
+ {
+  "frase": "visual studio",
+  "comando": null
+ },
+ {
+  "frase": "É meia-noite em ponto.",
+  "comando": null
+ },
+ {
+  "frase": "É uma hora e 1 minuto.",
+  "comando": null
+ },
+ {
+  "frase": "É meio-dia e 30 minutos.",
+  "comando": null
+ },
+ {
+  "frase": "São 13 horas e 5 minutos.",
+  "comando": null
+ },
+ {
+  "frase": "São 21 horas em ponto.",
+  "comando": null
+ },
+ {
+  "frase": "musica animada",
+  "comando": null
+ },
+ {
+  "frase": "coloca o trailer novo no YouTube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "trailer novo",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "trailer novo",
+  "comando": null
+ },
+ {
+  "frase": "acha receitas fáceis",
+  "comando": null
+ },
+ {
+  "frase": "receitas faceis",
+  "comando": null
+ },
+ {
+  "frase": "YouTube",
+  "comando": null
+ },
+ {
+  "frase": "vídeo sobre Dragon Age",
+  "comando": null
+ },
+ {
+  "frase": "30 segundos",
+  "comando": null
+ },
+ {
+  "frase": "1 minuto",
+  "comando": null
+ },
+ {
+  "frase": "5 minutos",
+  "comando": null
+ },
+ {
+  "frase": "1 hora e 30 minutos",
+  "comando": null
+ },
+ {
+  "frase": "2 horas e 1 minuto e 1 segundo",
+  "comando": null
+ },
+ {
+  "frase": "Ok. A capital é Paris. Quer mais alguma coisa?",
+  "comando": null
+ },
+ {
+  "frase": "Ok. A capital é Paris.",
+  "comando": null
+ },
+ {
+  "frase": "Quer mais alguma coisa?",
+  "comando": null
+ },
+ {
+  "frase": "Lembrete: tirar o bolo.",
+  "comando": null
+ },
+ {
+  "frase": "Digita: Olá, João! Já estou indo.",
+  "comando": {
+   "acao": "digitar",
+   "alvo": "Olá, João! Já estou indo.",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Olá, João! Já estou indo.",
+  "comando": null
+ },
+ {
+  "frase": "Rondonópolis",
+  "comando": null
+ },
+ {
+  "frase": "Rondón",
+  "comando": null
+ },
+ {
+  "frase": "Boyacá",
+  "comando": null
+ },
+ {
+  "frase": "Friul",
+  "comando": null
+ },
+ {
+  "frase": "Downloads",
+  "comando": null
+ },
+ {
+  "frase": "Documents",
+  "comando": null
+ },
+ {
+  "frase": "receita de bolo de cenoura",
+  "comando": null
+ },
+ {
+  "frase": "preço da RX 7600",
+  "comando": null
+ },
+ {
+  "frase": "trailer do Hollow Knight",
+  "comando": null
+ },
+ {
+  "frase": "receita de pão",
+  "comando": null
+ },
+ {
+  "frase": "tirar o bolo do forno",
+  "comando": null
+ },
+ {
+  "frase": "ligar pro João.",
+  "comando": null
+ },
+ {
+  "frase": "a reunião começa",
+  "comando": null
+ },
+ {
+  "frase": "Olá, tudo bem? Já chego aí.",
+  "comando": null
+ },
+ {
+  "frase": "Bom dia, pessoal!",
+  "comando": null
+ },
+ {
+  "frase": "ligar pro João",
+  "comando": null
+ },
+ {
+  "frase": "tirar o lixo",
+  "comando": null
+ },
+ {
+  "frase": "comprar pão",
+  "comando": null
+ },
+ {
+  "frase": "buscar o carro",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "carro",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Linkin Park",
+  "comando": null
+ },
+ {
+  "frase": "música para estudar",
+  "comando": null
+ },
+ {
+  "frase": "Numb",
+  "comando": null
+ },
+ {
+  "frase": "Spotify",
+  "comando": null
+ },
+ {
+  "frase": "BTC",
+  "comando": null
+ },
+ {
+  "frase": "notícias do Corinthians",
+  "comando": {
+   "acao": "noticias",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "velocidade =",
+  "comando": null
+ },
+ {
+  "frase": "eu gosto de pizza",
+  "comando": null
+ },
+ {
+  "frase": "do arroz",
+  "comando": null
+ },
+ {
+  "frase": "pro bolo",
+  "comando": null
+ },
+ {
+  "frase": "da lasanha",
+  "comando": null
+ },
+ {
+  "frase": "30.0|graus celsius|fahrenheit",
+  "comando": null
+ },
+ {
+  "frase": "Traduza",
+  "comando": {
+   "acao": "traduzir",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Tente manter uma rotina de sono regular,",
+  "comando": null
+ },
+ {
+  "frase": "evite telas antes de dormir, e relaxe.",
+  "comando": null
+ },
+ {
+  "frase": "Oi, tudo bem? Sim.",
+  "comando": null
+ },
+ {
+  "frase": "música animada youtube",
+  "comando": null
+ },
+ {
+  "frase": "música animada",
+  "comando": null
+ },
+ {
+  "frase": "eu prefiro café sem açúcar",
+  "comando": null
+ },
+ {
+  "frase": "minha irmã se chama Ana",
+  "comando": null
+ },
+ {
+  "frase": "o Wi-Fi da casa é Morrigan123",
+  "comando": null
+ },
+ {
+  "frase": "Meu nome é Nidragnnar",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "Meu nome é Nidragnnar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Eu prefiro café sem açúcar.",
+  "comando": null
+ },
+ {
+  "frase": "O que você quer procurar no YouTube?",
+  "comando": null
+ },
+ {
+  "frase": "Blender",
+  "comando": null
+ },
+ {
+  "frase": "tirar o bolo.",
+  "comando": null
+ },
+ {
+  "frase": "Rondon, Friul",
+  "comando": null
+ },
+ {
+  "frase": "Sim, pode.",
+  "comando": null
+ },
+ {
+  "frase": "GOOGLE:",
+  "comando": null
+ },
+ {
+  "frase": "Morrigan, que horas são?",
+  "comando": {
+   "acao": "hora",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, abre o bloco de notas.",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "bloco de notas",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre o bloco de notas.",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "bloco de notas",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, aumenta o volume em vinte.",
+  "comando": {
+   "acao": "volume_subir",
+   "alvo": "",
+   "valor": 20,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "aumenta o volume em vinte.",
+  "comando": {
+   "acao": "volume_subir",
+   "alvo": "",
+   "valor": 20,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, pausa a música.",
+  "comando": {
+   "acao": "midia_pausar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pausa a música.",
+  "comando": {
+   "acao": "midia_pausar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, me lembra amanhã às nove de pagar a conta.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "pagar a conta",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra amanhã às nove de pagar a conta.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "pagar a conta",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, timer do arroz de dez minutos.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "timer do arroz de dez minutos.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, quanto é dezessete vezes vinte e três?",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "17*203",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é dezessete vezes vinte e três?",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "17*203",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, quantos dias faltam para o Natal?",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, como está o tempo?",
+  "comando": {
+   "acao": "clima",
+   "alvo": "hoje",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, pesquisa receita de bolo de cenoura.",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "receita de bolo de cenoura",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pesquisa receita de bolo de cenoura.",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "receita de bolo de cenoura",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, toca lofi no YouTube.",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "lofi",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, converte dez milhas em quilômetros.",
+  "comando": null
+ },
+ {
+  "frase": "converte dez milhas em quilômetros.",
+  "comando": null
+ },
+ {
+  "frase": "Morrigan, quanto está o dólar?",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "USD",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, muda para o Chrome.",
+  "comando": {
+   "acao": "focar",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "muda para o Chrome.",
+  "comando": {
+   "acao": "focar",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, lembra que eu prefiro café sem açúcar.",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "eu prefiro café sem açúcar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "lembra que eu prefiro café sem açúcar.",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "eu prefiro café sem açúcar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, qual é a capital da França?",
+  "comando": null
+ },
+ {
+  "frase": "qual é a capital da França?",
+  "comando": null
+ },
+ {
+  "frase": "Ei Morrigan, bom dia!",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Hoje eu fui ao mercado comprar pão.",
+  "comando": null
+ },
+ {
+  "frase": "O Morgan chegou atrasado na reunião.",
+  "comando": null
+ },
+ {
+  "frase": "Mortadela com queijo é muito bom.",
+  "comando": null
+ },
+ {
+  "frase": "abre o bloco de notas",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "bloco de notas",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abaixa o volume em 20",
+  "comando": {
+   "acao": "volume_descer",
+   "alvo": "",
+   "valor": 20,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "continua",
+  "comando": {
+   "acao": "midia_pausar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "soneca",
+  "comando": {
+   "acao": "soneca",
+   "alvo": "",
+   "valor": 300,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "adia por 15 minutos",
+  "comando": {
+   "acao": "soneca",
+   "alvo": "",
+   "valor": 900,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quantos dias faltam pro dia 15 de março?",
+  "comando": {
+   "acao": "datas",
+   "alvo": "dias",
+   "valor": null,
+   "hora": "03-15",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "que dia da semana cai 25 de dezembro?",
+  "comando": {
+   "acao": "datas",
+   "alvo": "semana",
+   "valor": null,
+   "hora": "12-25",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra daqui a 10 minutos de tirar o bolo",
+  "comando": {
+   "acao": "lembrete",
+   "alvo": "tirar o bolo",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me avisa em meia hora pra ligar pro João",
+  "comando": {
+   "acao": "lembrete",
+   "alvo": "ligar pro João",
+   "valor": 1800,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "me lembra na sexta às 18 de comprar pão",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "comprar pão",
+   "valor": null,
+   "hora": "18:00",
+   "dia": "sexta",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Morrigan",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "o que tenho pra hoje?",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "que dia é hoje?",
+  "comando": {
+   "acao": "data",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pesquisa receita de bolo",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "receita de bolo",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pesquisa no YouTube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "maximiza",
+  "comando": {
+   "acao": "janela",
+   "alvo": "maximizar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "traduz para o inglês",
+  "comando": {
+   "acao": "traduzir",
+   "alvo": "inglês",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "converte 100 dólares em reais",
+  "comando": {
+   "acao": "converter",
+   "alvo": "100.0|dolares|reais",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é 15% de 230?",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "(15/100*230)",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "raiz de 144",
+  "comando": null
+ },
+ {
+  "frase": "2 elevado a 10",
+  "comando": null
+ },
+ {
+  "frase": "cotação do euro",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "EUR",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cotação",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "copia",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+c",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "cola",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+v",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "recorta",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+x",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "desfaz",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+z",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "salva",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "ctrl+s",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "tela cheia",
+  "comando": {
+   "acao": "tecla",
+   "alvo": "f11",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre meu projeto",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "projeto",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan, modo jogo",
+  "comando": {
+   "acao": "modo_jogo",
+   "alvo": "",
+   "valor": 1,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "repete",
+  "comando": {
+   "acao": "repetir",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "fala mais devagar/rápido/baixo/alto",
+  "comando": {
+   "acao": "voz_ajuste",
+   "alvo": "devagar",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "reinicia",
+  "comando": {
+   "acao": "reiniciar_morrigan",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "qual a sua versão?",
+  "comando": {
+   "acao": "versao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, frase, esperado",
+  "comando": null
+ },
+ {
+  "frase": "por favor frase, esperado",
+  "comando": null
+ },
+ {
+  "frase": "pode frase, esperado",
+  "comando": null
+ },
+ {
+  "frase": "frase, esperado por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, hora, dia, periodo, agora_h, esperado",
+  "comando": null
+ },
+ {
+  "frase": "por favor hora, dia, periodo, agora_h, esperado",
+  "comando": null
+ },
+ {
+  "frase": "pode hora, dia, periodo, agora_h, esperado",
+  "comando": null
+ },
+ {
+  "frase": "hora, dia, periodo, agora_h, esperado por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "por favor frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "pode frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "frase, resposta por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, valor, texto",
+  "comando": null
+ },
+ {
+  "frase": "por favor valor, texto",
+  "comando": null
+ },
+ {
+  "frase": "pode valor, texto",
+  "comando": null
+ },
+ {
+  "frase": "valor, texto por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, hoje, frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "por favor hoje, frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "pode hoje, frase, resposta",
+  "comando": null
+ },
+ {
+  "frase": "hoje, frase, resposta por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, valor, de, para, frase",
+  "comando": null
+ },
+ {
+  "frase": "por favor valor, de, para, frase",
+  "comando": null
+ },
+ {
+  "frase": "pode valor, de, para, frase",
+  "comando": null
+ },
+ {
+  "frase": "valor, de, para, frase por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.",
+  "comando": null
+ },
+ {
+  "frase": "pode tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.",
+  "comando": null
+ },
+ {
+  "frase": "Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, frase, valor",
+  "comando": null
+ },
+ {
+  "frase": "por favor frase, valor",
+  "comando": null
+ },
+ {
+  "frase": "pode frase, valor",
+  "comando": null
+ },
+ {
+  "frase": "frase, valor por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, frase, chamou, resto",
+  "comando": null
+ },
+ {
+  "frase": "por favor frase, chamou, resto",
+  "comando": null
+ },
+ {
+  "frase": "pode frase, chamou, resto",
+  "comando": null
+ },
+ {
+  "frase": "frase, chamou, resto por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, falado, nome",
+  "comando": null
+ },
+ {
+  "frase": "por favor falado, nome",
+  "comando": null
+ },
+ {
+  "frase": "pode falado, nome",
+  "comando": null
+ },
+ {
+  "frase": "falado, nome por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, h, m, texto",
+  "comando": null
+ },
+ {
+  "frase": "por favor h, m, texto",
+  "comando": null
+ },
+ {
+  "frase": "pode h, m, texto",
+  "comando": null
+ },
+ {
+  "frase": "h, m, texto por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, frase, termo",
+  "comando": null
+ },
+ {
+  "frase": "por favor frase, termo",
+  "comando": null
+ },
+ {
+  "frase": "pode frase, termo",
+  "comando": null
+ },
+ {
+  "frase": "frase, termo por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, seg, texto",
+  "comando": null
+ },
+ {
+  "frase": "por favor seg, texto",
+  "comando": null
+ },
+ {
+  "frase": "pode seg, texto",
+  "comando": null
+ },
+ {
+  "frase": "seg, texto por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, pagar a conta",
+  "comando": null
+ },
+ {
+  "frase": "por favor pagar a conta",
+  "comando": null
+ },
+ {
+  "frase": "pode pagar a conta",
+  "comando": null
+ },
+ {
+  "frase": "pagar a conta por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, tomar o remédio",
+  "comando": null
+ },
+ {
+  "frase": "por favor tomar o remédio",
+  "comando": null
+ },
+ {
+  "frase": "pode tomar o remédio",
+  "comando": null
+ },
+ {
+  "frase": "tomar o remédio por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Certo, te lembro amanhã às 9 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Certo, te lembro amanhã às 9 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode certo, te lembro amanhã às 9 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "certo, te",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Certo, te lembro amanhã às 9 horas. por favor",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "9:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Certo, te lembro todo dia às 22 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Certo, te lembro todo dia às 22 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode certo, te lembro todo dia às 22 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "certo, te",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Certo, te lembro todo dia às 22 horas. por favor",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Certo, te lembro toda segunda-feira às 8 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "8:00",
+   "dia": "segunda",
+   "repetir": "semanal",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Certo, te lembro toda segunda-feira às 8 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "8:00",
+   "dia": "segunda",
+   "repetir": "semanal",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode certo, te lembro toda segunda-feira às 8 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "certo, te",
+   "valor": null,
+   "hora": "8:00",
+   "dia": "segunda",
+   "repetir": "semanal",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Certo, te lembro toda segunda-feira às 8 horas. por favor",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo, te",
+   "valor": null,
+   "hora": "8:00",
+   "dia": "segunda",
+   "repetir": "semanal",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Certo, alarme para amanhã às 7 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo",
+   "valor": null,
+   "hora": "7:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Certo, alarme para amanhã às 7 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo",
+   "valor": null,
+   "hora": "7:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode certo, alarme para amanhã às 7 horas.",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "certo",
+   "valor": null,
+   "hora": "7:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Certo, alarme para amanhã às 7 horas. por favor",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "Certo",
+   "valor": null,
+   "hora": "7:00",
+   "dia": "amanha",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "voce tem 4 tomar o remedio amanha as 7 horas",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "voce tem 4 tomar o remedio amanha as 7 horas",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "voce tem 4 tomar o remedio amanha as 7 horas",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas; por favor",
+  "comando": {
+   "acao": "agendar",
+   "alvo": "voce tem 4 tomar o remedio amanha as 7 horas",
+   "valor": null,
+   "hora": "22:00",
+   "dia": "",
+   "repetir": "diario",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Cancelei: pagar a conta, amanhã às 9 horas.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Cancelei: pagar a conta, amanhã às 9 horas.",
+  "comando": null
+ },
+ {
+  "frase": "pode cancelei: pagar a conta, amanhã às 9 horas.",
+  "comando": null
+ },
+ {
+  "frase": "Cancelei: pagar a conta, amanhã às 9 horas. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Não tem nada tocando agora.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Não tem nada tocando agora.",
+  "comando": null
+ },
+ {
+  "frase": "pode não tem nada tocando agora.",
+  "comando": null
+ },
+ {
+  "frase": "Não tem nada tocando agora. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Está tocando Numb, de Linkin Park no Spotify.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Está tocando Numb, de Linkin Park no Spotify.",
+  "comando": null
+ },
+ {
+  "frase": "pode está tocando Numb, de Linkin Park no Spotify.",
+  "comando": null
+ },
+ {
+  "frase": "Está tocando Numb, de Linkin Park no Spotify. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Está pausado: Numb.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Está pausado: Numb.",
+  "comando": null
+ },
+ {
+  "frase": "pode está pausado: Numb.",
+  "comando": null
+ },
+ {
+  "frase": "Está pausado: Numb. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Meu nome é Nidra",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "Meu nome é Nidra",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Meu nome é Nidra",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "Meu nome é Nidra",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode meu nome é Nidra",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "Meu nome é Nidra",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Meu nome é Nidra por favor",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "Meu nome é Nidra",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, amanhã não entra",
+  "comando": null
+ },
+ {
+  "frase": "por favor amanhã não entra",
+  "comando": null
+ },
+ {
+  "frase": "pode amanhã não entra",
+  "comando": null
+ },
+ {
+  "frase": "amanhã não entra por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, quanto é 9 elevado a 999999",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "9**999999",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor quanto é 9 elevado a 999999",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "9**999999",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode quanto é 9 elevado a 999999",
+  "comando": {
+   "acao": "calcular",
+   "alvo": "9**999999",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é 9 elevado a 999999 por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, quanto é __import__",
+  "comando": null
+ },
+ {
+  "frase": "por favor quanto é __import__",
+  "comando": null
+ },
+ {
+  "frase": "pode quanto é __import__",
+  "comando": null
+ },
+ {
+  "frase": "quanto é __import__ por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, quanto custa um PS5",
+  "comando": null
+ },
+ {
+  "frase": "por favor quanto custa um PS5",
+  "comando": null
+ },
+ {
+  "frase": "pode quanto custa um PS5",
+  "comando": null
+ },
+ {
+  "frase": "quanto custa um PS5 por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, quanto tempo falta",
+  "comando": {
+   "acao": "timer_restante",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor quanto tempo falta",
+  "comando": {
+   "acao": "timer_restante",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode quanto tempo falta",
+  "comando": {
+   "acao": "timer_restante",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto tempo falta por favor",
+  "comando": {
+   "acao": "timer_restante",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, quanto é o dólar hoje",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "USD",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor quanto é o dólar hoje",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "USD",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode quanto é o dólar hoje",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "USD",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "quanto é o dólar hoje por favor",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "USD",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Timer do arroz de 10 minutos começando agora.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Timer do arroz de 10 minutos começando agora.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode timer do arroz de 10 minutos começando agora.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Timer do arroz de 10 minutos começando agora. por favor",
+  "comando": {
+   "acao": "timer",
+   "alvo": "do arroz",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Você tem 1: timer do arroz, hoje às 12 horas e 10.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 43200,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Você tem 1: timer do arroz, hoje às 12 horas e 10.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 43200,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode você tem 1: timer do arroz, hoje às 12 horas e 10.",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 43200,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Você tem 1: timer do arroz, hoje às 12 horas e 10. por favor",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 43200,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Não teve nenhum aviso agora há pouco para adiar.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Não teve nenhum aviso agora há pouco para adiar.",
+  "comando": null
+ },
+ {
+  "frase": "pode não teve nenhum aviso agora há pouco para adiar.",
+  "comando": null
+ },
+ {
+  "frase": "Não teve nenhum aviso agora há pouco para adiar. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Certo, te aviso de novo em 5 minutos.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Certo, te aviso de novo em 5 minutos.",
+  "comando": null
+ },
+ {
+  "frase": "pode certo, te aviso de novo em 5 minutos.",
+  "comando": null
+ },
+ {
+  "frase": "Certo, te aviso de novo em 5 minutos. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, O timer do arroz terminou.",
+  "comando": null
+ },
+ {
+  "frase": "por favor O timer do arroz terminou.",
+  "comando": null
+ },
+ {
+  "frase": "pode o timer do arroz terminou.",
+  "comando": null
+ },
+ {
+  "frase": "O timer do arroz terminou. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, modo trabalho",
+  "comando": null
+ },
+ {
+  "frase": "por favor modo trabalho",
+  "comando": null
+ },
+ {
+  "frase": "pode modo trabalho",
+  "comando": null
+ },
+ {
+  "frase": "modo trabalho por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, abre o email",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "email",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor abre o email",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "email",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode abre o email",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "email",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre o email por favor",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "email",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, abre minha pasta",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "pasta",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor abre minha pasta",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "pasta",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode abre minha pasta",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "pasta",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "abre minha pasta por favor",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "pasta",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.",
+  "comando": {
+   "acao": "desligar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.",
+  "comando": {
+   "acao": "desligar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.",
+  "comando": {
+   "acao": "desligar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC. por favor",
+  "comando": {
+   "acao": "desligar",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Não achei",
+  "comando": null
+ },
+ {
+  "frase": "por favor Não achei",
+  "comando": null
+ },
+ {
+  "frase": "pode não achei",
+  "comando": null
+ },
+ {
+  "frase": "Não achei por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, 100 dólares dão 500 reais, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor 100 dólares dão 500 reais, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode 100 dólares dão 500 reais, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "100 dólares dão 500 reais, pela cotação de agora. por favor",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, 60 reais dão 10 euros, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor 60 reais dão 10 euros, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode 60 reais dão 10 euros, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "60 reais dão 10 euros, pela cotação de agora. por favor",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, 12 euros dão 14,4 dólares, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor 12 euros dão 14,4 dólares, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode 12 euros dão 14,4 dólares, pela cotação de agora.",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "12 euros dão 14,4 dólares, pela cotação de agora. por favor",
+  "comando": {
+   "acao": "cotacao",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Hello world.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Hello world.",
+  "comando": null
+ },
+ {
+  "frase": "pode hello world.",
+  "comando": null
+ },
+ {
+  "frase": "Hello world. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Preciso do Ollama aberto para isso.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Preciso do Ollama aberto para isso.",
+  "comando": null
+ },
+ {
+  "frase": "pode preciso do Ollama aberto para isso.",
+  "comando": null
+ },
+ {
+  "frase": "Preciso do Ollama aberto para isso. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Olá, mundo. . A tradução ficou",
+  "comando": null
+ },
+ {
+  "frase": "por favor Olá, mundo. . A tradução ficou",
+  "comando": null
+ },
+ {
+  "frase": "pode olá, mundo. . A tradução ficou",
+  "comando": null
+ },
+ {
+  "frase": "Olá, mundo. . A tradução ficou por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Um resumo.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Um resumo.",
+  "comando": null
+ },
+ {
+  "frase": "pode um resumo.",
+  "comando": null
+ },
+ {
+  "frase": "Um resumo. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Não tem nenhum texto selecionado",
+  "comando": null
+ },
+ {
+  "frase": "por favor Não tem nenhum texto selecionado",
+  "comando": null
+ },
+ {
+  "frase": "pode não tem nenhum texto selecionado",
+  "comando": null
+ },
+ {
+  "frase": "Não tem nenhum texto selecionado por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Pomodoro começando: 4 rodadas de 25 minutos",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Pomodoro começando: 4 rodadas de 25 minutos",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode pomodoro começando: 4 rodadas de 25 minutos",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Pomodoro começando: 4 rodadas de 25 minutos por favor",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Pomodoro: fim da pausa. Foco 2 de 4.",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "por favor Pomodoro: fim da pausa. Foco 2 de 4.",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "pode pomodoro: fim da pausa. Foco 2 de 4.",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Pomodoro: fim da pausa. Foco 2 de 4. por favor",
+  "comando": {
+   "acao": "pomodoro",
+   "alvo": "",
+   "valor": 1500,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "bom dia, Cancelei 5.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Cancelei 5.",
+  "comando": null
+ },
+ {
+  "frase": "pode cancelei 5.",
+  "comando": null
+ },
+ {
+  "frase": "Cancelei 5. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, app em tela cheia",
+  "comando": null
+ },
+ {
+  "frase": "por favor app em tela cheia",
+  "comando": null
+ },
+ {
+  "frase": "pode app em tela cheia",
+  "comando": null
+ },
+ {
+  "frase": "app em tela cheia por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, placa cheia (1.3 GB",
+  "comando": null
+ },
+ {
+  "frase": "por favor placa cheia (1.3 GB",
+  "comando": null
+ },
+ {
+  "frase": "pode placa cheia (1.3 GB",
+  "comando": null
+ },
+ {
+  "frase": "placa cheia (1.3 GB por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, jogo aberto: javaw",
+  "comando": null
+ },
+ {
+  "frase": "por favor jogo aberto: javaw",
+  "comando": null
+ },
+ {
+  "frase": "pode jogo aberto: javaw",
+  "comando": null
+ },
+ {
+  "frase": "jogo aberto: javaw por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, qwen3:8b (só processador)",
+  "comando": null
+ },
+ {
+  "frase": "por favor qwen3:8b (só processador)",
+  "comando": null
+ },
+ {
+  "frase": "pode qwen3:8b (só processador)",
+  "comando": null
+ },
+ {
+  "frase": "qwen3:8b (só processador) por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, O oceano é enorme!",
+  "comando": null
+ },
+ {
+  "frase": "por favor O oceano é enorme!",
+  "comando": null
+ },
+ {
+  "frase": "pode o oceano é enorme!",
+  "comando": null
+ },
+ {
+  "frase": "O oceano é enorme! por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, São 20 horas, 25°C e 50% de chance — ok?",
+  "comando": null
+ },
+ {
+  "frase": "por favor São 20 horas, 25°C e 50% de chance — ok?",
+  "comando": null
+ },
+ {
+  "frase": "pode são 20 horas, 25°C e 50% de chance — ok?",
+  "comando": null
+ },
+ {
+  "frase": "São 20 horas, 25°C e 50% de chance — ok? por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Google Chrome",
+  "comando": null
+ },
+ {
+  "frase": "por favor Google Chrome",
+  "comando": null
+ },
+ {
+  "frase": "pode google Chrome",
+  "comando": null
+ },
+ {
+  "frase": "Google Chrome por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Prazer, Nidragnnar. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Prazer, Nidragnnar. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "pode prazer, Nidragnnar. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "Prazer, Nidragnnar. Vou lembrar. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Pode deixar, vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Pode deixar, vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "pode pode deixar, vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "Pode deixar, vou lembrar. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Isso eu já sabia.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Isso eu já sabia.",
+  "comando": null
+ },
+ {
+  "frase": "pode isso eu já sabia.",
+  "comando": null
+ },
+ {
+  "frase": "Isso eu já sabia. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Prazer, Nidra. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Prazer, Nidra. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "pode prazer, Nidra. Vou lembrar.",
+  "comando": null
+ },
+ {
+  "frase": "Prazer, Nidra. Vou lembrar. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.",
+  "comando": null
+ },
+ {
+  "frase": "pode eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.",
+  "comando": null
+ },
+ {
+  "frase": "Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Tudo bem, não apaguei nada.",
+  "comando": null
+ },
+ {
+  "frase": "por favor Tudo bem, não apaguei nada.",
+  "comando": null
+ },
+ {
+  "frase": "pode tudo bem, não apaguei nada.",
+  "comando": null
+ },
+ {
+  "frase": "Tudo bem, não apaguei nada. por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, Ainda não sei nada",
+  "comando": null
+ },
+ {
+  "frase": "por favor Ainda não sei nada",
+  "comando": null
+ },
+ {
+  "frase": "pode ainda não sei nada",
+  "comando": null
+ },
+ {
+  "frase": "Ainda não sei nada por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, o time de futebol ganhou ontem",
+  "comando": null
+ },
+ {
+  "frase": "por favor o time de futebol ganhou ontem",
+  "comando": null
+ },
+ {
+  "frase": "pode o time de futebol ganhou ontem",
+  "comando": null
+ },
+ {
+  "frase": "o time de futebol ganhou ontem por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, qual a capital da França",
+  "comando": null
+ },
+ {
+  "frase": "por favor qual a capital da França",
+  "comando": null
+ },
+ {
+  "frase": "pode qual a capital da França",
+  "comando": null
+ },
+ {
+  "frase": "qual a capital da França por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, me conta uma piada",
+  "comando": null
+ },
+ {
+  "frase": "por favor me conta uma piada",
+  "comando": null
+ },
+ {
+  "frase": "pode me conta uma piada",
+  "comando": null
+ },
+ {
+  "frase": "me conta uma piada por favor",
+  "comando": null
+ },
+ {
+  "frase": "bom dia, como você está",
+  "comando": null
+ },
+ {
+  "frase": "por favor como você está",
+  "comando": null
+ },
+ {
+  "frase": "pode como você está",
+  "comando": null
+ },
+ {
+  "frase": "como você está por favor",
+  "comando": null
+ },
+ {
+  "frase": "presquisa receita de bolo",
+  "comando": {
+   "acao": "pesquisar",
+   "alvo": "receita de bolo",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "time de 10 minutos",
+  "comando": {
+   "acao": "timer",
+   "alvo": "",
+   "valor": 600,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "E Morrigan, que horas são",
+  "comando": {
+   "acao": "hora",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "lembrei que eu gosto de chá",
+  "comando": {
+   "acao": "memorizar",
+   "alvo": "eu gosto de chá",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "toca Linkin Park YouTube",
+  "comando": {
+   "acao": "youtube",
+   "alvo": "Linkin Park",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan abre o Chrome",
+  "comando": {
+   "acao": "abrir",
+   "alvo": "Chrome",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "morrigã, que dia é hoje",
+  "comando": {
+   "acao": "data",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "boa tarde, Morrigan, abre o Chrome",
+  "comando": null
+ },
+ {
+  "frase": "bom dia",
+  "comando": {
+   "acao": "resumo",
+   "alvo": "",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
+ },
+ {
+  "frase": "Morrigan",
+  "comando": null
+ },
+ {
+  "frase": "obrigado",
+  "comando": null
+ },
+ {
+  "frase": "o que é um buraco negro?",
+  "comando": null
+ }
+]

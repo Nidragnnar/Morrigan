@@ -1,0 +1,793 @@
+frase, esperado
+hora, dia, periodo, agora_h, esperado
+frase, resposta
+valor, texto
+hoje, frase, resposta
+valor, de, para, frase
+Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.
+frase, valor
+Rondon
+frase, chamou, resto
+falado, nome
+h, m, texto
+frase, termo
+seg, texto
+pagar a conta
+tomar o remédio
+Certo, te lembro amanhã às 9 horas.
+Certo, te lembro todo dia às 22 horas.
+Certo, te lembro toda segunda-feira às 8 horas.
+Certo, alarme para amanhã às 7 horas.
+Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;
+Cancelei: pagar a conta, amanhã às 9 horas.
+Não tem nada tocando agora.
+Está tocando Numb, de Linkin Park no Spotify.
+Está pausado: Numb.
+Meu nome é Nidra
+amanhã não entra
+quanto é 9 elevado a 999999
+quanto é __import__
+quanto custa um PS5
+quanto tempo falta
+quanto é o dólar hoje
+RAIZ
+Timer do arroz de 10 minutos começando agora.
+Você tem 1: timer do arroz, hoje às 12 horas e 10.
+Não teve nenhum aviso agora há pouco para adiar.
+Certo, te aviso de novo em 5 minutos.
+O timer do arroz terminou.
+modo trabalho
+abre o email
+abre minha pasta
+Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.
+Não achei
+USD
+EUR
+100 dólares dão 500 reais, pela cotação de agora.
+60 reais dão 10 euros, pela cotação de agora.
+12 euros dão 14,4 dólares, pela cotação de agora.
+Hello world.
+Preciso do Ollama aberto para isso.
+Olá, mundo. . A tradução ficou
+Um resumo.
+Não tem nenhum texto selecionado
+Pomodoro começando: 4 rodadas de 25 minutos
+Pomodoro: fim da pausa. Foco 2 de 4.
+Cancelei 5.
+app em tela cheia
+placa cheia (1.3 GB
+jogo aberto: javaw
+qwen3:8b (só processador)
+O oceano é enorme!
+São 20 horas, 25°C e 50% de chance — ok?
+Google Chrome
+NidraRealm
+Prazer, Nidragnnar. Vou lembrar.
+Pode deixar, vou lembrar.
+Isso eu já sabia.
+Prazer, Nidra. Vou lembrar.
+Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.
+Nidra
+Tudo bem, não apaguei nada.
+Esqueci.
+Ainda não sei nada
+o time de futebol ganhou ontem
+qual a capital da França
+me conta uma piada
+como você está
+Chrome
+Visual Studio Code
+Microsoft.VisualStudioCode
+Bloco de Notas
+Microsoft.WindowsNotepad_8wekyb3d8bbwe!App
+Steam
+C:\Program Files (x86)\Steam\steam.exe
+Steam VR
+Discord
+Calculadora
+vs code
+Hoje é domingo, 29 de novembro.
+Procurando lofi no YouTube.
+Abrindo Blender.
+Pesquisando photoshop.
+Tudo bem.
+Abrindo youtube.
+Certo, te lembro em 1 segundo.
+Timer de 1 minuto começando agora.
+Faltam 1 segundo.
+Cancelei: timer de 1 minuto
+Não há nenhum timer ativo.
+Paraná
+Mato Grosso
+Tudo bem, cancelei.
+um minuto
+Abre o Chrome
+abrir o bloco de notas
+inicia o Steam pra mim
+Pode abrir o Discord, por favor?
+abre a pasta de downloads
+abre documentos
+fecha o Chrome
+fechar a calculadora
+aumenta o volume
+aumenta o volume em 20
+abaixa o volume
+diminui o volume em cinco
+volume em 30%
+coloca o volume em cinquenta
+tira o som
+volta o som
+pausa a música
+próxima música
+pula essa
+música anterior
+Que horas são?
+que dia é hoje
+pesquisa receita de bolo de cenoura
+procura no google preço da RX 7600
+toca lofi no YouTube
+pesquisa trailer do Hollow Knight no youtube
+Presquisa no YouTube.
+pesquisa no youtube por receita de pão
+abre o YouTube
+timer de 5 minutos
+time de 5 minutos.
+põe um cronômetro de 30 segundos
+marca uma hora e meia
+me lembra daqui a 10 minutos de tirar o bolo do forno
+Me avisa em meia hora pra ligar pro João.
+me lembra em 2 horas que a reunião começa
+quanto falta?
+cancela o timer
+cancela todos os lembretes
+cancela o lembrete de pagar a conta
+cancela o lembrete
+quais são meus lembretes?
+o que eu tenho agendado
+digita: Olá, tudo bem? Já chego aí.
+escreve Bom dia, pessoal!
+tira um print
+bate uma foto da tela
+como está o tempo?
+vai chover amanhã?
+qual a previsão do tempo
+bloqueia o computador
+desliga o PC
+reinicia o computador
+cancelar desligamento
+minimiza tudo
+tchau Morrigan
+me lembra amanhã às 9 de pagar a conta
+Me lembra às 15h30 de ligar pro João
+me lembra hoje às 10 da noite de tirar o lixo
+me lembra de comprar pão na sexta às 18 horas
+todo dia às 22h me lembra de tomar o remédio
+me lembra todo dia às 8 e meia de alongar
+toda segunda às 8 me lembra da reunião
+me acorda amanhã às 7
+coloca um alarme para as 6 e 15 da manhã
+me lembra ao meio-dia de almoçar
+me lembra às 3 da tarde de buscar o carro
+me lembra às 15 30 de ligar
+Lembrete: pagar a conta. Era para ontem às 15 horas, mas eu estava fechada.
+Lembrete: tomar o remédio.
+que música é essa?
+o que está tocando?
+qual o nome dessa música
+quem canta essa?
+toca Linkin Park no Spotify
+coloca música para estudar no Spotify
+Bom dia, Morrigan!
+boa noite
+o que eu tenho pra hoje?
+resumo do dia
+como vai ser meu dia
+bom dia, abre o Chrome
+muda para o Chrome
+vai pro Discord
+volta para o VS Code
+maximiza essa janela
+minimiza essa janela
+fecha essa janela
+fecha isso
+troca de janela
+quanto é 17 vezes 23?
+Dá 391.
+Quanto é 17 x 23?
+quanto é 15% de 230
+Dá 34,5.
+quanto é quinze por cento de duzentos e trinta
+calcula 1.250,50 mais 349,50
+Dá 1600.
+quanto dá 100 dividido por 3
+Dá 33,333.
+quanto é raiz de 144
+Dá 12.
+quanto é 2 elevado a 10
+Dá 1024.
+quanto é 7 ao quadrado
+Dá 49.
+quanto é 10 menos 25
+Dá -15.
+quanto é 5 dividido por 0
+Não dá para dividir por zero.
+quanto é dois mais dois
+Dá 4.
+conta 17 vezes 20 e 3
+quanto é 100 e 5 mais 20 e 1
+Dá 126.
+quanto é 2 e 3
+E Morrigan, bom dia!
+bom dia!
+Em Morrigan, bom dia.
+bom dia.
+lembrei que eu prefiro café
+eu prefiro café
+toca lofi YouTube
+Não consegui fazer essa conta.
+quanto está o dólar?
+qual a cotação do euro
+preço do bitcoin
+quais as notícias de hoje?
+me fala as manchetes
+pesquisa notícias do Corinthians
+5 reais e 56 centavos
+1 real
+7 reais
+331 mil e 696 reais
+2 mil reais
+pode repetir?
+o que você disse?
+fala mais devagar
+fale mais rápido
+fala mais baixo
+fala mais alto, por favor
+deixa sua voz mais baixinho
+mais alto
+faz um diagnóstico
+reinicia a Morrigan
+# comentário importante
+aperta enter
+Aperte a tecla Esc.
+seleciona tudo
+nova aba
+fecha essa aba
+atualiza a página
+guarda que eu gosto de pizza
+timer do arroz de 10 minutos
+timer de 15 minutos pro bolo
+põe um timer da lasanha de 40 minutos
+mais 10 minutos
+adia o alarme por 5 minutos
+me lembra de novo em 15 minutos
+quantos dias faltam para o Natal?
+quantos dias faltam pro dia 15 de março
+que dia da semana cai 25 de dezembro
+não me perturbe
+não me perturbe por 2 horas
+fica quieta por 30 minutos
+pode voltar
+Faltam 26 dias para 25 de dezembro, sexta-feira.
+quantos dias faltam para o Natal
+Falta 1 dia para 25 de dezembro, sexta-feira.
+quantos dias faltam pro natal
+É hoje! 25 de dezembro.
+Faltam 364 dias para 25 de dezembro de 2027, sábado.
+25 de dezembro cai numa sexta-feira.
+que dia da semana cai 5 de dezembro
+5 de dezembro cai num sábado.
+quantos dias faltam pro dia 31 de fevereiro
+Essa data não existe.
+volume em 30
+faz um bolo
+Ativa o modo trabalho.
+Abrindo.
+lê isso
+leia pra mim
+lê o texto selecionado
+traduz isso
+traduz isso para o inglês
+traduza pro espanhol
+resume isso
+faz um resumo disso
+converte 10 milhas em quilômetros
+quantos centímetros tem 5 polegadas
+quanto é 100 dólares em reais
+30 graus celsius em fahrenheit
+converte 2,5 quilos em libras
+converte 1.500 metros em quilômetros
+começa um pomodoro
+pomodoro de 50 minutos
+cancela o pomodoro
+10 milhas dão 16,09 quilômetros.
+1 milha dá 1609 metros.
+5 polegadas dão 12,7 centímetros.
+graus celsius
+30 graus Celsius dão 86 graus Fahrenheit.
+100 graus Fahrenheit dão 37,78 graus Celsius.
+2,5 quilos dão 5,51 libras.
+Essas unidades não combinam.
+Olá, mundo.
+Pomodoro: fim do foco 1 de 4. Pausa de 5 minutos.
+Sabia que a Lua se afasta 3,8 cm por ano?
+Isso é "lento".
+E o Sol é enorme!
+Fim
+Oi, tudo bem?
+Sim.
+placa cheia
+modo jogo
+ativa o modo de jogo
+vou jogar
+sai do modo jogo
+desativa o modo jogo
+acabei de jogar
+O oceano é enorme! 🌊🐳
+bota música no youtube
+bota uma música animada no youtube
+17 vezes 23 é 391.
+quanto é 17 vezes 23
+Ação concluída. Até já!
+Ação concluída.
+Até já!
+Abrindo o Discord. Pronto.
+qual é a sua versão?
+Sou a Morrigan versão
+, de
+abre o VS Code
+Morrigan.
+programa numero
+Alto-falantes (fifine)
+Microfone (fifine Headset)
+Microfone (Webcam)
+WEBCAM
+lembra que eu prefiro café sem açúcar
+Guarda que minha irmã se chama Ana.
+anota isso: o Wi-Fi da casa é Morrigan123
+Meu nome é Nidragnnar.
+o que você sabe sobre mim?
+esquece que eu prefiro café
+esquece tudo sobre mim
+Morrigan, abre o Chrome.
+abre o Chrome.
+Oi Morrigan
+Ei, Morigan, que horas são?
+Morrigã aumenta o volume
+Morridão. Toca lofi no YouTube.
+Toca lofi no YouTube.
+Morrigan, digita: Olá, tudo bem?
+digita: Olá, tudo bem?
+Mortadela é bom
+Morango com chocolate
+Moedas de ouro
+eu estava falando com o Morgan ontem
+visual studio
+É meia-noite em ponto.
+É uma hora e 1 minuto.
+É meio-dia e 30 minutos.
+São 13 horas e 5 minutos.
+São 21 horas em ponto.
+musica animada
+coloca o trailer novo no YouTube
+trailer novo
+acha receitas fáceis
+receitas faceis
+YouTube
+vídeo sobre Dragon Age
+30 segundos
+1 minuto
+5 minutos
+1 hora e 30 minutos
+2 horas e 1 minuto e 1 segundo
+Ok. A capital é Paris. Quer mais alguma coisa?
+Ok. A capital é Paris.
+Quer mais alguma coisa?
+Lembrete: tirar o bolo.
+Digita: Olá, João! Já estou indo.
+Olá, João! Já estou indo.
+Rondonópolis
+Rondón
+Boyacá
+Friul
+Downloads
+Documents
+receita de bolo de cenoura
+preço da RX 7600
+trailer do Hollow Knight
+receita de pão
+tirar o bolo do forno
+ligar pro João.
+a reunião começa
+Olá, tudo bem? Já chego aí.
+Bom dia, pessoal!
+ligar pro João
+tirar o lixo
+comprar pão
+buscar o carro
+Linkin Park
+música para estudar
+Numb
+Spotify
+BTC
+notícias do Corinthians
+velocidade =
+eu gosto de pizza
+do arroz
+pro bolo
+da lasanha
+30.0|graus celsius|fahrenheit
+Traduza
+Tente manter uma rotina de sono regular,
+evite telas antes de dormir, e relaxe.
+Oi, tudo bem? Sim.
+música animada youtube
+música animada
+eu prefiro café sem açúcar
+minha irmã se chama Ana
+o Wi-Fi da casa é Morrigan123
+Meu nome é Nidragnnar
+Eu prefiro café sem açúcar.
+O que você quer procurar no YouTube?
+Blender
+tirar o bolo.
+Rondon, Friul
+Sim, pode.
+GOOGLE:
+Morrigan, que horas são?
+Morrigan, abre o bloco de notas.
+abre o bloco de notas.
+Morrigan, aumenta o volume em vinte.
+aumenta o volume em vinte.
+Morrigan, pausa a música.
+pausa a música.
+Morrigan, me lembra amanhã às nove de pagar a conta.
+me lembra amanhã às nove de pagar a conta.
+Morrigan, timer do arroz de dez minutos.
+timer do arroz de dez minutos.
+Morrigan, quanto é dezessete vezes vinte e três?
+quanto é dezessete vezes vinte e três?
+Morrigan, quantos dias faltam para o Natal?
+Morrigan, como está o tempo?
+Morrigan, pesquisa receita de bolo de cenoura.
+pesquisa receita de bolo de cenoura.
+Morrigan, toca lofi no YouTube.
+Morrigan, converte dez milhas em quilômetros.
+converte dez milhas em quilômetros.
+Morrigan, quanto está o dólar?
+Morrigan, muda para o Chrome.
+muda para o Chrome.
+Morrigan, lembra que eu prefiro café sem açúcar.
+lembra que eu prefiro café sem açúcar.
+Morrigan, qual é a capital da França?
+qual é a capital da França?
+Ei Morrigan, bom dia!
+Hoje eu fui ao mercado comprar pão.
+O Morgan chegou atrasado na reunião.
+Mortadela com queijo é muito bom.
+abre o bloco de notas
+abaixa o volume em 20
+continua
+soneca
+adia por 15 minutos
+quantos dias faltam pro dia 15 de março?
+que dia da semana cai 25 de dezembro?
+me lembra daqui a 10 minutos de tirar o bolo
+me avisa em meia hora pra ligar pro João
+me lembra na sexta às 18 de comprar pão
+bom dia, Morrigan
+o que tenho pra hoje?
+que dia é hoje?
+pesquisa receita de bolo
+pesquisa no YouTube
+maximiza
+traduz para o inglês
+converte 100 dólares em reais
+quanto é 15% de 230?
+raiz de 144
+2 elevado a 10
+cotação do euro
+cotação
+copia
+cola
+recorta
+desfaz
+salva
+tela cheia
+abre meu projeto
+Morrigan, modo jogo
+repete
+fala mais devagar/rápido/baixo/alto
+reinicia
+qual a sua versão?
+bom dia, frase, esperado
+por favor frase, esperado
+pode frase, esperado
+frase, esperado por favor
+bom dia, hora, dia, periodo, agora_h, esperado
+por favor hora, dia, periodo, agora_h, esperado
+pode hora, dia, periodo, agora_h, esperado
+hora, dia, periodo, agora_h, esperado por favor
+bom dia, frase, resposta
+por favor frase, resposta
+pode frase, resposta
+frase, resposta por favor
+bom dia, valor, texto
+por favor valor, texto
+pode valor, texto
+valor, texto por favor
+bom dia, hoje, frase, resposta
+por favor hoje, frase, resposta
+pode hoje, frase, resposta
+hoje, frase, resposta por favor
+bom dia, valor, de, para, frase
+por favor valor, de, para, frase
+pode valor, de, para, frase
+valor, de, para, frase por favor
+bom dia, Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.
+por favor Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.
+pode tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.
+Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe. por favor
+bom dia, frase, valor
+por favor frase, valor
+pode frase, valor
+frase, valor por favor
+bom dia, frase, chamou, resto
+por favor frase, chamou, resto
+pode frase, chamou, resto
+frase, chamou, resto por favor
+bom dia, falado, nome
+por favor falado, nome
+pode falado, nome
+falado, nome por favor
+bom dia, h, m, texto
+por favor h, m, texto
+pode h, m, texto
+h, m, texto por favor
+bom dia, frase, termo
+por favor frase, termo
+pode frase, termo
+frase, termo por favor
+bom dia, seg, texto
+por favor seg, texto
+pode seg, texto
+seg, texto por favor
+bom dia, pagar a conta
+por favor pagar a conta
+pode pagar a conta
+pagar a conta por favor
+bom dia, tomar o remédio
+por favor tomar o remédio
+pode tomar o remédio
+tomar o remédio por favor
+bom dia, Certo, te lembro amanhã às 9 horas.
+por favor Certo, te lembro amanhã às 9 horas.
+pode certo, te lembro amanhã às 9 horas.
+Certo, te lembro amanhã às 9 horas. por favor
+bom dia, Certo, te lembro todo dia às 22 horas.
+por favor Certo, te lembro todo dia às 22 horas.
+pode certo, te lembro todo dia às 22 horas.
+Certo, te lembro todo dia às 22 horas. por favor
+bom dia, Certo, te lembro toda segunda-feira às 8 horas.
+por favor Certo, te lembro toda segunda-feira às 8 horas.
+pode certo, te lembro toda segunda-feira às 8 horas.
+Certo, te lembro toda segunda-feira às 8 horas. por favor
+bom dia, Certo, alarme para amanhã às 7 horas.
+por favor Certo, alarme para amanhã às 7 horas.
+pode certo, alarme para amanhã às 7 horas.
+Certo, alarme para amanhã às 7 horas. por favor
+bom dia, Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;
+por favor Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;
+pode você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas;
+Você tem 4: tomar o remédio, todo dia às 22 horas; alarme, amanhã às 7 horas; por favor
+bom dia, Cancelei: pagar a conta, amanhã às 9 horas.
+por favor Cancelei: pagar a conta, amanhã às 9 horas.
+pode cancelei: pagar a conta, amanhã às 9 horas.
+Cancelei: pagar a conta, amanhã às 9 horas. por favor
+bom dia, Não tem nada tocando agora.
+por favor Não tem nada tocando agora.
+pode não tem nada tocando agora.
+Não tem nada tocando agora. por favor
+bom dia, Está tocando Numb, de Linkin Park no Spotify.
+por favor Está tocando Numb, de Linkin Park no Spotify.
+pode está tocando Numb, de Linkin Park no Spotify.
+Está tocando Numb, de Linkin Park no Spotify. por favor
+bom dia, Está pausado: Numb.
+por favor Está pausado: Numb.
+pode está pausado: Numb.
+Está pausado: Numb. por favor
+bom dia, Meu nome é Nidra
+por favor Meu nome é Nidra
+pode meu nome é Nidra
+Meu nome é Nidra por favor
+bom dia, amanhã não entra
+por favor amanhã não entra
+pode amanhã não entra
+amanhã não entra por favor
+bom dia, quanto é 9 elevado a 999999
+por favor quanto é 9 elevado a 999999
+pode quanto é 9 elevado a 999999
+quanto é 9 elevado a 999999 por favor
+bom dia, quanto é __import__
+por favor quanto é __import__
+pode quanto é __import__
+quanto é __import__ por favor
+bom dia, quanto custa um PS5
+por favor quanto custa um PS5
+pode quanto custa um PS5
+quanto custa um PS5 por favor
+bom dia, quanto tempo falta
+por favor quanto tempo falta
+pode quanto tempo falta
+quanto tempo falta por favor
+bom dia, quanto é o dólar hoje
+por favor quanto é o dólar hoje
+pode quanto é o dólar hoje
+quanto é o dólar hoje por favor
+bom dia, Timer do arroz de 10 minutos começando agora.
+por favor Timer do arroz de 10 minutos começando agora.
+pode timer do arroz de 10 minutos começando agora.
+Timer do arroz de 10 minutos começando agora. por favor
+bom dia, Você tem 1: timer do arroz, hoje às 12 horas e 10.
+por favor Você tem 1: timer do arroz, hoje às 12 horas e 10.
+pode você tem 1: timer do arroz, hoje às 12 horas e 10.
+Você tem 1: timer do arroz, hoje às 12 horas e 10. por favor
+bom dia, Não teve nenhum aviso agora há pouco para adiar.
+por favor Não teve nenhum aviso agora há pouco para adiar.
+pode não teve nenhum aviso agora há pouco para adiar.
+Não teve nenhum aviso agora há pouco para adiar. por favor
+bom dia, Certo, te aviso de novo em 5 minutos.
+por favor Certo, te aviso de novo em 5 minutos.
+pode certo, te aviso de novo em 5 minutos.
+Certo, te aviso de novo em 5 minutos. por favor
+bom dia, O timer do arroz terminou.
+por favor O timer do arroz terminou.
+pode o timer do arroz terminou.
+O timer do arroz terminou. por favor
+bom dia, modo trabalho
+por favor modo trabalho
+pode modo trabalho
+modo trabalho por favor
+bom dia, abre o email
+por favor abre o email
+pode abre o email
+abre o email por favor
+bom dia, abre minha pasta
+por favor abre minha pasta
+pode abre minha pasta
+abre minha pasta por favor
+bom dia, Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.
+por favor Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.
+pode rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC.
+Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC. por favor
+bom dia, Não achei
+por favor Não achei
+pode não achei
+Não achei por favor
+bom dia, 100 dólares dão 500 reais, pela cotação de agora.
+por favor 100 dólares dão 500 reais, pela cotação de agora.
+pode 100 dólares dão 500 reais, pela cotação de agora.
+100 dólares dão 500 reais, pela cotação de agora. por favor
+bom dia, 60 reais dão 10 euros, pela cotação de agora.
+por favor 60 reais dão 10 euros, pela cotação de agora.
+pode 60 reais dão 10 euros, pela cotação de agora.
+60 reais dão 10 euros, pela cotação de agora. por favor
+bom dia, 12 euros dão 14,4 dólares, pela cotação de agora.
+por favor 12 euros dão 14,4 dólares, pela cotação de agora.
+pode 12 euros dão 14,4 dólares, pela cotação de agora.
+12 euros dão 14,4 dólares, pela cotação de agora. por favor
+bom dia, Hello world.
+por favor Hello world.
+pode hello world.
+Hello world. por favor
+bom dia, Preciso do Ollama aberto para isso.
+por favor Preciso do Ollama aberto para isso.
+pode preciso do Ollama aberto para isso.
+Preciso do Ollama aberto para isso. por favor
+bom dia, Olá, mundo. . A tradução ficou
+por favor Olá, mundo. . A tradução ficou
+pode olá, mundo. . A tradução ficou
+Olá, mundo. . A tradução ficou por favor
+bom dia, Um resumo.
+por favor Um resumo.
+pode um resumo.
+Um resumo. por favor
+bom dia, Não tem nenhum texto selecionado
+por favor Não tem nenhum texto selecionado
+pode não tem nenhum texto selecionado
+Não tem nenhum texto selecionado por favor
+bom dia, Pomodoro começando: 4 rodadas de 25 minutos
+por favor Pomodoro começando: 4 rodadas de 25 minutos
+pode pomodoro começando: 4 rodadas de 25 minutos
+Pomodoro começando: 4 rodadas de 25 minutos por favor
+bom dia, Pomodoro: fim da pausa. Foco 2 de 4.
+por favor Pomodoro: fim da pausa. Foco 2 de 4.
+pode pomodoro: fim da pausa. Foco 2 de 4.
+Pomodoro: fim da pausa. Foco 2 de 4. por favor
+bom dia, Cancelei 5.
+por favor Cancelei 5.
+pode cancelei 5.
+Cancelei 5. por favor
+bom dia, app em tela cheia
+por favor app em tela cheia
+pode app em tela cheia
+app em tela cheia por favor
+bom dia, placa cheia (1.3 GB
+por favor placa cheia (1.3 GB
+pode placa cheia (1.3 GB
+placa cheia (1.3 GB por favor
+bom dia, jogo aberto: javaw
+por favor jogo aberto: javaw
+pode jogo aberto: javaw
+jogo aberto: javaw por favor
+bom dia, qwen3:8b (só processador)
+por favor qwen3:8b (só processador)
+pode qwen3:8b (só processador)
+qwen3:8b (só processador) por favor
+bom dia, O oceano é enorme!
+por favor O oceano é enorme!
+pode o oceano é enorme!
+O oceano é enorme! por favor
+bom dia, São 20 horas, 25°C e 50% de chance — ok?
+por favor São 20 horas, 25°C e 50% de chance — ok?
+pode são 20 horas, 25°C e 50% de chance — ok?
+São 20 horas, 25°C e 50% de chance — ok? por favor
+bom dia, Google Chrome
+por favor Google Chrome
+pode google Chrome
+Google Chrome por favor
+bom dia, Prazer, Nidragnnar. Vou lembrar.
+por favor Prazer, Nidragnnar. Vou lembrar.
+pode prazer, Nidragnnar. Vou lembrar.
+Prazer, Nidragnnar. Vou lembrar. por favor
+bom dia, Pode deixar, vou lembrar.
+por favor Pode deixar, vou lembrar.
+pode pode deixar, vou lembrar.
+Pode deixar, vou lembrar. por favor
+bom dia, Isso eu já sabia.
+por favor Isso eu já sabia.
+pode isso eu já sabia.
+Isso eu já sabia. por favor
+bom dia, Prazer, Nidra. Vou lembrar.
+por favor Prazer, Nidra. Vou lembrar.
+pode prazer, Nidra. Vou lembrar.
+Prazer, Nidra. Vou lembrar. por favor
+bom dia, Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.
+por favor Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.
+pode eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra.
+Eu sei que: Eu prefiro café sem açúcar; Meu nome é Nidra. por favor
+bom dia, Tudo bem, não apaguei nada.
+por favor Tudo bem, não apaguei nada.
+pode tudo bem, não apaguei nada.
+Tudo bem, não apaguei nada. por favor
+bom dia, Ainda não sei nada
+por favor Ainda não sei nada
+pode ainda não sei nada
+Ainda não sei nada por favor
+bom dia, o time de futebol ganhou ontem
+por favor o time de futebol ganhou ontem
+pode o time de futebol ganhou ontem
+o time de futebol ganhou ontem por favor
+bom dia, qual a capital da França
+por favor qual a capital da França
+pode qual a capital da França
+qual a capital da França por favor
+bom dia, me conta uma piada
+por favor me conta uma piada
+pode me conta uma piada
+me conta uma piada por favor
+bom dia, como você está
+por favor como você está
+pode como você está
+como você está por favor
+presquisa receita de bolo
+time de 10 minutos
+E Morrigan, que horas são
+lembrei que eu gosto de chá
+toca Linkin Park YouTube
+Morrigan abre o Chrome
+morrigã, que dia é hoje
+boa tarde, Morrigan, abre o Chrome
+bom dia
+Morrigan
+obrigado
+o que é um buraco negro?
