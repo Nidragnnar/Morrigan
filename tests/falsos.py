@@ -88,6 +88,7 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
     m.executor = Executor(cfg, m.apps, m._perguntar, m._avisar,
                           arquivo_agenda=pasta / "lembretes.json", arquivo_memoria=pasta / "memoria.json")
     m.executor.llm = m.cerebro.tarefa
+    m.executor.nucleo = m
     m._trava_cerebro = threading.Lock()
     from morrigan.jogo import ControladorJogo, MemoriaPlaca
     m.jogo = ControladorJogo(cfg, m.cerebro, m._trava_cerebro, verificar=lambda lista: "",

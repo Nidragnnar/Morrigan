@@ -64,6 +64,7 @@ class Morrigan:
                                  arquivo_agenda=RAIZ / "lembretes.json",
                                  arquivo_memoria=RAIZ / "memoria.json")
         self.executor.llm = self.cerebro.tarefa
+        self.executor.nucleo = self  # para a habilidade "morrigan" (voz, modo jogo, reiniciar...)
         self.mic = Microfone(cfg.microfone)
         # Modo jogo: libera a placa de vídeo quando você joga.
         from .jogo import ControladorJogo
@@ -131,41 +132,6 @@ class Morrigan:
         if estado["primeira"] is not None:
             log.info("primeira frase falada em %.2fs", estado["primeira"])
         return cmd, resposta, estado["falou"]
-
-    def _sobre_mim(self, cmd: Comando) -> str | None:
-        """Comandos sobre a própria Morrigan. None = não é um deles."""
-        if cmd.acao == "repetir":
-            if not self.ultima_fala:
-                return "Ainda não falei nada."
-            self._falar(self.ultima_fala, guardar=False)
-            return ""
-        if cmd.acao == "voz_ajuste":
-            self.voz.ajustar(cmd.alvo)
-            return {"devagar": "Assim, mais devagar, está melhor?", "rapido": "Assim, mais rápido, está melhor?",
-                    "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}[cmd.alvo]
-        if cmd.acao == "diagnostico":
-            return self.diagnostico()
-        if cmd.acao == "modo_jogo":
-            if cmd.valor:
-                self.jogo.ligar_manual()
-                return "Modo jogo ligado. Liberei a placa de vídeo; para conversar uso o cérebro leve."
-            self.jogo.desligar_manual()
-            return "Modo jogo desligado. O cérebro completo está voltando."
-        if cmd.acao == "nao_perturbe":
-            from datetime import timedelta
-            if not cmd.valor:
-                self.silencio_ate = None
-                self._estado("esperando")
-                return "Voltei. Pode me chamar."
-            self.silencio_ate = datetime.now() + timedelta(seconds=int(cmd.valor))
-            from .agenda import hora_curta
-            return (f"Certo, não vou atender pelo nome até as {hora_curta(self.silencio_ate)}. "
-                    f"Lembretes só na tela. Para me chamar, use o atalho.")
-        if cmd.acao == "reiniciar_morrigan":
-            self._falar("Reiniciando.")
-            self.reiniciar()
-            return ""
-        return None
 
     def diagnostico(self) -> str:
         """Confere microfone, cérebro e internet e diz o que achou."""
@@ -311,11 +277,6 @@ class Morrigan:
         cmd = interpretar(frase)
         resposta = ""
         conversa = False
-        if cmd is not None:
-            sobre = self._sobre_mim(cmd)
-            if sobre is not None:
-                self._falar(sobre)
-                return False
         if cmd is None:
             if not self.tem_cerebro:
                 self.tem_cerebro = self.cerebro.disponivel()

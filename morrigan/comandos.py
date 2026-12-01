@@ -212,23 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Sobre a própria Morrigan: repetir, ajustar a voz, diagnóstico, reiniciar.
-    if re.fullmatch(r"(?:repet\w*|repita|fala de novo|diz de novo|o que (?:voce )?(?:disse|falou)|nao entendi|como)(?: (?:por favor|de novo|isso|o que (?:voce )?disse))?", t):
-        return Comando("repetir")
-    m = re.search(r"\b(?:fal\w*|voz|fale)\b.*\bmais (devagar|lento|rapido|depressa|baixo|alto|baixinho)\b", t)
-    if m:
-        return Comando("voz_ajuste", {"lento": "devagar", "depressa": "rapido", "baixinho": "baixo"}.get(m.group(1), m.group(1)))
-    if re.search(r"\b(?:sai\w*|desativ\w*|deslig\w*|tira\w*|acab\w*) (?:do |o |a )?modo (?:de )?jogo\b|\bacabei de jogar\b|\bparei de jogar\b", t):
-        return Comando("modo_jogo", valor=0)
-    if re.search(r"\bmodo (?:de )?jogo\b|\bvou jogar\b|\bvou comecar a jogar\b", t):
-        return Comando("modo_jogo", valor=1)
-    if re.search(r"\b(?:qual|que) (?:e )?(?:a )?(?:sua )?versao\b|\bversao da morrigan\b", t):
-        return Comando("versao")
-    if re.search(r"\bdiagnostic\w*\b|\bta tudo (?:bem|funcionando) com voce\b|\bteste (?:do|de) sistema\b|\bverific\w* (?:o )?sistema\b", t):
-        return Comando("diagnostico")
-    if re.fullmatch(r"(?:se )?reinici\w*(?: (?:voce|a morrigan|morrigan|se))?|recarreg\w* (?:a )?configurac\w*", t):
-        return Comando("reiniciar_morrigan")
-
     # Desligar / reiniciar o PC (exigem confirmação no app).
     if re.search(r"cancel\w* (?:o )?(?:desligamento|reinicio|desligar)", t):
         return Comando("cancelar_desligar")
