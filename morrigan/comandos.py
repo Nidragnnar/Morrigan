@@ -212,36 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Ditado: digita o texto falado (com acentos) na janela em foco.
-    m = re.match(r"^(?:digit[ae]|digitar|escrev[ae]|escrever)\b\s*(.*)$", t)
-    if m and m.group(1):
-        return Comando("digitar", _resto_original(texto_original, m.group(1)))
-
-    # Print e clima.
-    if re.search(r"\b(?:tir\w*|faz\w*|bat\w*) (?:um |uma )?(?:print|captura|screenshot|foto da tela)\b|^print(?: da tela)?$", t):
-        return Comando("print")
-    if re.search(r"\b(?:clima|previsao do tempo|temperatura|vai chover|esta chovendo|como (?:esta|ta) o tempo|tempo (?:hoje|amanha|agora))\b", t):
-        return Comando("clima", "amanha" if "amanha" in t else "hoje")
-
-    # Texto selecionado: ler, traduzir, resumir.
-    if re.fullmatch(r"(?:le|leia|ler|le pra mim|leia pra mim|le em voz alta)(?: (?:isso|isto|o texto(?: selecionado)?|o que (?:esta|ta) selecionado|esse texto|pra mim))*", t):
-        return Comando("ler_selecao")
-    m = re.match(r"^(?:traduz\w*|traduza)(?: (?:isso|isto|esse texto|o texto(?: selecionado)?))?(?: (?:para|pro|pra|em) (?:o )?(\w+))?$", t)
-    if m:
-        idioma = IDIOMAS.get(m.group(1) or "", "")
-        if m.group(1) and not idioma:
-            return None
-        return Comando("traduzir", idioma)
-    if re.fullmatch(r"(?:resum\w*|faz um resumo|faca um resumo)(?: (?:disso|isso|isto|desse texto|do texto(?: selecionado)?|pra mim))*", t):
-        return Comando("resumir")
-
-    # Teclas faladas ("aperta enter", "copia", "nova aba").
-    tecla = re.sub(r"^(?:aperta|aperte|clica|pressiona)\s+(?:o |a |no |na )?(?:tecla )?(?=\S)", "aperta ", t)
-    if tecla in TECLAS:
-        return Comando("tecla", TECLAS[tecla])
-    if tecla.startswith("aperta ") and tecla[7:] in TECLAS:
-        return Comando("tecla", TECLAS[tecla[7:]])
-
     # Sobre a própria Morrigan: repetir, ajustar a voz, diagnóstico, reiniciar.
     if re.fullmatch(r"(?:repet\w*|repita|fala de novo|diz de novo|o que (?:voce )?(?:disse|falou)|nao entendi|como)(?: (?:por favor|de novo|isso|o que (?:voce )?disse))?", t):
         return Comando("repetir")

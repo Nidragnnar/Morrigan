@@ -52,23 +52,6 @@ class Executor:
         # Tarefas de texto livre no cérebro (traduzir, resumir): llm(instrução, texto) -> texto.
         self.llm: Callable[[str, str], str] | None = None
 
-    def _selecao(self, c: Comando) -> str:
-        """Lê, traduz ou resume o texto selecionado na janela em foco."""
-        texto = pc.texto_selecionado()
-        if not texto:
-            return "Não tem nenhum texto selecionado. Selecione com o mouse e peça de novo."
-        if c.acao == "ler_selecao":
-            return texto[:3000]  # textos enormes: Ctrl+Alt+M faz ela calar
-        if self.llm is None:
-            return "Preciso do Ollama aberto para isso."
-        if c.acao == "traduzir":
-            idioma = c.alvo or "português"
-            instrucao = f"Traduza o texto para {idioma}. Se ele já estiver em {idioma}, traduza para inglês."
-            resultado = self.llm(instrucao, texto)
-            pc.escrever_area(resultado)
-            return f"{resultado} . A tradução ficou na área de transferência."
-        return self.llm("Resuma o texto em português, em 2 ou 3 frases curtas para ler em voz alta.", texto)
-
     def achar_app_relendo(self, falado: str):
         return achar_app_relendo(self.contexto(), falado)
 
@@ -135,8 +118,6 @@ class Executor:
 
     def _executar_legado(self, c: Comando) -> str:
         a = c.acao
-        if a in ("ler_selecao", "traduzir", "resumir"):
-            return self._selecao(c)
         if a == "versao":
             from . import DATA_VERSAO, __version__
             ano, mes, dia = (int(x) for x in DATA_VERSAO.split("-"))
@@ -159,9 +140,6 @@ class Executor:
         if a == "alternar_janela":
             pc.alternar_janela()
             return ""
-        if a == "tecla":
-            pc.tecla(c.alvo)
-            return ""
         if a == "tocando":
             from .musica import frase_tocando, tocando_agora
             return frase_tocando(tocando_agora())
@@ -173,19 +151,6 @@ class Executor:
                     return ""
             spotify_buscar(c.alvo, tem_app=pc.achar_app("spotify", self.apps, {}) is not None)
             return f"Abri a busca de {c.alvo} no Spotify."
-        if a == "digitar":
-            pc.digitar(c.alvo)
-            return ""
-        if a == "print":
-            pc.print_tela()
-            return "Print salvo na pasta Imagens, Screenshots."
-        if a == "clima":
-            from .clima import previsao
-            try:
-                return previsao(self.cfg.cidade, c.alvo or "hoje")
-            except Exception as e:  # sem internet etc.
-                log.warning("clima: %s", e)
-                return "Não consegui ver o clima agora. Verifique a internet."
         if a == "pesquisar" and normalizar(c.alvo) == "youtube":
             a = "youtube"  # "pesquisa no YouTube" que veio como pesquisa comum
         if a in ("pesquisar", "youtube") and normalizar(c.alvo) in ("", "youtube", "google", "internet"):
