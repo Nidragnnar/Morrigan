@@ -35,6 +35,17 @@ ESQUEMA = {
     "required": ["acao", "resposta", "alvo"],
 }
 
+# Modo jogo: o cérebro leve (1,7B) erra a escolha de ação (chamou curiosidade de "clima"),
+# então ele só conversa. Os comandos continuam pelas regras fixas, que não usam o cérebro.
+SISTEMA_SO_CONVERSA = """Você é Morrigan, assistente de voz do PC, em português do Brasil. Responda em JSON
+com "acao": "conversa" e "resposta" falada curta (1-2 frases, sem listas, sem emojis).
+Não invente; se não souber, diga."""
+ESQUEMA_SO_CONVERSA = {
+    "type": "object",
+    "properties": {"acao": {"type": "string", "enum": ["conversa"]}, "resposta": {"type": "string"}},
+    "required": ["acao", "resposta"],
+}
+
 
 class LeitorResposta:
     """Lê o JSON do cérebro em pedaços, enquanto ele é escrito, e solta as frases de "resposta"
@@ -126,6 +137,11 @@ class Cerebro:
         self.cfg = cfg
         self.historico: list[dict] = []
         self.http = httpx.Client(base_url=cfg.ollama_url, timeout=90)
+        # Modo jogo: troca para um modelo leve (ou só processador) para não disputar a placa.
+        self.modelo = cfg.ollama_modelo
+        self.so_processador = False
+        self.so_conversa = False  # cérebro leve: não escolhe ações, só conversa
+        self.manter = "30m"  # quanto tempo o modelo fica carregado depois de usado
 
     def disponivel(self) -> bool:
         try:
@@ -133,13 +149,49 @@ class Cerebro:
         except httpx.HTTPError:
             return False
 
+    def instalados(self) -> list[str]:
+        try:
+            return [m["name"] for m in self.http.get("/api/tags").json().get("models", [])]
+        except (httpx.HTTPError, ValueError):
+            return []
+
+    def modo_jogo(self, ligar: bool, modelo_leve: str = "") -> str:
+        """Liga: tira o modelo grande da placa e passa a usar o leve (ou o grande só no
+        processador, se o leve não estiver instalado). Desliga: volta ao grande. Devolve o modelo em uso."""
+        grande = self.cfg.ollama_modelo
+        if ligar:
+            self.descarregar(grande)
+            if modelo_leve and modelo_leve in self.instalados():
+                self.modelo, self.so_processador, self.so_conversa, self.manter = modelo_leve, False, True, "5m"
+            else:
+                self.modelo, self.so_processador, self.so_conversa, self.manter = grande, True, False, "5m"
+        else:
+            if self.modelo != grande:
+                self.descarregar(self.modelo)
+            self.modelo, self.so_processador, self.so_conversa, self.manter = grande, False, False, "30m"
+        return self.modelo + (" (só processador)" if self.so_processador else "")
+
+    def descarregar(self, modelo: str) -> None:
+        """Tira o modelo da memória da placa agora (keep_alive 0)."""
+        try:
+            self.http.post("/api/generate", json={"model": modelo, "keep_alive": 0})
+        except httpx.HTTPError as e:
+            log.warning("descarregar %s: %s", modelo, e)
+
+    def _opcoes(self, temperatura: float) -> dict:
+        op = {"temperature": temperatura}
+        if self.so_processador:
+            op["num_gpu"] = 0  # nenhuma camada na placa de vídeo
+        return op
+
     def _pedido(self, frase: str, fatos: list[str] | None, fluxo: bool) -> dict:
-        sistema = SISTEMA.format(acoes=",".join(ACOES))
+        sistema = SISTEMA_SO_CONVERSA if self.so_conversa else SISTEMA.format(acoes=",".join(ACOES))
         if fatos:
             sistema += "\nO que o usuário te contou (fala dele, em 1ª pessoa): " + " | ".join(fatos)
         msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": frase}]
-        return {"model": self.cfg.ollama_modelo, "messages": msgs, "stream": fluxo, "think": False,
-                "format": ESQUEMA, "options": {"temperature": 0.3}, "keep_alive": "30m"}
+        return {"model": self.modelo, "messages": msgs, "stream": fluxo, "think": False,
+                "format": ESQUEMA_SO_CONVERSA if self.so_conversa else ESQUEMA,
+                "options": self._opcoes(0.3), "keep_alive": self.manter}
 
     def pensar(self, frase: str, fatos: list[str] | None = None) -> tuple[Comando | None, str]:
         """Devolve (comando, resposta falada). Comando None = só conversa.
@@ -185,8 +237,8 @@ class Cerebro:
     def tarefa(self, instrucao: str, texto: str) -> str:
         """Texto livre (sem JSON): traduzir, resumir... sobre um texto dado."""
         r = self.http.post("/api/chat", json={
-            "model": self.cfg.ollama_modelo, "stream": False, "think": False,
-            "options": {"temperature": 0.2}, "keep_alive": "30m",
+            "model": self.modelo, "stream": False, "think": False,
+            "options": self._opcoes(0.2), "keep_alive": self.manter,
             "messages": [
                 {"role": "system", "content": instrucao + " Responda só com o resultado, sem comentários, sem markdown."},
                 {"role": "user", "content": texto[:6000]},
@@ -198,6 +250,7 @@ class Cerebro:
     def aquecer(self) -> None:
         """Carrega o modelo na placa antes da primeira pergunta."""
         try:
-            self.http.post("/api/generate", json={"model": self.cfg.ollama_modelo, "keep_alive": "30m"})
+            self.http.post("/api/generate", json={"model": self.modelo, "keep_alive": self.manter,
+                                                  "options": self._opcoes(0.3)})
         except httpx.HTTPError:
             pass

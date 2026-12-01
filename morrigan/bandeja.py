@@ -19,6 +19,7 @@ ESTADOS = {
     "ouvindo": ((40, 180, 90), "ouvindo"),
     "pensando": ((230, 170, 30), "pensando"),
     "falando": ((150, 80, 200), "falando"),
+    "jogo": ((60, 60, 60), "modo jogo"),
 }
 
 ATALHO_INICIAR = (Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu"

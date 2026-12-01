@@ -35,6 +35,10 @@ class Config:
     ollama_modelo: str = "qwen3:8b"
     apelidos: dict[str, str] = field(default_factory=dict)
     cidade: str = ""
+    # Modo jogo: libera a placa de vídeo quando você joga.
+    jogo_automatico: bool = True
+    jogo_modelo_leve: str = "qwen3:1.7b"
+    jogo_processos: list[str] = field(default_factory=list)
     # "modo trabalho" = ["abre o VS Code", "volume em 30"]: frases executadas em ordem.
     rotinas: dict[str, list[str]] = field(default_factory=dict)
     # "abre meu projeto" = "Z:\\Projeto" (pasta, arquivo, programa ou site).
@@ -118,6 +122,10 @@ def carregar(caminho: Path | None = None) -> Config:
     c.ollama_modelo = b.get("modelo", c.ollama_modelo)
     c.apelidos = dict(d.get("apelidos", {}))
     c.cidade = d.get("clima", {}).get("cidade", c.cidade)
+    j = d.get("jogo", {})
+    c.jogo_automatico = bool(j.get("automatico", c.jogo_automatico))
+    c.jogo_modelo_leve = str(j.get("modelo_leve", c.jogo_modelo_leve))
+    c.jogo_processos = [str(p) for p in j.get("processos", c.jogo_processos)]
     c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items()}
     c.comandos = {k: str(v) for k, v in d.get("comandos", {}).items()}
     return c

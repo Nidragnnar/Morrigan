@@ -72,19 +72,70 @@ class Morrigan:
         log.info("carregada em %.1fs (%d programas)", time.monotonic() - t0, len(self.apps))
         self.cerebro = Cerebro(cfg)
         self.tem_cerebro = self.cerebro.disponivel()
-        if self.tem_cerebro:
-            threading.Thread(target=self.cerebro.aquecer, daemon=True).start()
+        # O cérebro grande só é carregado depois da 1ª checagem do modo jogo (em _vigiar_jogo):
+        # se você já estiver jogando, ele nem ocupa a placa.
         self.executor = Executor(cfg, self.apps, self._perguntar, self._avisar,
                                  arquivo_agenda=RAIZ / "lembretes.json",
                                  arquivo_memoria=RAIZ / "memoria.json")
         self.executor.llm = self.cerebro.tarefa
         self.mic = Microfone(cfg.microfone)
+        # Modo jogo: libera a placa de vídeo quando você joga.
+        from .jogo import ModoJogo
+        self.modo_jogo = ModoJogo()
+        self._trava_cerebro = threading.Lock()  # não troca de modelo no meio de uma resposta
+        self._jogo_forcado = False               # "Morrigan, modo jogo"
+        self._jogo_pausa_ate = 0.0               # "sai do modo jogo": não religa sozinho por 30 min
+        self._tamanho_cerebro = 6 * 2**30        # atualizado quando o Ollama informa
+        threading.Thread(target=self._vigiar_jogo, daemon=True).start()
 
     # ----- estado e eventos -----
 
     def _estado(self, nome: str) -> None:
+        if nome == "esperando" and getattr(self, "modo_jogo", None) and self.modo_jogo.ativo:
+            nome = "jogo"
         if self.bandeja:
             self.bandeja.estado(nome)
+
+    # ----- modo jogo -----
+
+    def _aplicar_jogo(self, ligar: bool, motivo: str = "") -> str:
+        with self._trava_cerebro:
+            modelo = self.cerebro.modo_jogo(ligar, self.cfg.jogo_modelo_leve)
+        log.info("modo jogo %s%s -> cérebro: %s", "ligado" if ligar else "desligado",
+                 f" ({motivo})" if motivo else "", modelo)
+        self._estado("esperando")
+        if not ligar and self.tem_cerebro:
+            threading.Thread(target=self.cerebro.aquecer, daemon=True).start()  # pronto para a próxima conversa
+        return modelo
+
+    def _vigiar_jogo(self) -> None:
+        """A cada 15 s: entra no modo jogo se você estiver jogando; sai quando o cérebro couber de novo."""
+        from . import jogo
+        total = jogo.memoria_total_placa()
+        primeira = True
+        while not self.sair:
+            try:
+                if self.cfg.jogo_automatico and not self._jogo_forcado and time.time() >= self._jogo_pausa_ate:
+                    motivo = jogo.verificar(self.cfg.jogo_processos)
+                    m = jogo.memoria_placa()
+                    if m.cerebro_na_placa + m.cerebro_na_ram > 2**30 and self.cerebro.modelo == self.cfg.ollama_modelo:
+                        self._tamanho_cerebro = m.cerebro_na_placa + m.cerebro_na_ram  # tamanho real do grande
+                    # A conta "cabe" é pessimista (o Windows tira coisas do Edge/papel de parede para
+                    # abrir espaço): serve só para ajudar a SAIR do modo jogo, nunca para entrar.
+                    cabe = jogo.cabe_o_cerebro(m.outros_na_placa, self._tamanho_cerebro, total)
+                    acao = self.modo_jogo.atualizar(motivo, cabe, m.outros_na_placa, time.monotonic())
+                    if acao:
+                        self._aplicar_jogo(acao == "entrar", motivo)
+            except Exception:
+                log.exception("vigia do modo jogo")
+            if primeira:
+                primeira = False
+                if self.tem_cerebro and not self.modo_jogo.ativo:
+                    threading.Thread(target=self.cerebro.aquecer, daemon=True).start()
+            for _ in range(15):
+                if self.sair:
+                    return
+                time.sleep(1)
 
     def _falar(self, texto: str, guardar: bool = True) -> None:
         if texto:
@@ -106,7 +157,8 @@ class Morrigan:
         Devolve (comando, resposta completa, se algo já foi falado)."""
         fatos = self.executor.memoria.textos()
         if not self.voz.pode_falar_de_outra_thread:  # voz do Windows: jeito antigo
-            cmd, resposta = self.cerebro.pensar(frase, fatos)
+            with self._trava_cerebro:
+                cmd, resposta = self.cerebro.pensar(frase, fatos)
             return cmd, resposta, False
         fila: queue.Queue[str | None] = queue.Queue()
         estado = {"falou": False, "cortada": False, "primeira": None}
@@ -126,7 +178,8 @@ class Morrigan:
         t = threading.Thread(target=falador, daemon=True)
         t.start()
         try:
-            cmd, resposta = self.cerebro.pensar_em_fluxo(frase, fatos, ao_falar=fila.put)
+            with self._trava_cerebro:
+                cmd, resposta = self.cerebro.pensar_em_fluxo(frase, fatos, ao_falar=fila.put)
         finally:
             fila.put(None)
             t.join()
@@ -148,6 +201,19 @@ class Morrigan:
                     "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}[cmd.alvo]
         if cmd.acao == "diagnostico":
             return self.diagnostico()
+        if cmd.acao == "modo_jogo":
+            if cmd.valor:
+                self._jogo_forcado = True
+                if not self.modo_jogo.ativo:
+                    self.modo_jogo.ativo, self.modo_jogo.motivo = True, "pedido"
+                    self._aplicar_jogo(True, "pedido")
+                return "Modo jogo ligado. Liberei a placa de vídeo; para conversar uso o cérebro leve."
+            self._jogo_forcado = False
+            self._jogo_pausa_ate = time.time() + 30 * 60
+            if self.modo_jogo.ativo:
+                self.modo_jogo.ativo, self.modo_jogo.motivo = False, ""
+                self._aplicar_jogo(False)
+            return "Modo jogo desligado. O cérebro completo está voltando."
         if cmd.acao == "nao_perturbe":
             from datetime import timedelta
             if not cmd.valor:
@@ -187,6 +253,8 @@ class Morrigan:
         except Exception:
             partes.append("Internet: sem conexão. Pesquisa, clima, cotações e notícias não vão funcionar.")
         partes.append(f"Lembretes ativos: {len(self.executor.agenda.listar())}.")
+        if getattr(self, "modo_jogo", None) and self.modo_jogo.ativo:
+            partes.append(f"Modo jogo ligado ({self.modo_jogo.motivo}): conversas usam {self.cerebro.modelo}.")
         return " ".join(partes)
 
     def reiniciar(self) -> None:

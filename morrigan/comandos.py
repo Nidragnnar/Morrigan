@@ -18,7 +18,7 @@ ACOES = (
     "focar", "janela", "alternar_janela", "calcular", "cotacao", "noticias",
     "repetir", "voz_ajuste", "diagnostico", "reiniciar_morrigan", "tecla",
     "timer", "soneca", "datas", "nao_perturbe", "versao",
-    "ler_selecao", "traduzir", "resumir", "converter", "pomodoro",
+    "ler_selecao", "traduzir", "resumir", "converter", "pomodoro", "modo_jogo",
 )
 
 IDIOMAS = {"ingles": "inglês", "espanhol": "espanhol", "portugues": "português", "frances": "francês",
@@ -418,6 +418,10 @@ def _interpretar(texto: str) -> Comando | None:
     m = re.search(r"\b(?:fal\w*|voz|fale)\b.*\bmais (devagar|lento|rapido|depressa|baixo|alto|baixinho)\b", t)
     if m:
         return Comando("voz_ajuste", {"lento": "devagar", "depressa": "rapido", "baixinho": "baixo"}.get(m.group(1), m.group(1)))
+    if re.search(r"\b(?:sai\w*|desativ\w*|deslig\w*|tira\w*|acab\w*) (?:do |o |a )?modo (?:de )?jogo\b|\bacabei de jogar\b|\bparei de jogar\b", t):
+        return Comando("modo_jogo", valor=0)
+    if re.search(r"\bmodo (?:de )?jogo\b|\bvou jogar\b|\bvou comecar a jogar\b", t):
+        return Comando("modo_jogo", valor=1)
     if re.search(r"\b(?:qual|que) (?:e )?(?:a )?(?:sua )?versao\b|\bversao da morrigan\b", t):
         return Comando("versao")
     if re.search(r"\bdiagnostic\w*\b|\bta tudo (?:bem|funcionando) com voce\b|\bteste (?:do|de) sistema\b|\bverific\w* (?:o )?sistema\b", t):
