@@ -21,9 +21,14 @@ PREPARO = [
 REACENTUAR = ("pesquisar", "youtube", "spotify", "abrir", "fechar", "focar")
 
 
-def rotear(texto: str, passos: list[Regra | Etapa]) -> Comando | None:
+def ordenar(passos: list[Regra | Etapa]) -> list[Regra | Etapa]:
+    """Preparo + regras das habilidades, pela prioridade."""
+    return sorted(PREPARO + list(passos), key=lambda p: p.prioridade)
+
+
+def rotear(texto: str, passos: list[Regra | Etapa], ordenados: bool = False) -> Comando | None:
     t = normalizar(texto)
-    for p in sorted(PREPARO + list(passos), key=lambda p: p.prioridade):
+    for p in passos if ordenados else ordenar(passos):
         if isinstance(p, Etapa):
             t = p.funcao(t)
             if not t:
@@ -44,8 +49,8 @@ def interpretar(texto: str) -> Comando | None:
     """Tenta entender a frase com regras fixas. None = deixa para o cérebro."""
     global _PASSOS
     if _PASSOS is None:
-        _PASSOS = habilidades.passos_em_ordem()
-    c = rotear(texto, _PASSOS)
+        _PASSOS = ordenar(habilidades.passos_em_ordem())
+    c = rotear(texto, _PASSOS, ordenados=True)
     if c and c.alvo and c.acao in REACENTUAR:
         c = replace(c, alvo=trecho_original(texto, c.alvo))
     return c

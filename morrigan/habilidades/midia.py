@@ -1,0 +1,87 @@
+"""Mídia: volume, mudo, tocar/pausar/pular, o que está tocando e busca no Spotify."""
+
+from __future__ import annotations
+
+import re
+
+from .. import pc
+from ..comandos import Comando, _limpar_alvo, _numero
+from .base import Contexto, Habilidade, Regra
+
+
+def _volume(t: str, original: str) -> Comando | None:
+    if re.search(r"\b(?:tir[ae]|tirar) o som\b|\bmut\w*\b|\bsilenci\w*\b|\bsem som\b", t) and "desmut" not in t:
+        return Comando("mudo")
+    if re.search(r"\bdesmut\w*|\bvolt[ae] o som\b|\bativ\w* o som\b|\bliga o som\b", t):
+        return Comando("som")
+    if "volume" in t or re.search(r"\b(?:mais|menos) alto\b", t):
+        n = _numero(t)
+        if re.search(r"\b(?:aument\w*|sub\w*|mais alto|mais)\b", t):
+            return Comando("volume_subir", valor=n or 10)
+        if re.search(r"\b(?:diminu\w*|abaix\w*|baix\w*|reduz\w*|menos alto|menos)\b", t):
+            return Comando("volume_descer", valor=n or 10)
+        if n is not None:
+            return Comando("volume_definir", valor=n)
+    return None
+
+
+def _midia(t: str, original: str) -> Comando | None:
+    if re.search(r"\bproxima (?:musica|faixa|video)\b", t) or re.fullmatch(r"(?:proxima|pul\w*|avanc\w*)(?: (?:essa|esta|a|o)? ?(?:musica|faixa|video)?)?", t):
+        return Comando("midia_proxima")
+    if re.search(r"\b(?:musica|faixa) anterior\b|\bvolt[ae] a musica\b|\banterior\b", t):
+        return Comando("midia_anterior")
+    if re.fullmatch(r"(?:paus\w*|para|parar|continu\w*|play|toc\w*|retom\w*|despaus\w*)(?: (?:a|o)? ?(?:musica|video|som|midia|spotify))?", t):
+        return Comando("midia_pausar")
+    return None
+
+
+def _tocando_spotify(t: str, original: str) -> Comando | None:
+    if re.search(r"\b(?:que|qual) (?:e )?(?:o nome (?:da|dessa|desta) |essa |esta )?musica(?: (?:e essa|e esta|esta tocando|ta tocando|tocando))?\b"
+                 r"|\bo que (?:esta|ta) tocando\b|\bquem (?:canta|e o artista)\b", t) and not t.startswith(("toc", "pesquis", "procur")):
+        return Comando("tocando")
+    m = re.match(r"^(?:toc\w*|coloc\w*|bot\w*|pesquis\w*|procur\w*|busc\w*)\s+(.+?)\s+no spotify$", t)
+    if m:
+        return Comando("spotify", _limpar_alvo(m.group(1)))
+    return None
+
+
+def executar(c: Comando, ctx: Contexto) -> str:
+    a = c.acao
+    if a == "volume_subir":
+        return f"Volume em {pc.volume_definir(pc.volume_atual() + (c.valor or 10))} por cento."
+    if a == "volume_descer":
+        return f"Volume em {pc.volume_definir(pc.volume_atual() - (c.valor or 10))} por cento."
+    if a == "volume_definir":
+        return f"Volume em {pc.volume_definir(c.valor if c.valor is not None else 50)} por cento."
+    if a == "mudo":
+        pc.volume_mudo(True)
+        return ""  # sem som, não adianta falar
+    if a == "som":
+        pc.volume_mudo(False)
+        return "Som de volta."
+    if a == "midia_pausar":
+        pc.midia_pausar()
+        return ""
+    if a == "midia_proxima":
+        pc.midia_proxima()
+        return ""
+    if a == "midia_anterior":
+        pc.midia_anterior()
+        return ""
+    if a == "tocando":
+        from ..musica import frase_tocando, tocando_agora
+        return frase_tocando(tocando_agora())
+    # spotify
+    from ..musica import spotify_buscar
+    if not c.alvo:
+        c = Comando(a, ctx.perguntar("O que você quer ouvir no Spotify?"))
+        if not c.alvo:
+            return ""
+    spotify_buscar(c.alvo, tem_app=pc.achar_app("spotify", ctx.apps, {}) is not None)
+    return f"Abri a busca de {c.alvo} no Spotify."
+
+
+ACOES = ("volume_subir", "volume_descer", "volume_definir", "mudo", "som", "midia_pausar", "midia_proxima",
+         "midia_anterior", "tocando", "spotify")
+REGRAS = (Regra(200, _volume), Regra(210, _midia), Regra(250, _tocando_spotify))
+HABILIDADE = Habilidade("midia", ACOES, REGRAS, executar)

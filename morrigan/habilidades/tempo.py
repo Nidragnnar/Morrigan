@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from ..comandos import _NUM, Comando, _agendar, _data_falada, _resto_original, _trecho_original, duracao
-from ..falas import DIAS, MESES, duracao_falada
+from ..falas import DIAS, MESES, data_falada, duracao_falada, hora_falada
 from ..texto import normalizar
 from .base import Contexto, Habilidade, Regra
 
@@ -72,6 +72,14 @@ def _timers(t: str, original: str) -> Comando | None:
         return Comando("datas", "dias", hora=data)
     if data and re.search(r"\bdia da semana\b|\bque dia cai\b|\bcai (?:numa|em que|que dia)\b", t):
         return Comando("datas", "semana", hora=data)
+    return None
+
+
+def _hora_data(t: str, original: str) -> Comando | None:
+    if re.search(r"\bque horas\b|\bhoras sao\b|\bhora agora\b|\bme diz a hora\b", t):
+        return Comando("hora")
+    if re.search(r"\bque dia\b|\bdata de hoje\b|\bqual a data\b|\bdia e hoje\b", t):
+        return Comando("data")
     return None
 
 
@@ -178,6 +186,10 @@ def _lembretes(c: Comando, ctx: Contexto) -> str:
 
 
 def executar(c: Comando, ctx: Contexto) -> str:
+    if c.acao == "hora":
+        return hora_falada(datetime.now())
+    if c.acao == "data":
+        return data_falada(datetime.now())
     if c.acao == "pomodoro":
         return pomodoro(ctx, int(c.valor or 1500))
     if c.acao == "datas":
@@ -185,7 +197,7 @@ def executar(c: Comando, ctx: Contexto) -> str:
     return _lembretes(c, ctx)
 
 
-ACOES = ("pomodoro", "lembrete", "timer", "soneca", "agendar", "lembretes_listar", "timer_cancelar",
-         "timer_restante", "datas")
-REGRAS = (Regra(40, _pomodoro), Regra(80, _timers))
+ACOES = ("hora", "data", "pomodoro", "lembrete", "timer", "soneca", "agendar", "lembretes_listar",
+         "timer_cancelar", "timer_restante", "datas")
+REGRAS = (Regra(40, _pomodoro), Regra(80, _timers), Regra(220, _hora_data))
 HABILIDADE = Habilidade("tempo", ACOES, REGRAS, executar)

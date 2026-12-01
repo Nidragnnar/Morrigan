@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from ..comandos import ACOES
-from . import legado, contas, escrita, informacoes, memoria, morrigan, sistema, tempo
+from . import contas, escrita, informacoes, janelas, memoria, midia, morrigan, navegacao, sistema, tempo
 from .base import Etapa, Habilidade, Regra
 
-# O legado vem primeiro: a habilidade nova que assume uma ação ganha dele.
-TODAS: list[Habilidade] = [legado.HABILIDADE, sistema.HABILIDADE, contas.HABILIDADE, tempo.HABILIDADE, informacoes.HABILIDADE, memoria.HABILIDADE, morrigan.HABILIDADE, escrita.HABILIDADE]
+# A ordem só desempata regras de mesma prioridade.
+TODAS: list[Habilidade] = [
+    sistema.HABILIDADE, contas.HABILIDADE, tempo.HABILIDADE, informacoes.HABILIDADE, memoria.HABILIDADE,
+    morrigan.HABILIDADE, escrita.HABILIDADE, midia.HABILIDADE, janelas.HABILIDADE, navegacao.HABILIDADE,
+]
 
 
 def passos_em_ordem(todas: list[Habilidade] | None = None) -> list[Regra | Etapa]:
