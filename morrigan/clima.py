@@ -19,7 +19,7 @@ def escolher_local(cidade: str, resultados: list[dict]) -> dict | None:
     """Escolhe a cidade certa: nome exato > estado informado > Brasil > primeiro.
 
     "Rondon" -> Rondon (PR), não Rondonópolis. "Rondon, Paraná" filtra pelo estado."""
-    from .comandos import normalizar
+    from .texto import normalizar
     nome, _, estado = (normalizar(p) for p in cidade.partition(","))
     if not resultados:
         return None

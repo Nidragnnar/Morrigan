@@ -13,32 +13,15 @@ from typing import Callable
 from . import pc
 from .comandos import Comando, interpretar, normalizar
 from .config import Config
+from .falas import DIAS, MESES, data_falada, duracao_falada, hora_falada  # noqa: F401
 
 log = logging.getLogger("morrigan.executor")
 
-DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
-MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
-         "setembro", "outubro", "novembro", "dezembro"]
 SIM = {"sim", "pode", "confirmo", "confirma", "isso", "claro", "manda", "pode sim", "sim pode", "com certeza"}
 
 
 class Encerrar(Exception):
     pass
-
-
-def hora_falada(agora: datetime) -> str:
-    h, m = agora.hour, agora.minute
-    if h == 0:
-        inicio = "É meia-noite"
-    elif h == 12:
-        inicio = "É meio-dia"
-    elif h == 1:
-        inicio = "É uma hora"
-    else:
-        inicio = f"São {h} horas"
-    if m == 0:
-        return inicio + " em ponto."
-    return f"{inicio} e {m} minuto{'s' if m > 1 else ''}."
 
 
 def termo_da_frase(frase: str) -> str:
@@ -49,29 +32,11 @@ def termo_da_frase(frase: str) -> str:
     return t or normalizar(frase)
 
 
-def data_falada(agora: datetime) -> str:
-    return f"Hoje é {DIAS[agora.weekday()]}, {agora.day} de {MESES[agora.month - 1]}."
-
-
 SITES = {
     "youtube": "https://www.youtube.com", "google": "https://www.google.com",
     "gmail": "https://mail.google.com", "whatsapp": "https://web.whatsapp.com",
     "twitch": "https://www.twitch.tv", "netflix": "https://www.netflix.com",
 }
-
-
-def duracao_falada(seg: int) -> str:
-    """5400 -> '1 hora e 30 minutos'."""
-    h, resto = divmod(int(seg), 3600)
-    m, s = divmod(resto, 60)
-    partes = []
-    if h:
-        partes.append(f"{h} hora{'s' if h > 1 else ''}")
-    if m:
-        partes.append(f"{m} minuto{'s' if m > 1 else ''}")
-    if s or not partes:
-        partes.append(f"{s} segundo{'s' if s != 1 else ''}")
-    return " e ".join(partes)
 
 
 class Executor:

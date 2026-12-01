@@ -9,7 +9,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from .comandos import normalizar
+from .texto import normalizar
 
 log = logging.getLogger(__name__)
 
