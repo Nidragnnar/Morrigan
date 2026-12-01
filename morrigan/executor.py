@@ -119,91 +119,13 @@ class Executor:
             return f"Abrindo {app.nome}."
         return f"Não achei {alvo}. Confira o caminho no config."
 
-    def datas(self, tipo: str, mes_dia: str) -> str:
-        """'dias' até a data (próxima ocorrência) ou 'semana' em que ela cai. mes_dia = 'MM-DD'."""
-        hoje = self.relogio().date()
-        mes, dia = (int(x) for x in mes_dia.split("-"))
-        try:
-            alvo = hoje.replace(month=mes, day=dia)
-            if alvo < hoje:
-                alvo = alvo.replace(year=hoje.year + 1)
-        except ValueError:
-            return "Essa data não existe."
-        quando = f"{alvo.day} de {MESES[alvo.month - 1]}" + (f" de {alvo.year}" if alvo.year != hoje.year else "")
-        if tipo == "semana":
-            return f"{quando[0].upper() + quando[1:]} cai {'num' if alvo.weekday() >= 5 else 'numa'} {DIAS[alvo.weekday()]}."
-        faltam = (alvo - hoje).days
-        if faltam == 0:
-            return f"É hoje! {quando[0].upper() + quando[1:]}."
-        return f"Falta{'m' if faltam > 1 else ''} {faltam} dia{'s' if faltam > 1 else ''} para {quando}, {DIAS[alvo.weekday()]}."
-
     def confirmar(self, pergunta: str) -> bool:
         r = normalizar(self.perguntar(pergunta))
         return r in SIM or r.startswith("sim")
 
     def _descrever(self, item) -> str:
-        from .agenda import quando_falado, quando_repetido
-        if item.tipo == "timer" and item.texto:
-            o_que = f"timer {item.texto}"
-        else:
-            o_que = item.texto or (f"timer de {duracao_falada(item.segundos)}" if item.segundos else "alarme")
-        if item.repetir:
-            return f"{o_que}, {quando_repetido(item.dt, item.repetir)}"
-        return f"{o_que}, {quando_falado(item.dt, self.relogio())}"
-
-    def _lembretes(self, c: Comando) -> str:
-        from datetime import timedelta
-
-        from .agenda import calcular_quando, quando_falado, quando_repetido
-        agora = self.relogio()
-        if c.acao == "lembrete":  # relativo: "daqui a 10 minutos"
-            seg = int(c.valor or 0)
-            item = self.agenda.adicionar(agora + timedelta(seconds=seg), c.alvo.rstrip("."), segundos=seg)
-            if item.texto:
-                return f"Certo, te lembro em {duracao_falada(seg)}."
-            return f"Timer de {duracao_falada(seg)} começando agora."
-        if c.acao == "timer":  # "timer de 5 minutos", "timer do arroz de 10 minutos"
-            seg = int(c.valor or 0)
-            nome = c.alvo.rstrip(".")
-            self.agenda.adicionar(agora + timedelta(seconds=seg), nome, segundos=seg, tipo="timer")
-            return f"Timer {nome + ' ' if nome else ''}de {duracao_falada(seg)} começando agora."
-        if c.acao == "soneca":
-            ultimo = self.agenda.ultimo_vencido
-            if not ultimo or agora - ultimo[1] > timedelta(minutes=30):
-                return "Não teve nenhum aviso agora há pouco para adiar."
-            item, seg = ultimo[0], int(c.valor or 300)
-            self.agenda.adicionar(agora + timedelta(seconds=seg), item.texto, segundos=item.segundos, tipo=item.tipo)
-            self.agenda.ultimo_vencido = None
-            return f"Certo, te aviso de novo em {duracao_falada(seg)}."
-        if c.acao == "agendar":  # hora marcada
-            quando = calcular_quando(c.hora, c.dia, agora, c.periodo)
-            item = self.agenda.adicionar(quando, c.alvo.rstrip("."), c.repetir)
-            quando_txt = quando_repetido(quando, c.repetir) if c.repetir else quando_falado(quando, agora)
-            return f"Certo, {'te lembro' if item.texto else 'alarme para'} {quando_txt}."
-        if c.acao == "lembretes_listar":
-            itens = self.agenda.listar()
-            if not itens:
-                return "Você não tem nenhum lembrete."
-            frases = [self._descrever(i) for i in itens[:5]]
-            extra = f" E mais {len(itens) - 5}." if len(itens) > 5 else ""
-            return f"Você tem {len(itens)}: " + "; ".join(frases) + "." + extra
-        if c.acao == "timer_cancelar":
-            filtro = c.alvo or "timers"
-            if filtro == "proximo":
-                com_texto = [i for i in self.agenda.listar() if i.texto]
-                filtro = normalizar(com_texto[0].texto) if com_texto else "nada-para-cancelar"
-            fora = self.agenda.cancelar(filtro)
-            if not fora:
-                return "Não achei nada para cancelar."
-            if len(fora) == 1:
-                return f"Cancelei: {self._descrever(fora[0])}."
-            return f"Cancelei {len(fora)}."
-        # timer_restante
-        itens = self.agenda.listar()
-        if not itens:
-            return "Não há nenhum timer ativo."
-        falta = duracao_falada(max(1, round((itens[0].dt - agora).total_seconds())))
-        return f"Faltam {falta}." + (f" Há mais {len(itens) - 1} na fila." if len(itens) > 1 else "")
+        from .habilidades.tempo import descrever
+        return descrever(item, self.relogio())
 
     def executar(self, c: Comando) -> str:
         dono = habilidades.por_acao().get(c.acao)
@@ -213,10 +135,6 @@ class Executor:
 
     def _executar_legado(self, c: Comando) -> str:
         a = c.acao
-        if a in ("lembrete", "timer", "soneca", "agendar", "lembretes_listar", "timer_cancelar", "timer_restante"):
-            return self._lembretes(c)
-        if a == "datas":
-            return self.datas(c.alvo, c.hora)
         if a in ("ler_selecao", "traduzir", "resumir"):
             return self._selecao(c)
         if a == "versao":

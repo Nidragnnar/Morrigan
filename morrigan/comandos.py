@@ -212,60 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Timers e lembretes.
-    if re.search(r"\b(?:cancel\w*|para|parar|desliga\w*|encerr\w*) (?:o )?pomodoro\b", t):
-        return Comando("timer_cancelar", "pomodoro")
-    m = re.search(r"\bcancel\w* (?:o |os |a |as |todos os |todas as )?(timers?|lembretes?|alarmes?|cronometros?|tudo)\b"
-                  r"(?:\s+(?:de|da|do|para|pra|pro|que)\s+(.+))?", t)
-    if m:
-        tipo, texto = m.group(1), (m.group(2) or "").strip()
-        if texto:
-            return Comando("timer_cancelar", _trecho_original(texto_original, texto))
-        if tipo in ("lembretes", "tudo") or "todos" in t or "todas" in t:
-            return Comando("timer_cancelar", "todos")
-        return Comando("timer_cancelar", "proximo" if tipo == "lembrete" else "timers")
-    if re.search(r"\bquanto (?:tempo )?falta\b", t):
-        return Comando("timer_restante")
-    if re.search(r"\b(?:quais|que) (?:sao )?(?:os |meus )?lembretes\b|\blist\w* (?:os |meus )?lembretes\b"
-                 r"|\bo que (?:eu )?tenho (?:agendado|marcado)\b|^(?:meus )?lembretes$", t):
-        return Comando("lembretes_listar")
-    m = re.match(r"^(?:me )?(?:lembr\w*|avis\w*)(?: me)?\s+(?:daqui a|daqui|em|dentro de)\s+(.+)$", t)
-    if m:
-        seg = duracao(m.group(1))
-        if seg:
-            texto = re.split(r"\b(?:segundos?|minutos?|horas?|meia)\b", m.group(1))[-1]
-            texto = re.sub(r"^\s*(?:e meia\s*)?(?:de|da|do|para|pra|que|pro)?\s*", "", texto).strip()
-            return Comando("lembrete", _resto_original(texto_original, texto) if texto else "", seg)
-    # Soneca logo depois de um aviso.
-    m = re.fullmatch(r"(?:soneca|mais (.+)|adi\w*(?: (?:o|a|esse|essa|isso))?(?: (?:lembrete|alarme|aviso))?(?: (?:por|em|para daqui a|pra daqui a))?(?: (.+))?"
-                     r"|(?:me )?(?:lembr\w*|avis\w*)(?: me)? de novo(?: (?:em|daqui a|daqui))?(?: (.+))?)", t)
-    if m:
-        resto = next((g for g in m.groups() if g), "")
-        seg = duracao(resto) if resto else 300
-        if seg or not resto:
-            return Comando("soneca", valor=seg or 300)
-
-    agendado = _agendar(t, texto_original)
-    if agendado:
-        return agendado
-    # "time de 5 minutos": o reconhecimento costuma cortar o "r" de "timer".
-    if re.search(r"\b(?:timer|time|temporizador|cronometro|alarme)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
-        seg = duracao(t)
-        if seg:
-            # Nome opcional: "timer do arroz de 10 minutos" / "timer de 10 minutos pro bolo".
-            prep = r"(?:d[oa]s?|pr[oa]s?|para (?:o|a)|pra (?:o|a))"
-            m = re.search(rf"\b(?:timer|time|temporizador|cronometro|alarme)\s+({prep}\s+(?!\d)[a-z ]+?)\s+de\s+(?:\d|{_NUM})", t) \
-                or re.search(rf"\b(?:segundos?|minutos?|horas?|meia)\s+({prep}\s+[a-z ]+)$", t)
-            nome = _trecho_original(texto_original, m.group(1).strip()) if m else ""
-            return Comando("timer", nome, seg)
-
-    # Datas: "quantos dias faltam para o Natal", "que dia da semana cai 15 de dezembro".
-    data = _data_falada(t)
-    if data and re.search(r"\bquantos dias\b|\bfalta\w*\b", t):
-        return Comando("datas", "dias", hora=data)
-    if data and re.search(r"\bdia da semana\b|\bque dia cai\b|\bcai (?:numa|em que|que dia)\b", t):
-        return Comando("datas", "semana", hora=data)
-
     # Não me perturbe.
     if re.fullmatch(r"(?:pode )?volt(?:a|ar)", t) or re.search(r"\b(?:pode voltar|desativ\w* o (?:nao perturbe|modo silencioso)|sai\w* do (?:nao perturbe|modo silencioso)|volta a me ouvir)\b", t):
         return Comando("nao_perturbe", valor=0)
