@@ -156,6 +156,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `teste_janelas.py` | trazer para a frente, maximizar, minimizar, fechar (não digita nada) |
 | `teste_extras.py` | clima, print, ícone, iniciar com o Windows, interromper a fala |
 | `teste_voz.py` | ponta a ponta sem microfone: a voz fala, o ouvido entende |
+| `testar_minha_voz.bat` | teste guiado com a **sua** voz: 21 frases, mede ativação, comando certo e tempo (não executa nada) |
 | `teste_ouvido.py` | compara modelos do Whisper (tempo e acerto) |
 | `teste_cerebro.py` | compara modelos do Ollama nas mesmas frases |
 | `amostras_voz.py` | gera a mesma frase em cada voz, para comparar ouvindo |

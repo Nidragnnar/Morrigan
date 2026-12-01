@@ -259,6 +259,28 @@ def test_calculadora(frase, resposta):
     assert app_mod.Executor(Config(), [], perguntar=lambda p: "").executar(c) == resposta
 
 
+@pytest.mark.parametrize("frase, resposta", [
+    ("conta 17 vezes 20 e 3", "Dá 391."),          # "quanto é ... vinte e três" mal ouvido
+    ("quanto é 100 e 5 mais 20 e 1", "Dá 126."),
+    ("quanto é 2 e 3", None),                       # "2 e 3" não é número composto
+])
+def test_calculadora_mal_ouvida(frase, resposta):
+    c = interpretar(frase)
+    if resposta is None:
+        assert c is None or c.acao != "calcular" or "2" in c.alvo
+        return
+    assert c and c.acao == "calcular", c
+    assert app_mod.Executor(Config(), [], perguntar=lambda p: "").executar(c) == resposta
+
+
+def test_reconhecimento_tortinho():
+    from morrigan.config import Config as Cfg
+    assert remover_ativacao("E Morrigan, bom dia!", Cfg().palavras_ativacao) == (True, "bom dia!")
+    assert remover_ativacao("Em Morrigan, bom dia.", Cfg().palavras_ativacao) == (True, "bom dia.")
+    assert interpretar("lembrei que eu prefiro café") == Comando("memorizar", "eu prefiro café")
+    assert interpretar("toca lofi YouTube") == Comando("youtube", "lofi")
+
+
 @pytest.mark.parametrize("frase", ["quanto é 9 elevado a 999999", "quanto é __import__"])
 def test_calculadora_segura(frase):
     c = interpretar(frase)

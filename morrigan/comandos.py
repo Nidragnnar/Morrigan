@@ -110,7 +110,8 @@ def _trecho_original(original: str, trecho_norm: str) -> str:
 def remover_ativacao(texto: str, palavras: list[str]) -> tuple[bool, str]:
     """Diz se a frase começa chamando a Morrigan e devolve o resto (texto original)."""
     n = normalizar(texto)
-    sem_saudacao = re.sub(r"^(?:oi|ei|e ai|ola|hey|ok)\s+", "", n)
+    # "Ei, Morrigan" costuma sair escrito "E Morrigan".
+    sem_saudacao = re.sub(r"^(?:oi|ei|e|em|e ai|ola|hey|ok)\s+", "", n)
     alvos = [normalizar(x) for x in palavras]
     for p in sorted(alvos, key=len, reverse=True):
         m = re.match(rf"^{re.escape(p)}\b\s*(.*)$", sem_saudacao)
@@ -308,7 +309,8 @@ def _interpretar(texto: str) -> Comando | None:
     t = re.sub(r"^(?:bom dia|boa tarde|boa noite)\s+(?=\S)", "", t)  # "bom dia, abre o Chrome"
 
     # Memória: "lembra que eu ...", "meu nome é ...", "o que você sabe sobre mim", "esquece que ...".
-    m = re.match(r"^(?:lembr[ae]|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)
+    # "lembra que" às vezes sai "lembrei que" no reconhecimento.
+    m = re.match(r"^(?:lembr(?:a|e|ei)|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)
     if m:
         return Comando("memorizar", _trecho_original(texto_original, m.group(1)))
     m = re.match(r"^(?:o )?meu nome (?:e|eh)\s+(.+)$", t)
@@ -485,8 +487,9 @@ def _interpretar(texto: str) -> Comando | None:
         return Comando("spotify", _limpar_alvo(m.group(1)))
 
     # YouTube e pesquisa.
-    m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*|toc\w*|coloc\w*|bot\w*)\s+(.+?)\s+no youtube$", t)
-    if m:
+    # O "no" às vezes some no reconhecimento: "toca lofi youtube".
+    m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*|toc\w*|coloc\w*|bot\w*)\s+(.+?)\s+(?:no |na )?youtube$", t)
+    if m and m.group(1) not in ("no", "na"):  # "pesquisa no youtube" sem termo: regra de baixo pergunta
         return Comando("youtube", _limpar_alvo(m.group(1)))
     # "pesquisa no youtube [por] X" (X pode faltar: o app pergunta).
     m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*)\s+no youtube(?:\s+(?:por|sobre))?\s*(.*)$", t)
