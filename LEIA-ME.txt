@@ -19,7 +19,9 @@ COMO INSTALAR
    - Se o Windows mostrar "O Windows protegeu o computador", clique em
      "Mais informações" e depois em "Executar assim mesmo".
 3. Responda as três perguntas (voz feminina ou masculina, placa de vídeo e cidade).
-4. Espere terminar. Demora de 10 a 40 minutos, dependendo da internet.
+   - O Windows pode pedir permissão para instalar o "Visual C++" da Microsoft:
+     clique em "Sim". A voz e o reconhecimento de fala precisam dele.
+4. Espere terminar. Demora de 15 a 40 minutos, dependendo da internet.
 
 COMO USAR
 - Abra pelo atalho "Morrigan" na área de trabalho.

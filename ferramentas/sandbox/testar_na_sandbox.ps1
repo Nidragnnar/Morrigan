@@ -1,0 +1,60 @@
+﻿<#
+Testa o instalador num Windows limpo (Windows Sandbox).
+
+Precisa do Windows Sandbox ativado (uma vez, PowerShell como administrador, depois reiniciar):
+    Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All
+
+O que faz: gera o pacote dos amigos, abre a Sandbox com ele (somente leitura) e uma pasta de
+resultados, roda o instalador lá dentro e grava tudo em .cache\sandbox-resultados.
+A Sandbox não tem placa de vídeo nem microfone: testa o pior caso de instalação.
+Ao fechar a janela da Sandbox, tudo o que foi instalado lá dentro é apagado.
+#>
+$ErrorActionPreference = 'Stop'
+$Raiz = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+# A Sandbox cresce no C: (disco virtual e arquivo de paginação): exige folga antes de começar.
+$livreC = (Get-PSDrive C).Free / 1GB
+if ($livreC -lt 10) {
+    Write-Host ("O C: tem só {0:N1} GB livres; o teste precisa de pelo menos 10 GB." -f $livreC) -ForegroundColor Red
+    exit 1
+}
+$sandboxExe = "$env:WINDIR\System32\WindowsSandbox.exe"
+if (-not (Test-Path $sandboxExe)) {
+    Write-Host "O Windows Sandbox não está ativado. Veja o comando no topo deste arquivo." -ForegroundColor Red
+    exit 1
+}
+
+# Pacote dos amigos + roteiros do teste numa pasta só (vai somente leitura para a Sandbox).
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$Raiz\ferramentas\empacotar.ps1"
+$entrada = Join-Path $Raiz '.cache\sandbox-entrada'
+$saida = Join-Path $Raiz '.cache\sandbox-resultados'
+# A instalação de teste vai para cá (no disco da Morrigan), não para o C: da Sandbox.
+$trabalho = Join-Path $Raiz '.cache\sandbox-trabalho'
+if (Test-Path $trabalho) {
+    Write-Host "Já existe $trabalho de um teste anterior. Apague essa pasta e rode de novo." -ForegroundColor Yellow
+    exit 1
+}
+New-Item -ItemType Directory -Force $entrada, $saida, $trabalho | Out-Null
+Get-ChildItem $saida -File -ErrorAction SilentlyContinue | Remove-Item -Force  # resultados antigos
+Copy-Item "$Raiz\dist\Morrigan.zip", "$PSScriptRoot\rodar_teste.ps1", "$PSScriptRoot\checagem.py" $entrada -Force
+
+$desk = 'C:\Users\WDAGUtilityAccount\Desktop'
+$wsb = @"
+<Configuration>
+  <VGpu>Disable</VGpu>
+  <Networking>Enable</Networking>
+  <AudioInput>Disable</AudioInput>
+  <MemoryInMB>4096</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder><HostFolder>$entrada</HostFolder><SandboxFolder>$desk\pacote</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$saida</HostFolder><SandboxFolder>$desk\resultados</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>$trabalho</HostFolder><SandboxFolder>$desk\trabalho</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell -NoProfile -ExecutionPolicy Bypass -File $desk\pacote\rodar_teste.ps1</Command>
+  </LogonCommand>
+</Configuration>
+"@
+$arqWsb = Join-Path $Raiz '.cache\teste-instalador.wsb'
+Set-Content -Path $arqWsb -Value $wsb -Encoding UTF8
+Start-Process $arqWsb
+Write-Host "Sandbox aberta. Resultados em: $saida (o arquivo FIM.txt aparece quando terminar)."

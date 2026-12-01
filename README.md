@@ -55,8 +55,10 @@ Vai para a internet **só quando você pede**:
 1. Baixe o projeto (**Code → Download ZIP** ou o `Morrigan.zip` que alguém te mandou) e descompacte
    numa pasta fixa, por exemplo `Documentos\Morrigan`.
 2. Dois cliques em **`instalar.bat`**. Ele instala tudo sozinho: o uv (que já traz o Python),
-   o Ollama, as vozes, o modelo certo para a sua placa de vídeo e o reconhecimento de fala.
+   o Ollama, o Visual C++ da Microsoft (se faltar; o Windows pede permissão), as vozes, o modelo
+   certo para a sua placa de vídeo e o reconhecimento de fala.
    No fim, cria um atalho **Morrigan** na área de trabalho.
+   Testado num Windows 11 limpo (Windows Sandbox, sem placa de vídeo): ~16 minutos.
 3. Responda as perguntas (voz feminina ou masculina, placa de vídeo, cidade).
 
 O passo a passo para leigos está no **[LEIA-ME.txt](LEIA-ME.txt)**.
@@ -159,6 +161,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `amostras_voz.py` | gera a mesma frase em cada voz, para comparar ouvindo |
 | `medir_inicio.py` | tempo de cada parte da inicialização |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
+| `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas |
 
 ### Desempenho medido
 
