@@ -11,8 +11,9 @@ atalho = "ctrl+alt+m"
 palavras_ativacao = ["morrigan", "morrigã", "morigan", "moriga", "morgan", "morrígan", "morrigam"]
 # Volume mínimo para considerar que alguém está falando (0 = automático).
 limiar_fala = 0
-# Segundos de silêncio que encerram uma fala.
-silencio_fim = 0.8
+# Segundos de silêncio que encerram uma fala. Menor = responde mais rápido, mas pode cortar
+# quem faz pausas longas. Para medir pela sua voz: ferramentas\analisar_pausas.py
+silencio_fim = 0.6
 # Baixa o volume do PC enquanto ela escuta seu pedido (e devolve depois).
 abaixar_ao_ouvir = true
 

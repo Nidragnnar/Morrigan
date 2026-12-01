@@ -16,7 +16,7 @@ class Config:
     atalho: str = "ctrl+alt+m"
     palavras_ativacao: list[str] = field(default_factory=lambda: ["morrigan"])
     limiar_fala: int = 0
-    silencio_fim: float = 0.8
+    silencio_fim: float = 0.6
     abaixar_ao_ouvir: bool = True
     modelo_ouvido: str = "small"
     microfone: str = ""
