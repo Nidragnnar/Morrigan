@@ -212,18 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Contas: resolvidas aqui, exatas (o cérebro às vezes erra matemática).
-    from .calc import extrair
-    expr = extrair(texto_original)
-    if expr:
-        return Comando("calcular", expr)
-    # Conversões: "10 milhas em quilômetros", "converte 100 dólares em reais".
-    from .conversao import extrair as extrair_conversao
-    conv = extrair_conversao(texto_original)
-    if conv:
-        valor, de, para = conv
-        return Comando("converter", f"{valor}|{de}|{para}")
-
     # Pomodoro.
     m = re.search(r"\b(?:comec\w*|inici\w*|lig\w*|faz\w*|bot\w*|poe|coloc\w*)?\s*(?:um |o )?pomodoro\b(?:\s+de\s+(.+))?", t)
     if m and not re.search(r"\b(?:cancel\w*|para|parar|desliga\w*)\b", t):

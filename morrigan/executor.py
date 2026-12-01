@@ -281,15 +281,6 @@ class Executor:
             return self.datas(c.alvo, c.hora)
         if a in ("ler_selecao", "traduzir", "resumir"):
             return self._selecao(c)
-        if a == "converter":
-            from . import info
-            from .conversao import converter
-            valor, de, para = c.alvo.split("|")
-            try:
-                return converter(float(valor), de, para, cotacao=info.preco_em_reais)
-            except Exception as e:
-                log.warning("conversão: %s", e)
-                return "Não consegui buscar a cotação agora. Verifique a internet."
         if a == "pomodoro":
             return self._pomodoro(int(c.valor or 1500))
         if a == "versao":
@@ -307,10 +298,6 @@ class Executor:
             except Exception as e:
                 log.warning("%s: %s", a, e)
                 return "Não consegui buscar isso agora. Verifique a internet."
-        if a == "calcular":
-            from .calc import extrair, responder
-            # Vindo do cérebro, o alvo pode ser a conta em palavras.
-            return responder(c.alvo if not re.search(r"[a-z]", c.alvo) else (extrair("quanto é " + c.alvo) or c.alvo))
         if a == "focar":
             achadas = pc.janelas_do(c.alvo, self.apps, self.cfg.apelidos)
             if achadas:
