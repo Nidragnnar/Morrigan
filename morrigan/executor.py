@@ -137,28 +137,6 @@ class Executor:
             return f"É hoje! {quando[0].upper() + quando[1:]}."
         return f"Falta{'m' if faltam > 1 else ''} {faltam} dia{'s' if faltam > 1 else ''} para {quando}, {DIAS[alvo.weekday()]}."
 
-    def _memoria(self, c: Comando) -> str:
-        if c.acao == "memorizar":
-            if not self.memoria.adicionar(c.alvo):
-                return "Isso eu já sabia."
-            nome = self.memoria.nome()
-            if normalizar(c.alvo).startswith("meu nome e") and nome:
-                return f"Prazer, {nome}. Vou lembrar."
-            return "Pode deixar, vou lembrar."
-        if c.acao == "memoria_listar":
-            fatos = self.memoria.textos()
-            if not fatos:
-                return "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café."
-            return "Eu sei que: " + "; ".join(fatos[:8]) + "." + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else "")
-        # memoria_esquecer
-        if c.alvo == "tudo":
-            if not self.confirmar("Quer que eu esqueça tudo o que sei sobre você?"):
-                return "Tudo bem, não apaguei nada."
-        fora = self.memoria.esquecer(c.alvo)
-        if not fora:
-            return "Não achei isso na minha memória."
-        return "Esqueci." if len(fora) == 1 else f"Esqueci {len(fora)} coisas."
-
     def confirmar(self, pergunta: str) -> bool:
         r = normalizar(self.perguntar(pergunta))
         return r in SIM or r.startswith("sim")
@@ -245,8 +223,6 @@ class Executor:
             from . import DATA_VERSAO, __version__
             ano, mes, dia = (int(x) for x in DATA_VERSAO.split("-"))
             return f"Sou a Morrigan versão {__version__}, de {dia} de {MESES[mes - 1]} de {ano}."
-        if a in ("memorizar", "memoria_listar", "memoria_esquecer"):
-            return self._memoria(c)
         if a == "focar":
             achadas = pc.janelas_do(c.alvo, self.apps, self.cfg.apelidos)
             if achadas:

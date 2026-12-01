@@ -212,20 +212,6 @@ V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae
 
 def _interpretar_legado(t: str, texto_original: str) -> Comando | None:
     """Regras ainda não migradas para as habilidades (t já vem preparado pelo roteador)."""
-    # Memória: "lembra que eu ...", "meu nome é ...", "o que você sabe sobre mim", "esquece que ...".
-    # "lembra que" às vezes sai "lembrei que" no reconhecimento.
-    m = re.match(r"^(?:lembr(?:a|e|ei)|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)
-    if m:
-        return Comando("memorizar", _trecho_original(texto_original, m.group(1)))
-    m = re.match(r"^(?:o )?meu nome (?:e|eh)\s+(.+)$", t)
-    if m:
-        return Comando("memorizar", "Meu nome é " + _trecho_original(texto_original, m.group(1)))
-    if re.search(r"\bo que (?:voce|vc) (?:sabe|lembra|guardou) (?:sobre|de) mim\b|\bo que (?:voce|vc) sabe de mim\b", t):
-        return Comando("memoria_listar")
-    m = re.match(r"^esquec\w*\s+(?:(tudo)(?: (?:sobre|de) mim)?|(?:que|o que|isso de|sobre)\s+(.+))$", t)
-    if m:
-        return Comando("memoria_esquecer", "tudo" if m.group(1) else _trecho_original(texto_original, m.group(2)))
-
     # Timers e lembretes.
     if re.search(r"\b(?:cancel\w*|para|parar|desliga\w*|encerr\w*) (?:o )?pomodoro\b", t):
         return Comando("timer_cancelar", "pomodoro")
