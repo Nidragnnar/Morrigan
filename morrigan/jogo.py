@@ -241,3 +241,103 @@ def verificar(lista_jogos: list[str]) -> str:
         log.warning("memória da placa: %s", e)
         na_ram = 0
     return decidir(em_tela_cheia(), na_ram, processos_de_jogo(lista_jogos))
+
+
+# ---------- Controlador (vigia + troca de cérebro) ----------
+
+class ControladorJogo:
+    """Vigia o PC a cada 15 s e troca o cérebro quando você joga.
+
+    ao_mudar(ligado, modelo) avisa o app (ícone, log). As leituras do PC podem ser trocadas nos testes."""
+
+    INTERVALO = 15
+    PAUSA_MANUAL = 30 * 60  # "sai do modo jogo": não religa sozinho por 30 min
+
+    def __init__(self, cfg, cerebro, trava, ao_mudar=lambda ligado, modelo: None,
+                 pode_aquecer=lambda: True, verificar=verificar, memoria=memoria_placa,
+                 total=memoria_total_placa, relogio=None, em_fundo=None) -> None:
+        import threading
+        import time
+        self.cfg, self.cerebro, self.trava = cfg, cerebro, trava  # trava: não troca no meio de uma resposta
+        self.ao_mudar, self.pode_aquecer = ao_mudar, pode_aquecer
+        self._verificar, self._memoria, self._total = verificar, memoria, total
+        self._relogio = relogio or time.monotonic
+        self._em_fundo = em_fundo or (lambda f: threading.Thread(target=f, daemon=True).start())
+        self.modo = ModoJogo()
+        self.forcado = False            # "Morrigan, modo jogo"
+        self.pausa_ate = -1e9
+        self.tamanho_cerebro = 6 * 2**30  # atualizado quando o Ollama informa
+        self._total_placa: int | None = None
+        self._parar = threading.Event()
+
+    @property
+    def ativo(self) -> bool:
+        return self.modo.ativo
+
+    @property
+    def motivo(self) -> str:
+        return self.modo.motivo
+
+    def aplicar(self, ligar: bool, motivo: str = "") -> str:
+        with self.trava:
+            modelo = self.cerebro.modo_jogo(ligar, self.cfg.jogo_modelo_leve)
+        log.info("modo jogo %s%s -> cérebro: %s", "ligado" if ligar else "desligado",
+                 f" ({motivo})" if motivo else "", modelo)
+        self.ao_mudar(ligar, modelo)
+        if not ligar and self.pode_aquecer():
+            self._em_fundo(self.cerebro.aquecer)  # pronto para a próxima conversa
+        return modelo
+
+    def passo(self) -> None:
+        """Uma checagem: entra se você estiver jogando; sai quando o cérebro couber de novo."""
+        agora = self._relogio()
+        if not self.cfg.jogo_automatico or self.forcado or agora < self.pausa_ate:
+            return
+        if self._total_placa is None:
+            self._total_placa = self._total()
+        motivo = self._verificar(self.cfg.jogo_processos)
+        m = self._memoria()
+        if m.cerebro_na_placa + m.cerebro_na_ram > 2**30 and self.cerebro.modelo == self.cfg.ollama_modelo:
+            self.tamanho_cerebro = m.cerebro_na_placa + m.cerebro_na_ram  # tamanho real do grande
+        # A conta "cabe" é pessimista (o Windows tira coisas do Edge/papel de parede para
+        # abrir espaço): serve só para ajudar a SAIR do modo jogo, nunca para entrar.
+        cabe = cabe_o_cerebro(m.outros_na_placa, self.tamanho_cerebro, self._total_placa)
+        acao = self.modo.atualizar(motivo, cabe, m.outros_na_placa, agora)
+        if acao:
+            self.aplicar(acao == "entrar", motivo)
+
+    def _passo_seguro(self) -> None:
+        try:
+            self.passo()
+        except Exception:
+            log.exception("vigia do modo jogo")
+
+    def primeira_volta(self) -> None:
+        """O cérebro grande só é carregado depois da 1ª checagem: se você já estiver jogando, nem ocupa a placa."""
+        self._passo_seguro()
+        if self.pode_aquecer() and not self.ativo:
+            self._em_fundo(self.cerebro.aquecer)
+
+    def _vigiar(self) -> None:
+        self.primeira_volta()
+        while not self._parar.wait(self.INTERVALO):
+            self._passo_seguro()
+
+    def iniciar(self) -> None:
+        self._em_fundo(self._vigiar)
+
+    def parar(self) -> None:
+        self._parar.set()
+
+    def ligar_manual(self) -> None:
+        self.forcado = True
+        if not self.modo.ativo:
+            self.modo.ativo, self.modo.motivo = True, "pedido"
+            self.aplicar(True, "pedido")
+
+    def desligar_manual(self) -> None:
+        self.forcado = False
+        self.pausa_ate = self._relogio() + self.PAUSA_MANUAL
+        if self.modo.ativo:
+            self.modo.ativo, self.modo.motivo = False, ""
+            self.aplicar(False)

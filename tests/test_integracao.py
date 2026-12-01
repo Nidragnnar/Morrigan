@@ -54,3 +54,12 @@ def test_cerebro_escolhe_comando(tmp_path):
     assert m.processar("consulta o calendário pra mim") is False
     assert cerebro.frases == ["consulta o calendário pra mim"]
     assert m.voz.falas[-1].startswith("Hoje é")
+
+
+def test_modo_jogo_pelo_laco(tmp_path):
+    m = montar_morrigan(Config(), tmp_path)
+    m.processar("modo jogo")
+    assert m.jogo.ativo and m.cerebro.modelo == Config().jogo_modelo_leve
+    assert m.voz.falas[-1].startswith("Modo jogo ligado")
+    m.processar("sai do modo jogo")
+    assert not m.jogo.ativo and m.voz.falas[-1].startswith("Modo jogo desligado")
