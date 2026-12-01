@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
+import logging
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Callable
 
+from .. import pc
 from ..comandos import Comando
+
+log = logging.getLogger("morrigan.habilidades")
+
+
+class Encerrar(Exception):
+    """Pedido para fechar a própria Morrigan."""
+
+
+# Uma regra devolve PARAR para encerrar a busca sem comando (a frase vai para o cérebro).
+PARAR = object()
 
 
 @dataclass(frozen=True)
 class Regra:
     """funcao(t, original): t = frase normalizada (já preparada); original = como foi falada."""
     prioridade: int
-    funcao: Callable[[str, str], Comando | None]
+    funcao: Callable[[str, str], Any]  # Comando, None (segue) ou PARAR
 
 
 @dataclass(frozen=True)
@@ -36,6 +49,26 @@ class Contexto:
     relogio: Callable[[], datetime] = datetime.now
     llm: Callable[[str, str], str] | None = None
     nucleo: Any = None
+    estado: dict = field(default_factory=dict)  # o que precisa durar entre um pedido e outro
+
+
+def achar_app_relendo(ctx: Contexto, falado: str):
+    """Não achou o programa: relê o Menu Iniciar (algo pode ter sido instalado) e tenta de novo.
+
+    Relê no máximo uma vez por minuto (a leitura leva ~2 s)."""
+    agora = time.monotonic()
+    if agora - ctx.estado.get("apps_relidos", -1e9) < 60:
+        return None
+    ctx.estado["apps_relidos"] = agora
+    try:
+        novos = pc.listar_apps()
+    except Exception as e:
+        log.warning("reler programas: %s", e)
+        return None
+    if novos:
+        log.info("programas relidos: %d -> %d", len(ctx.apps), len(novos))
+        ctx.apps[:] = novos  # mesma lista: quem guardou a referência vê os novos
+    return pc.achar_app(falado, ctx.apps, ctx.cfg.apelidos)
 
 
 def _sem_execucao(cmd: Comando, ctx: Contexto) -> str:

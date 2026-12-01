@@ -10,20 +10,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import pc
+from . import habilidades, pc
 from .comandos import Comando
 from .roteador import interpretar
 from .texto import normalizar, termo_da_frase  # noqa: F401
 from .config import Config
+from .habilidades.base import Contexto, Encerrar, achar_app_relendo  # noqa: F401 (Encerrar reexportado)
 from .falas import DIAS, MESES, data_falada, duracao_falada, hora_falada  # noqa: F401
 
 log = logging.getLogger("morrigan.executor")
 
 SIM = {"sim", "pode", "confirmo", "confirma", "isso", "claro", "manda", "pode sim", "sim pode", "com certeza"}
-
-
-class Encerrar(Exception):
-    pass
 
 
 SITES = {
@@ -50,7 +47,8 @@ class Executor:
         self.relogio = relogio
         self.agenda = Agenda(arquivo_agenda, avisar, relogio)
         self.memoria = Memoria(arquivo_memoria)
-        self._apps_relidos = -1e9  # última releitura do Menu Iniciar
+        self._estado: dict = {}  # estado das habilidades (ex.: última releitura do Menu Iniciar)
+        self.nucleo = None  # a Morrigan (voz, modo jogo...), quando roda de verdade
         # Tarefas de texto livre no cérebro (traduzir, resumir): llm(instrução, texto) -> texto.
         self.llm: Callable[[str, str], str] | None = None
 
@@ -90,22 +88,11 @@ class Executor:
         return self.llm("Resuma o texto em português, em 2 ou 3 frases curtas para ler em voz alta.", texto)
 
     def achar_app_relendo(self, falado: str):
-        """Não achou o programa: relê o Menu Iniciar (algo pode ter sido instalado) e tenta de novo.
+        return achar_app_relendo(self.contexto(), falado)
 
-        Relê no máximo uma vez por minuto (a leitura leva ~2 s)."""
-        agora = time.monotonic()
-        if agora - self._apps_relidos < 60:
-            return None
-        self._apps_relidos = agora
-        try:
-            novos = pc.listar_apps()
-        except Exception as e:
-            log.warning("reler programas: %s", e)
-            return None
-        if novos:
-            log.info("programas relidos: %d -> %d", len(self.apps), len(novos))
-            self.apps[:] = novos  # mesma lista: quem guardou a referência vê os novos
-        return pc.achar_app(falado, self.apps, self.cfg.apelidos)
+    def contexto(self) -> Contexto:
+        return Contexto(self.cfg, self.apps, self.agenda, self.memoria, self.perguntar, self.confirmar,
+                        self.avisar, self.relogio, self.llm, self.nucleo, self._estado)
 
     def personalizado(self, frase: str, profundidade: int = 0) -> str | None:
         """Rotinas e comandos do config ([rotinas] e [comandos]). None = não é personalizado."""
@@ -281,9 +268,13 @@ class Executor:
         return f"Faltam {falta}." + (f" Há mais {len(itens) - 1} na fila." if len(itens) > 1 else "")
 
     def executar(self, c: Comando) -> str:
+        dono = habilidades.por_acao().get(c.acao)
+        if dono is not None and dono.nome != "legado":
+            return dono.executar(c, self.contexto())
+        return self._executar_legado(c)
+
+    def _executar_legado(self, c: Comando) -> str:
         a = c.acao
-        if a == "encerrar":
-            raise Encerrar
         if a in ("lembrete", "timer", "soneca", "agendar", "lembretes_listar", "timer_cancelar", "timer_restante"):
             return self._lembretes(c)
         if a == "datas":

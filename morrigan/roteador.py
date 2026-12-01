@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from . import habilidades
 from .comandos import Comando
-from .habilidades.base import Etapa, Regra
+from .habilidades.base import PARAR, Etapa, Regra
 from .texto import normalizar, termo_da_frase, trecho_original
 
 # Preparo da frase (antes de qualquer habilidade).
@@ -30,6 +30,8 @@ def rotear(texto: str, passos: list[Regra | Etapa]) -> Comando | None:
                 return None
             continue
         cmd = p.funcao(t, texto)
+        if cmd is PARAR:
+            return None
         if cmd is not None:
             return cmd
     return None
