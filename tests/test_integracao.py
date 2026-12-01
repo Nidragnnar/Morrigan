@@ -1,0 +1,56 @@
+"""O laço principal de ponta a ponta (frase -> regra ou cérebro -> executor -> fala), com peças falsas."""
+
+from morrigan import pc
+from morrigan.comandos import Comando
+from morrigan.config import Config
+
+from falsos import CerebroFalso, VozFalsa, montar_morrigan
+
+
+def test_comando_por_regra_fala_resultado(tmp_path):
+    m = montar_morrigan(Config(), tmp_path)
+    assert m.processar("que horas são") is False
+    assert m.voz.falas[-1].startswith(("São", "É"))
+
+
+def test_conversa_pelo_cerebro_em_fluxo(tmp_path):
+    cerebro = CerebroFalso([(None, "Buracos negros são densos. Nem a luz escapa.")])
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro)
+    assert m.processar("o que é um buraco negro?") is True
+    assert cerebro.frases == ["o que é um buraco negro?"]
+    assert m.voz.falas == ["Buracos negros são densos.", "Nem a luz escapa."]
+    assert m.ultima_fala == "Buracos negros são densos. Nem a luz escapa."
+
+
+def test_desligar_pede_confirmacao_no_laco(tmp_path, monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(pc, "desligar", lambda **k: chamadas.append(k))
+    m = montar_morrigan(Config(), tmp_path, respostas_usuario=["não"])
+    m.processar("desliga o computador")
+    assert m.voz.falas == ["Quer mesmo desligar o computador?", "Tudo bem, cancelei."]
+    assert chamadas == []
+
+
+def test_excecao_na_acao_nao_derruba(tmp_path):
+    m = montar_morrigan(Config(), tmp_path)
+
+    def quebra(cmd):
+        raise RuntimeError("falhou")
+    m.executor.executar = quebra
+    m.processar("que horas são")
+    assert m.voz.falas[-1] == "Não consegui fazer isso."
+
+
+def test_atalho_corta_resposta(tmp_path):
+    cerebro = CerebroFalso([(None, "Primeira frase longa. Segunda frase. Terceira frase.")])
+    m = montar_morrigan(Config(), tmp_path, voz=VozFalsa(interromper_apos=1), cerebro=cerebro)
+    m.processar("me conta uma história")
+    assert m.voz.falas == ["Primeira frase longa."]
+
+
+def test_cerebro_escolhe_comando(tmp_path):
+    cerebro = CerebroFalso([(Comando("data"), "")])
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro)
+    assert m.processar("consulta o calendário pra mim") is False
+    assert cerebro.frases == ["consulta o calendário pra mim"]
+    assert m.voz.falas[-1].startswith("Hoje é")
