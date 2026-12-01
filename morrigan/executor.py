@@ -52,24 +52,6 @@ class Executor:
         # Tarefas de texto livre no cérebro (traduzir, resumir): llm(instrução, texto) -> texto.
         self.llm: Callable[[str, str], str] | None = None
 
-    def _pomodoro(self, foco: int, rodadas: int = 4, pausa: int = 300, pausa_longa: int = 900) -> str:
-        """Agenda o ciclo inteiro: foco, pausa curta... e pausa longa no fim."""
-        from datetime import timedelta
-        self.agenda.cancelar("pomodoro")  # um ciclo por vez
-        t = self.relogio()
-        for r in range(1, rodadas + 1):
-            t += timedelta(seconds=foco)
-            if r < rodadas:
-                self.agenda.adicionar(t, f"Pomodoro: fim do foco {r} de {rodadas}. Pausa de "
-                                         f"{duracao_falada(pausa)}.", tipo="aviso")
-                t += timedelta(seconds=pausa)
-                self.agenda.adicionar(t, f"Pomodoro: fim da pausa. Foco {r + 1} de {rodadas}.", tipo="aviso")
-            else:
-                self.agenda.adicionar(t, f"Pomodoro: ciclo completo! Pausa longa de {duracao_falada(pausa_longa)}.",
-                                      tipo="aviso")
-        return (f"Pomodoro começando: {rodadas} rodadas de {duracao_falada(foco)} de foco, com pausas de "
-                f"{duracao_falada(pausa)}. Para parar, diga: cancela o pomodoro.")
-
     def _selecao(self, c: Comando) -> str:
         """Lê, traduz ou resume o texto selecionado na janela em foco."""
         texto = pc.texto_selecionado()
@@ -281,8 +263,6 @@ class Executor:
             return self.datas(c.alvo, c.hora)
         if a in ("ler_selecao", "traduzir", "resumir"):
             return self._selecao(c)
-        if a == "pomodoro":
-            return self._pomodoro(int(c.valor or 1500))
         if a == "versao":
             from . import DATA_VERSAO, __version__
             ano, mes, dia = (int(x) for x in DATA_VERSAO.split("-"))
