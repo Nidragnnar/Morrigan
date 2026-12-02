@@ -12,19 +12,49 @@ from morrigan.executor import Executor
 class VozFalsa:
     pode_falar_de_outra_thread = True
 
-    def __init__(self, interromper_apos: int | None = None) -> None:
+    def __init__(self, interromper_apos: int | None = None, dito: str | None = None) -> None:
         self.falas: list[str] = []
         self.falando = threading.Event()
         self._interromper_apos = interromper_apos  # simula o atalho depois de N falas
+        self.dito = dito  # não None: o corte foi você falando por cima (o que a vigia ouviu)
+        self.ultimo_texto = ""
 
     def falar(self, texto: str) -> None:
         self.falas.append(texto)
+        self.ultimo_texto = texto
 
     def foi_interrompida(self) -> bool:
         return self._interromper_apos is not None and len(self.falas) >= self._interromper_apos
 
     def parar(self) -> None:
         pass
+
+
+class VigiaFalsa:
+    """Entrega uma vez o que a VozFalsa 'ouviu' por cima (o 'áudio' já é o texto)."""
+
+    def __init__(self, voz: VozFalsa, demora: float = 0.0, ordem: list | None = None) -> None:
+        self.voz, self.demora, self.ordem = voz, demora, ordem
+        self._entregue = False
+
+    @property
+    def disparou(self) -> bool:
+        return self.voz.dito is not None and self.voz.foi_interrompida() and not self._entregue
+
+    def pegar(self, timeout: float = 20.0):
+        if not self.disparou:
+            return None
+        import time
+        time.sleep(self.demora)
+        self._entregue = True
+        if self.ordem is not None:
+            self.ordem.append("pegar")
+        return self.voz.dito
+
+
+class OuvidoFalso:
+    def transcrever(self, audio) -> str:
+        return audio
 
 
 class CerebroFalso:
@@ -72,7 +102,7 @@ class MicFalso:
         pass
 
 
-def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuario=()) -> Morrigan:
+def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuario=(), vigia=None) -> Morrigan:
     """Morrigan sem carregar modelos; respostas_usuario = o que você 'fala' quando ela pergunta."""
     m = Morrigan.__new__(Morrigan)
     m.cfg = cfg
@@ -88,7 +118,9 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
     m.tem_cerebro = True
     m.apps = list(apps)
     m.mic = MicFalso()
-    respostas = list(respostas_usuario)
+    m.vigia = vigia
+    m.ouvido = OuvidoFalso()
+    respostas = m.respostas_usuario = list(respostas_usuario)
     m._ouvir = lambda espera: respostas.pop(0) if respostas else ""
     m.executor = Executor(cfg, m.apps, m._perguntar, m._avisar,
                           arquivo_agenda=pasta / "lembretes.json", arquivo_memoria=pasta / "memoria.json")
