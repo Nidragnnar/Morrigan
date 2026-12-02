@@ -251,3 +251,8 @@ def test_config_padrao_e_discreta(tmp_path, monkeypatch):
     assert Config().personalidade == "discreta"
     (tmp_path / "config.toml").write_text('[personalidade]\nintensidade = "afiada"\n', encoding="utf-8")
     assert carregar(tmp_path / "config.toml").personalidade == "afiada"
+
+
+def test_fala_de_molde_comeca_com_maiuscula(tmp_path):
+    p = _persona(tmp_path, texto='[x]\nbase = ["{termo} no YouTube."]\n')
+    assert p.falar(Evento("x", "Procurando lofi no YouTube.", {"termo": "lofi"})) == "Lofi no YouTube."

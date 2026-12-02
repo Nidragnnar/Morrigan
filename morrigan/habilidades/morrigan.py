@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from ..comandos import Comando, duracao
 from ..falas import MESES
-from .base import Contexto, Habilidade, Regra
+from .base import Contexto, Evento, Habilidade, Regra
 
 
 def _nao_perturbe(t: str, original: str) -> Comando | None:
@@ -46,41 +46,41 @@ def versao() -> str:
     return f"Sou a Morrigan versão {__version__}, de {dia} de {MESES[mes - 1]} de {ano}."
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if c.acao == "versao":
-        return versao()
+        return Evento("morrigan.versao", versao(), conteudo=True)
     n = ctx.nucleo
     if n is None:  # sem a Morrigan rodando (testes do executor)
-        return "Ainda não sei fazer isso."
+        return Evento("morrigan.erro", "Ainda não sei fazer isso.", direto=True)
     if c.acao == "repetir":
         if not n.ultima_fala:
-            return "Ainda não falei nada."
+            return Evento("morrigan.erro", "Ainda não falei nada.", direto=True)
         n._falar(n.ultima_fala, guardar=False)
         return ""
     if c.acao == "voz_ajuste":
         frase = {"devagar": "Assim, mais devagar, está melhor?", "rapido": "Assim, mais rápido, está melhor?",
                  "baixo": "Assim está melhor?", "alto": "Assim está melhor?"}.get(c.alvo)
         if frase is None:  # alvo estranho: não mexe (ajustar grava no config)
-            return "Não entendi como mudar a voz."
+            return Evento("morrigan.erro", "Não entendi como mudar a voz.", direto=True)
         n.voz.ajustar(c.alvo)
-        return frase
+        return Evento("voz.ajustada", frase)
     if c.acao == "diagnostico":
         return n.diagnostico()
     if c.acao == "modo_jogo":
         if c.valor:
             n.jogo.ligar_manual()
-            return "Modo jogo ligado. Liberei a placa de vídeo; para conversar uso o cérebro leve."
+            return Evento("jogo.ligado", "Modo jogo ligado. Liberei a placa de vídeo; para conversar uso o cérebro leve.")
         n.jogo.desligar_manual()
-        return "Modo jogo desligado. O cérebro completo está voltando."
+        return Evento("jogo.desligado", "Modo jogo desligado. O cérebro completo está voltando.")
     if c.acao == "nao_perturbe":
         if not c.valor:
             n.silencio_ate = None
             n._estado("esperando")
-            return "Voltei. Pode me chamar."
+            return Evento("silencio.desligado", "Voltei. Pode me chamar.")
         n.silencio_ate = datetime.now() + timedelta(seconds=int(c.valor))
         from ..agenda import hora_curta
-        return (f"Certo, não vou atender pelo nome até as {hora_curta(n.silencio_ate)}. "
-                f"Lembretes só na tela. Para me chamar, use o atalho.")
+        return Evento("silencio.ligado", f"Certo, não vou atender pelo nome até as {hora_curta(n.silencio_ate)}. "
+                      f"Lembretes só na tela. Para me chamar, use o atalho.", conteudo=True)
     # reiniciar_morrigan
     n._falar("Reiniciando.")
     n.reiniciar()

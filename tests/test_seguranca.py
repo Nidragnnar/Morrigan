@@ -150,5 +150,5 @@ def test_voz_ajuste_com_alvo_estranho_nao_mexe_na_voz():
         class voz:
             ajustar = staticmethod(ajustes.append)
     ctx = Contexto(Config(), [], None, None, lambda p: "", lambda p: False, lambda f: None, nucleo=Nucleo())
-    assert hab.executar(Comando("voz_ajuste", "mais devagar"), ctx) == "Não entendi como mudar a voz."
+    assert hab.executar(Comando("voz_ajuste", "mais devagar"), ctx).padrao == "Não entendi como mudar a voz."
     assert ajustes == []

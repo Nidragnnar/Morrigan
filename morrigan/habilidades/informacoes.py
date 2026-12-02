@@ -7,7 +7,7 @@ import re
 
 from ..comandos import Comando
 from ..falas import data_falada, hora_falada
-from .base import Contexto, Etapa, Habilidade, Regra
+from .base import Contexto, Etapa, Evento, Habilidade, Regra
 
 log = logging.getLogger("morrigan.habilidades")
 
@@ -66,23 +66,25 @@ def resumo(ctx: Contexto) -> str:
     return " ".join(partes)
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     a = c.acao
     if a == "resumo":
-        return resumo(ctx)
+        return Evento("info.resumo", resumo(ctx), conteudo=True)
     if a == "clima":
         from ..clima import previsao
         try:
-            return previsao(ctx.cfg.cidade, c.alvo or "hoje")
+            return Evento("info.clima", previsao(ctx.cfg.cidade, c.alvo or "hoje"), conteudo=True)
         except Exception as e:  # sem internet etc.
             log.warning("clima: %s", e)
-            return "Não consegui ver o clima agora. Verifique a internet."
+            return Evento("info.sem_internet", "Não consegui ver o clima agora. Verifique a internet.", direto=True)
     from .. import info
     try:
-        return info.cotacao(c.alvo) if a == "cotacao" else info.noticias()
+        if a == "cotacao":
+            return Evento("info.cotacao", info.cotacao(c.alvo), conteudo=True)
+        return Evento("info.noticias", info.noticias(), conteudo=True)
     except Exception as e:
         log.warning("%s: %s", a, e)
-        return "Não consegui buscar isso agora. Verifique a internet."
+        return Evento("info.sem_internet", "Não consegui buscar isso agora. Verifique a internet.", direto=True)
 
 
 ACOES = ("cotacao", "noticias", "resumo", "clima")

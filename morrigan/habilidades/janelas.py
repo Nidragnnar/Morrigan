@@ -6,7 +6,7 @@ import re
 
 from .. import pc
 from ..comandos import Comando, _limpar_alvo
-from .base import Contexto, Habilidade, Regra, achar_app_relendo
+from .base import Contexto, Evento, Habilidade, Regra, achar_app_relendo
 
 
 def _janelas(t: str, original: str) -> Comando | None:
@@ -22,7 +22,7 @@ def _janelas(t: str, original: str) -> Comando | None:
     return None
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if c.acao == "focar":
         achadas = pc.janelas_do(c.alvo, ctx.apps, ctx.cfg.apelidos)
         if achadas:
@@ -31,8 +31,8 @@ def executar(c: Comando, ctx: Contexto) -> str:
         app = pc.achar_app(c.alvo, ctx.apps, ctx.cfg.apelidos) or achar_app_relendo(ctx, c.alvo)
         if app:  # não estava aberto: abre
             pc.abrir_app(app)
-            return f"{app.nome} não estava aberto. Abrindo."
-        return f"Não achei {c.alvo} aberto."
+            return Evento("focar.abrindo", f"{app.nome} não estava aberto. Abrindo.", {"nome": app.nome})
+        return Evento("focar.nao_achou", f"Não achei {c.alvo} aberto.", {"nome": c.alvo}, direto=True)
     if c.acao == "janela":
         hwnd = pc.janela_atual()
         if hwnd:

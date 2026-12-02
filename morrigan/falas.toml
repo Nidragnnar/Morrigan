@@ -100,7 +100,7 @@ comentario = ["Em {duracao}. Pode esquecer à vontade, eu não esqueço.", "Te l
 
 [lembrete.agendado]
 base = ["Certo, te lembro {quando}.", "Anotado: {quando}."]
-comentario = ["Anotado, {quando}. Não vai escapar de mim.", "{quando}, combinado. Sem desculpas depois."]
+comentario = ["Anotado, {quando}. Não vai escapar de mim.", "Combinado, {quando}. Sem desculpas depois."]
 
 [alarme.agendado]
 base = ["Certo, alarme para {quando}.", "Alarme marcado para {quando}."]
@@ -139,3 +139,113 @@ comentario = ["Hora de foco."]
 [datas.resposta]
 dose = "rara"
 comentario = ["Fiz as contas."]
+
+# ----- Memória -----
+
+[memoria.guardou]
+base = ["Pode deixar, vou lembrar.", "Guardado.", "Anotado, vou lembrar."]
+comentario = ["Guardado. Eu presto atenção, sabe.", "Anotado. Não esqueço com facilidade."]
+
+[memoria.ja_sabia]
+base = ["Isso eu já sabia.", "Já estava guardado."]
+comentario = ["Isso eu já sabia. Você me contou, lembra?"]
+
+[memoria.nome]
+dose = "nunca"
+base = ["Prazer, {nome_usuario}. Vou lembrar."]
+
+[memoria.lista]
+dose = "rara"
+comentario = ["Prestei atenção."]
+
+[memoria.vazia]
+dose = "nunca"
+
+[memoria.esqueceu]
+dose = "rara"
+base = ["Esqueci.", "Pronto, esqueci."]
+comentario = ["Esqueci. Ou pelo menos vou fingir muito bem."]
+
+# ----- Sistema -----
+
+[print.ok]
+base = ["Print salvo na pasta Imagens, Screenshots.", "Print salvo em Imagens, Screenshots."]
+comentario = ["Capturado. Fica em Imagens, Screenshots, como prova."]
+
+[energia.agendado]
+dose = "nunca"
+
+[energia.cancelado]
+dose = "rara"
+base = ["Cancelado.", "Cancelado. Fico por aqui."]
+comentario = ["Cancelado. Ainda bem, eu estava gostando da conversa."]
+
+# ----- Janelas -----
+
+[focar.abrindo]
+dose = "rara"
+base = ["{nome} não estava aberto. Abrindo.", "{nome} estava fechado, já estou abrindo."]
+comentario = ["{nome} nem estava aberto. Abrindo, então."]
+
+# ----- Informações e contas -----
+
+[info.resumo]
+dose = "nunca"
+
+[info.clima]
+dose = "rara"
+comentario = ["Olhei o céu por você."]
+
+[info.cotacao]
+dose = "rara"
+comentario = ["Notícias do seu bolso."]
+
+[info.noticias]
+dose = "rara"
+comentario = ["O mundo, em resumo."]
+
+[contas.resultado]
+dose = "rara"
+comentario = ["Fácil."]
+
+# ----- Texto selecionado: nunca comenta (é o seu texto) -----
+
+[selecao.lida]
+dose = "nunca"
+
+[selecao.traduzida]
+dose = "nunca"
+
+[selecao.resumida]
+dose = "nunca"
+
+# ----- Sobre ela -----
+
+[morrigan.versao]
+dose = "rara"
+comentario = ["Em resumo, eu."]
+
+[voz.ajustada]
+dose = "nunca"
+
+[jogo.ligado]
+dose = "rara"
+base = ["Modo jogo ligado. Liberei a placa de vídeo; para conversar uso o cérebro leve."]
+comentario = ["Modo jogo ligado. A placa é toda sua; eu fico com o cérebro leve. Boa partida."]
+
+[jogo.desligado]
+dose = "rara"
+base = ["Modo jogo desligado. O cérebro completo está voltando."]
+comentario = ["Modo jogo desligado. Ganhou, espero."]
+
+[silencio.ligado]
+dose = "nunca"
+
+[silencio.desligado]
+base = ["Voltei. Pode me chamar.", "Estou de volta. Pode chamar."]
+comentario = ["Voltei. O silêncio não combinava comigo mesmo."]
+
+[morrigan.pronta]
+dose = "nunca"
+base = ["Morrigan pronta.", "Pronta.", "Oi, {nome_usuario}. Morrigan pronta.", "Pronta, {nome_usuario}."]
+madrugada = ["Pronta. Mesmo a essa hora."]
