@@ -22,6 +22,9 @@ abaixar_ao_ouvir = true
 modelo = "small"
 # Parte do nome do microfone (ex.: "fifine"). Vazio = o padrão do Windows.
 microfone = ""
+# Falar por cima da Morrigan faz ela parar e ouvir. Com caixa de som (sem fone), desligue:
+# ela pode se ouvir e parar sozinha.
+interromper_com_voz = true
 
 [voz]
 # "piper" (masculina, a mais rápida), "kokoro" (feminina ou masculina, mais natural,

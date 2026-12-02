@@ -34,3 +34,17 @@ def test_intensidade_com_acento_e_invalida(tmp_path, monkeypatch):
         assert carregar(arq).personalidade == esperado
     arq.write_text('personalidade = "afiada"\n', encoding="utf-8")  # no topo, sem seção
     carregar(arq)  # não pode quebrar
+
+
+def test_interromper_com_voz(tmp_path):
+    from morrigan.config import Config, carregar
+    assert Config().interromper_com_voz is True
+    arq = tmp_path / "config.toml"
+    arq.write_text("[ouvido]\ninterromper_com_voz = false\n", encoding="utf-8")
+    assert carregar(arq).interromper_com_voz is False
+
+
+def test_config_toml_tem_interromper():
+    from morrigan.config import RAIZ, carregar
+    assert "interromper_com_voz = true" in (RAIZ / "config.toml").read_text(encoding="utf-8")
+    assert carregar(RAIZ / "config.toml").interromper_com_voz is True

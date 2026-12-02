@@ -22,6 +22,7 @@ class Config:
     abaixar_ao_ouvir: bool = True
     modelo_ouvido: str = "small"
     microfone: str = ""
+    interromper_com_voz: bool = True  # falar por cima dela faz ela parar e ouvir
     motor_voz: str = "piper"
     piper_modelo: Path = RAIZ / "vozes" / "pt_BR-faber-medium.onnx"
     piper_lentidao: float = 0.95
@@ -121,6 +122,7 @@ def carregar(caminho: Path | None = None) -> Config:
     c.abaixar_ao_ouvir = bool(e.get("abaixar_ao_ouvir", c.abaixar_ao_ouvir))
     c.modelo_ouvido = o.get("modelo", c.modelo_ouvido)
     c.microfone = o.get("microfone", c.microfone)
+    c.interromper_com_voz = bool(o.get("interromper_com_voz", c.interromper_com_voz))
     c.motor_voz = v.get("motor", c.motor_voz)
     if "piper_modelo" in v:
         p = Path(v["piper_modelo"])
