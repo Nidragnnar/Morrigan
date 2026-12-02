@@ -152,3 +152,22 @@ def test_voz_ajuste_com_alvo_estranho_nao_mexe_na_voz():
     ctx = Contexto(Config(), [], None, None, lambda p: "", lambda p: False, lambda f: None, nucleo=Nucleo())
     assert hab.executar(Comando("voz_ajuste", "mais devagar"), ctx).padrao == "Não entendi como mudar a voz."
     assert ajustes == []
+
+
+@pytest.mark.parametrize("cmd, regra, cerebro, rotina", [
+    (Comando("memorizar", "eu gosto de café"), LIVRE, CONFIRMAR, BLOQUEADO),
+    (Comando("memoria_corrigir", "eu prefiro chá"), LIVRE, LIVRE, BLOQUEADO),  # a habilidade sempre confirma
+    (Comando("memoria_esquecer", "ultima"), LIVRE, CONFIRMAR, BLOQUEADO),
+    (Comando("memoria_pausar", valor=1), LIVRE, LIVRE, LIVRE),
+])
+def test_tabela_de_risco_memoria(cmd, regra, cerebro, rotina):
+    from dataclasses import replace
+    assert avaliar(replace(cmd, origem="regra"), CONHECIDAS) == regra
+    assert avaliar(replace(cmd, origem="cerebro"), CONHECIDAS) == cerebro
+    assert avaliar(replace(cmd, origem="rotina"), CONHECIDAS) == rotina
+
+
+def test_cerebro_memorizar_pede_confirmacao():
+    ex, perguntas = _executor(["não"])
+    assert ex.executar(Comando("memorizar", "eu gosto de café", origem="cerebro")) == "Tudo bem, cancelei."
+    assert perguntas == ["Quer que eu guarde que eu gosto de café?"] and ex.memoria.textos() == []

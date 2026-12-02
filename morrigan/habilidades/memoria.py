@@ -1,4 +1,4 @@
-"""Memória: guardar, listar e esquecer o que você conta para a Morrigan."""
+"""Memória: guardar, corrigir, consultar (por assunto) e esquecer o que você conta para a Morrigan."""
 
 from __future__ import annotations
 
@@ -8,8 +8,31 @@ from ..comandos import Comando, _trecho_original
 from ..texto import normalizar
 from .base import Contexto, Evento, Habilidade, Regra
 
+# "o que você sabe sobre meu projeto" -> assunto da memória.
+_ASSUNTO_FALADO = {
+    "projeto": "projetos", "projetos": "projetos", "trabalho": "projetos",
+    "preferencia": "preferencias", "preferencias": "preferencias", "gosto": "preferencias", "gostos": "preferencias",
+    "rotina": "rotina", "dia a dia": "rotina",
+    "pessoas": "pessoas", "familia": "pessoas", "amigos": "pessoas",
+}
+_NOME_ASSUNTO = {"voce": "sobre você", "preferencias": "preferências", "projetos": "de projetos",
+                 "pessoas": "sobre pessoas", "rotina": "de rotina"}
+_TITULO_ASSUNTO = {"voce": "Sobre você", "preferencias": "Sobre suas preferências", "projetos": "Sobre seus projetos",
+                   "pessoas": "Sobre as pessoas", "rotina": "Sobre sua rotina"}
+
 
 def _memoria(t: str, original: str) -> Comando | None:
+    # Corrigir: "corrige: eu prefiro chá", "atualiza que ..." ("atualiza a página" é tecla).
+    m = re.match(r"^(?:corri[gj]\w*(?: que)?|atualiz\w* que)\s+(.+)$", t)
+    if m:
+        return Comando("memoria_corrigir", _trecho_original(original, m.group(1)))
+    # "esquece isso" / "esquece o que eu acabei de falar": a última lembrança + a conversa recente.
+    if re.fullmatch(r"esquec\w* (?:isso|o que eu (?:acabei de|te) (?:falar|dizer|disse|contar|contei|falei))", t):
+        return Comando("memoria_esquecer", "ultima")
+    if re.fullmatch(r"(?:nao guard\w* nada(?: por hoje| hoje)?|para de sugerir|pare de sugerir)", t):
+        return Comando("memoria_pausar", valor=1)
+    if re.fullmatch(r"(?:pode )?volt\w* a sugerir", t):
+        return Comando("memoria_pausar", valor=0)
     # "lembra que eu ...", "meu nome é ...", "o que você sabe sobre mim", "esquece que ...".
     # "lembra que" às vezes sai "lembrei que" no reconhecimento.
     m = re.match(r"^(?:lembr(?:a|e|ei)|guard[ae]|anot[ae]|grav[ae]|memoriz[ae])(?: (?:se|ai|isso))?\s+(?:que|isso|disso)\s+(.+)$", t)
@@ -20,26 +43,87 @@ def _memoria(t: str, original: str) -> Comando | None:
         return Comando("memorizar", "Meu nome é " + _trecho_original(original, m.group(1)))
     if re.search(r"\bo que (?:voce|vc) (?:sabe|lembra|guardou) (?:sobre|de) mim\b|\bo que (?:voce|vc) sabe de mim\b", t):
         return Comando("memoria_listar")
+    # Só com possessivo ("meu gato"): "o que você sabe sobre buracos negros" é pergunta para o cérebro.
+    m = re.search(r"\bo que (?:voce|vc) (?:sabe|lembra) (?:sobre|de|do|da) (?:o |a |os |as )?(?:meu|minha|meus|minhas) (.+)$", t)
+    if m:
+        termo = m.group(1).strip()
+        assunto = _ASSUNTO_FALADO.get(termo)
+        return Comando("memoria_listar", assunto or "busca:" + _trecho_original(original, termo))
     m = re.match(r"^esquec\w*\s+(?:(tudo)(?: (?:sobre|de) mim)?|(?:que|o que|isso de|sobre)\s+(.+))$", t)
     if m:
         return Comando("memoria_esquecer", "tudo" if m.group(1) else _trecho_original(original, m.group(2)))
     return None
 
 
+def _listar(c: Comando, ctx: Contexto) -> Evento:
+    mem = ctx.memoria
+    if c.alvo.startswith("busca:") or c.alvo in _TITULO_ASSUNTO:
+        if c.alvo.startswith("busca:"):
+            fatos, titulo = mem.buscar(c.alvo[6:]), "Sobre isso"
+        else:
+            fatos, titulo = mem.por_assunto(c.alvo), _TITULO_ASSUNTO[c.alvo]
+        if not fatos:
+            return Evento("memoria.nao_achou", "Não sei nada sobre isso ainda.", direto=True)
+        return Evento("memoria.assunto", f"{titulo}: " + "; ".join(fatos[:8]) + "."
+                      + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else ""), conteudo=True)
+    fatos = mem.textos()
+    if not fatos:
+        return Evento("memoria.vazia", "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café.")
+    if len(fatos) <= 8:
+        return Evento("memoria.lista", "Eu sei que: " + "; ".join(fatos) + ".", conteudo=True)
+    partes = [f"{n} {_NOME_ASSUNTO[a]}" for a, n in mem.contagem().items() if n]
+    return Evento("memoria.resumo", f"Sei {len(fatos)} coisas: " + ", ".join(partes) + ". Quer ouvir algum assunto?",
+                  conteudo=True)
+
+
+def _corrigir(c: Comando, ctx: Contexto) -> Evento:
+    novo = c.alvo.strip().rstrip(".")
+    novo = novo[:1].upper() + novo[1:]
+    antigo = ctx.memoria.candidata(novo)
+    if antigo is None:
+        ctx.memoria.adicionar(novo)
+        return Evento("memoria.novo", "Não achei nada parecido; guardei como novo.")
+    if not ctx.confirmar(f"Troco '{antigo}' por '{novo}'?"):
+        return Evento("memoria.mantida", "Tudo bem, deixei como estava.", direto=True)
+    ctx.memoria.substituir(antigo, novo)
+    return Evento("memoria.corrigiu", "Corrigido.")
+
+
+def _esquecer_ultima(ctx: Contexto) -> Evento:
+    ultima = ctx.memoria.esquecer_ultima()
+    cerebro = getattr(ctx.nucleo, "cerebro", None)
+    if cerebro is not None:
+        cerebro.limpar_conversa()  # o que você disse também sai do disco
+    if ultima:
+        return Evento("memoria.esqueceu_ultima", f"Esqueci: {ultima}.", conteudo=True)
+    if cerebro is not None:
+        return Evento("memoria.nada_recente", "Não guardei nada agora há pouco, mas apaguei a nossa conversa recente.",
+                      direto=True)
+    return Evento("memoria.nada_recente", "Não guardei nada agora há pouco.", direto=True)
+
+
 def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if c.acao == "memorizar":
         if not ctx.memoria.adicionar(c.alvo):
             return Evento("memoria.ja_sabia", "Isso eu já sabia.")
+        if ctx.memoria.removido_por_limite:
+            return Evento("memoria.cheia", "Pode deixar, vou lembrar. Minha memória encheu; esqueci a mais antiga: "
+                          f"{ctx.memoria.removido_por_limite}.", conteudo=True)
         nome = ctx.memoria.nome()
         if normalizar(c.alvo).startswith("meu nome e") and nome:
             return Evento("memoria.nome", f"Prazer, {nome}. Vou lembrar.")
         return Evento("memoria.guardou", "Pode deixar, vou lembrar.")
     if c.acao == "memoria_listar":
-        fatos = ctx.memoria.textos()
-        if not fatos:
-            return Evento("memoria.vazia", "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café.")
-        return Evento("memoria.lista", "Eu sei que: " + "; ".join(fatos[:8]) + "."
-                      + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else ""), conteudo=True)
+        return _listar(c, ctx)
+    if c.acao == "memoria_corrigir":
+        return _corrigir(c, ctx)
+    if c.acao == "memoria_pausar":
+        ctx.memoria.pausar(1 if c.valor else 0)
+        if c.valor:
+            return Evento("memoria.pausada", "Certo, sem sugestões até amanhã.")
+        return Evento("memoria.retomada", "Certo, volto a sugerir.")
+    if c.alvo == "ultima":
+        return _esquecer_ultima(ctx)
     # memoria_esquecer ("tudo" já foi confirmado pela segurança)
     fora = ctx.memoria.esquecer(c.alvo)
     if not fora:
@@ -49,6 +133,6 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
     return Evento("memoria.esqueceu", f"Esqueci {len(fora)} coisas.", conteudo=True)  # a contagem fica
 
 
-ACOES = ("memorizar", "memoria_listar", "memoria_esquecer")
+ACOES = ("memorizar", "memoria_listar", "memoria_esquecer", "memoria_corrigir", "memoria_pausar")
 REGRAS = (Regra(70, _memoria),)
 HABILIDADE = Habilidade("memoria", ACOES, REGRAS, executar)
