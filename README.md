@@ -133,6 +133,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `roteador.py` | prepara a frase e passa pelas regras das habilidades, pela prioridade |
 | `habilidades/` | um arquivo por assunto: regras que entendem a frase + execução das ações |
 | `seguranca.py` | decide se a ação executa direto, pede confirmação ou é bloqueada (pela ação e pela origem) |
+| `persona.py`, `falas.toml` | o jeito dela: escolhe a fala de cada resultado (intensidade, hora, repetição) |
 | `executor.py` | despachante: segurança, depois a habilidade dona da ação; rotinas do config |
 | `comandos.py` | o `Comando` e o vocabulário comum (números, teclas, pastas, horas faladas) |
 | `texto.py`, `falas.py` | normalizar texto; falar horas, datas e durações |
@@ -164,6 +165,24 @@ Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoe
 | o resto | direto | direto | direto |
 
 O cérebro nunca roda comandos livres: ele só escolhe entre as ações das habilidades.
+
+### Personalidade e falas
+
+As habilidades não falam direto: devolvem um `Evento` (o que aconteceu, com a frase de sempre em
+`padrao`). A `Persona` escolhe a fala em `morrigan/falas.toml`, conforme `[personalidade]
+intensidade` no config:
+
+- `sobria`: sempre a frase de sempre;
+- `discreta` (padrão): quase sempre curta; às vezes um comentário com ironia leve;
+- `afiada`: o dobro de comentários.
+
+Regras fixas: sem comentário em avisos, erros e confirmações; de madrugada fica mais breve; pedido
+repetido 3 vezes em 10 minutos ganha um comentário (uma vez); a mesma frase não sai duas vezes
+seguidas e um comentário não volta no mesmo dia.
+
+**Como mudar as falas:** edite `morrigan/falas.toml` (cada seção explica o formato no topo do
+arquivo) e reinicie a Morrigan. `python ferramentas\ouvir_falas.py discreta` toca 30 falas
+sorteadas para você ouvir o tom. Arquivo com erro: ela volta às frases de sempre e avisa no log.
 
 ### Como criar uma habilidade
 
@@ -199,7 +218,7 @@ HABILIDADE = Habilidade("minha", ("cara_coroa",), (Regra(255, _regra),), executa
 ## Desenvolvimento
 
 ```powershell
-.venv\Scripts\python.exe -m pytest -q        # 354 testes, ~3,5 s, sem microfone nem som
+.venv\Scripts\python.exe -m pytest -q        # 402 testes, ~4 s, sem microfone nem som
 ```
 
 Roteiros de teste com o PC de verdade (em `ferramentas\`):
@@ -216,6 +235,8 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `teste_cerebro.py` | compara modelos do Ollama nas mesmas frases |
 | `amostras_voz.py` | gera a mesma frase em cada voz, para comparar ouvindo |
 | `medir_inicio.py` | tempo de cada parte da inicialização |
+| `ouvir_falas.py` | toca 30 falas sorteadas da intensidade escolhida (não executa nada) |
+| `teste_personalidade.py` | mede a conversa com personalidade: 12 perguntas, tempo e respostas por modelo |
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
