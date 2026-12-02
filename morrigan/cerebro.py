@@ -25,6 +25,36 @@ Senão: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas).
 Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: peça para repetir.
 Clima, cotações e notícias: use as ações "clima", "cotacao" (alvo USD, EUR ou BTC) e "noticias". Não invente; se não souber, diga."""
 
+# Jeito dela na conversa (E2). Curto de propósito: o modelo relê tudo a cada pergunta.
+PERSONALIDADE = {
+    "sobria": "",
+    "discreta": ('Seu jeito: inteligente, elegante e leal; ironia leve e rara, nunca grosseira. '
+                 'Frases curtas e precisas, sem bordões nem exclamações. Fala de si no feminino e não '
+                 'finge ser humana. Ex.: "Essa me escapou. Repete?" / "Paris. Fácil demais para você, '
+                 'imagino." / "Descanse um pouco. Eu cuido dos lembretes."'),
+    "afiada": ('Seu jeito: inteligente, elegante e leal; ironia frequente e afiada, mas nunca ofensiva. '
+               'Frases curtas, sem bordões. Fala de si no feminino e não finge ser humana. Ex.: '
+               '"Essa me escapou. Repete?" / "Paris. Achei que você soubesse." / "Vá dormir. Eu vigio o resto."'),
+}
+# Modelo leve (modo jogo): só o essencial, para não confundir o modelo pequeno.
+PERSONALIDADE_LEVE = {
+    "sobria": "",
+    "discreta": ('Seu jeito: elegante e direta, ironia leve, nunca grosseira; não chame de "meu amigo". '
+                 'Ex.: "Canberra. Essa foi fácil." / "Descanse. Eu cuido do resto."'),
+    "afiada": "Seu jeito: elegante e leal, irônica mas nunca ofensiva; fala de si no feminino.",
+}
+
+
+def montar_sistema(intensidade: str, so_conversa: bool) -> str:
+    """Prompt do cérebro com o jeito da intensidade (sóbria = o de sempre). Grande ainda tem {acoes}."""
+    base = SISTEMA_SO_CONVERSA if so_conversa else SISTEMA
+    jeito = (PERSONALIDADE_LEVE if so_conversa else PERSONALIDADE).get(intensidade, "")
+    if not jeito:
+        return base
+    primeira, _, resto = base.partition("\n")
+    return f"{primeira}\n{jeito}\n{resto}"
+
+
 # A ordem importa: o cérebro escreve nesta ordem, e a resposta vem logo depois da ação
 # para a Morrigan começar a falar uma conversa o quanto antes.
 ESQUEMA = {
@@ -188,7 +218,9 @@ class Cerebro:
         return op
 
     def _pedido(self, frase: str, fatos: list[str] | None, fluxo: bool) -> dict:
-        sistema = SISTEMA_SO_CONVERSA if self.so_conversa else SISTEMA.format(acoes=",".join(ACOES))
+        sistema = montar_sistema(getattr(self.cfg, "personalidade", "sobria"), self.so_conversa)
+        if not self.so_conversa:
+            sistema = sistema.format(acoes=",".join(ACOES))
         if fatos:
             sistema += "\nO que o usuário te contou (fala dele, em 1ª pessoa): " + " | ".join(fatos)
         msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": frase}]

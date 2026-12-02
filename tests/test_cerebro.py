@@ -1,6 +1,7 @@
 import pytest
 
 from morrigan.comandos import Comando
+from morrigan.config import Config
 
 
 def _alimentar_aos_pedacos(texto: str, tamanho: int):
@@ -58,3 +59,45 @@ def test_leitor_resposta_escapes_unicode_e_comando():
     bruto = js.dumps({"acao": "abrir", "alvo": "discord", "resposta": "Abrindo o Discord. Pronto."})
     leitor, frases = _alimentar_aos_pedacos(bruto, 2)
     assert frases == [] and leitor.acao == "abrir"
+
+
+SISTEMA_DE_HOJE = """Você é Morrigan, assistente de voz do PC, em português do Brasil. Responda em JSON.
+Pedido de ação: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se não houver).
+Ex.: "abre o de mensagem, o discord" -> abrir, "discord".
+Senão: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas).
+Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: peça para repetir.
+Clima, cotações e notícias: use as ações "clima", "cotacao" (alvo USD, EUR ou BTC) e "noticias". Não invente; se não souber, diga."""
+
+
+def test_prompt_sobrio_igual_ao_de_hoje():
+    from morrigan.cerebro import SISTEMA_SO_CONVERSA, montar_sistema
+    assert montar_sistema("sobria", so_conversa=False) == SISTEMA_DE_HOJE
+    assert montar_sistema("sobria", so_conversa=True) == SISTEMA_SO_CONVERSA
+
+
+def test_prompt_discreto_curto_e_com_jeito():
+    from morrigan.cerebro import PERSONALIDADE, PERSONALIDADE_LEVE, montar_sistema
+    for intensidade in ("discreta", "afiada"):
+        assert 0 < len(PERSONALIDADE[intensidade]) <= 600
+        assert 0 < len(PERSONALIDADE_LEVE[intensidade]) <= 250
+        grande = montar_sistema(intensidade, so_conversa=False)
+        assert PERSONALIDADE[intensidade] in grande and "{acoes}" in grande
+        assert PERSONALIDADE_LEVE[intensidade] in montar_sistema(intensidade, so_conversa=True)
+    assert "Repete?" in PERSONALIDADE["discreta"]
+
+
+def test_cerebro_usa_a_intensidade_do_config():
+    from morrigan.cerebro import PERSONALIDADE, Cerebro
+    cfg = Config()
+    cfg.personalidade = "discreta"
+    pedido = Cerebro(cfg)._pedido("oi", None, False)
+    assert PERSONALIDADE["discreta"] in pedido["messages"][0]["content"]
+
+
+def test_prompt_leve_continua_so_conversa():
+    from morrigan.cerebro import Cerebro
+    cfg = Config()
+    cfg.personalidade = "discreta"
+    c = Cerebro(cfg)
+    c.so_conversa = True
+    assert c._pedido("oi", None, False)["format"]["properties"]["acao"]["enum"] == ["conversa"]
