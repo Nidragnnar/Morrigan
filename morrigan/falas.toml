@@ -77,3 +77,65 @@ madrugada = ["{termo} no Spotify. Baixinho, espero."]
 [musica.tocando]
 dose = "rara"
 comentario = ["Se eu ouvi direito:", "Pelo que estou vendo,"]
+
+# ----- Tempo -----
+
+[tempo.hora]
+dose = "nunca"
+repetida = ["Conferi de novo, o tempo continua passando."]
+madrugada = ["Hora de dormir, talvez."]
+
+[tempo.data]
+dose = "nunca"
+repetida = ["Ainda é o mesmo dia, prometo."]
+
+[timer.iniciado]
+dose = "rara"
+base = ["Timer de {duracao} começando agora.", "{duracao}, contando.", "Timer {nome} de {duracao}, contando."]
+comentario = ["{duracao}. Eu aviso, você não precisa ficar olhando.", "Timer {nome} de {duracao}. Não deixe queimar."]
+
+[lembrete.relativo]
+base = ["Certo, te lembro em {duracao}.", "Em {duracao}, eu lembro."]
+comentario = ["Em {duracao}. Pode esquecer à vontade, eu não esqueço.", "Te lembro em {duracao}. Considere feito."]
+
+[lembrete.agendado]
+base = ["Certo, te lembro {quando}.", "Anotado: {quando}."]
+comentario = ["Anotado, {quando}. Não vai escapar de mim.", "{quando}, combinado. Sem desculpas depois."]
+
+[alarme.agendado]
+base = ["Certo, alarme para {quando}.", "Alarme marcado para {quando}."]
+comentario = ["Alarme para {quando}. Vou ser insistente."]
+madrugada = ["Alarme para {quando}. Durma logo, então."]
+
+[soneca.ok]
+dose = "rara"
+base = ["Certo, te aviso de novo em {duracao}.", "Mais {duracao}, então."]
+comentario = ["Mais {duracao}. Só desta vez, claro."]
+
+[lembretes.vazio]
+dose = "rara"
+base = ["Você não tem nenhum lembrete.", "Nenhum lembrete por enquanto."]
+comentario = ["Nenhum lembrete. Agenda limpa, que raridade."]
+
+[lembretes.lista]
+dose = "rara"
+comentario = ["Vamos lá."]
+
+[cancelar.ok]
+dose = "rara"
+comentario = ["Feito."]
+
+[timer.nenhum]
+dose = "nunca"
+base = ["Não há nenhum timer ativo.", "Nenhum timer correndo."]
+
+[timer.restante]
+dose = "nunca"
+
+[pomodoro.inicio]
+dose = "rara"
+comentario = ["Hora de foco."]
+
+[datas.resposta]
+dose = "rara"
+comentario = ["Fiz as contas."]

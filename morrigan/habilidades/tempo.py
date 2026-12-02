@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from ..comandos import _NUM, Comando, _agendar, _data_falada, _resto_original, _trecho_original, duracao
 from ..falas import DIAS, MESES, data_falada, duracao_falada, hora_falada
 from ..texto import normalizar
-from .base import Contexto, Habilidade, Regra
+from .base import Contexto, Evento, Habilidade, Regra
 
 
 def _pomodoro(t: str, original: str) -> Comando | None:
@@ -83,7 +83,7 @@ def _hora_data(t: str, original: str) -> Comando | None:
     return None
 
 
-def pomodoro(ctx: Contexto, foco: int, rodadas: int = 4, pausa: int = 300, pausa_longa: int = 900) -> str:
+def pomodoro(ctx: Contexto, foco: int, rodadas: int = 4, pausa: int = 300, pausa_longa: int = 900) -> Evento:
     """Agenda o ciclo inteiro: foco, pausa curta... e pausa longa no fim."""
     ctx.agenda.cancelar("pomodoro")  # um ciclo por vez
     t = ctx.relogio()
@@ -97,11 +97,11 @@ def pomodoro(ctx: Contexto, foco: int, rodadas: int = 4, pausa: int = 300, pausa
         else:
             ctx.agenda.adicionar(t, f"Pomodoro: ciclo completo! Pausa longa de {duracao_falada(pausa_longa)}.",
                                  tipo="aviso")
-    return (f"Pomodoro começando: {rodadas} rodadas de {duracao_falada(foco)} de foco, com pausas de "
-            f"{duracao_falada(pausa)}. Para parar, diga: cancela o pomodoro.")
+    return Evento("pomodoro.inicio", f"Pomodoro começando: {rodadas} rodadas de {duracao_falada(foco)} de foco, "
+                  f"com pausas de {duracao_falada(pausa)}. Para parar, diga: cancela o pomodoro.", conteudo=True)
 
 
-def datas(ctx: Contexto, tipo: str, mes_dia: str) -> str:
+def datas(ctx: Contexto, tipo: str, mes_dia: str) -> Evento:
     """'dias' até a data (próxima ocorrência) ou 'semana' em que ela cai. mes_dia = 'MM-DD'."""
     hoje = ctx.relogio().date()
     mes, dia = (int(x) for x in mes_dia.split("-"))
@@ -110,14 +110,18 @@ def datas(ctx: Contexto, tipo: str, mes_dia: str) -> str:
         if alvo < hoje:
             alvo = alvo.replace(year=hoje.year + 1)
     except ValueError:
-        return "Essa data não existe."
+        return Evento("datas.invalida", "Essa data não existe.", direto=True)
     quando = f"{alvo.day} de {MESES[alvo.month - 1]}" + (f" de {alvo.year}" if alvo.year != hoje.year else "")
     if tipo == "semana":
-        return f"{quando[0].upper() + quando[1:]} cai {'num' if alvo.weekday() >= 5 else 'numa'} {DIAS[alvo.weekday()]}."
+        return _data(f"{quando[0].upper() + quando[1:]} cai {'num' if alvo.weekday() >= 5 else 'numa'} {DIAS[alvo.weekday()]}.")
     faltam = (alvo - hoje).days
     if faltam == 0:
-        return f"É hoje! {quando[0].upper() + quando[1:]}."
-    return f"Falta{'m' if faltam > 1 else ''} {faltam} dia{'s' if faltam > 1 else ''} para {quando}, {DIAS[alvo.weekday()]}."
+        return _data(f"É hoje! {quando[0].upper() + quando[1:]}.")
+    return _data(f"Falta{'m' if faltam > 1 else ''} {faltam} dia{'s' if faltam > 1 else ''} para {quando}, {DIAS[alvo.weekday()]}.")
+
+
+def _data(frase: str) -> Evento:
+    return Evento("datas.resposta", frase, conteudo=True)
 
 
 def descrever(item, agora) -> str:
@@ -132,40 +136,44 @@ def descrever(item, agora) -> str:
     return f"{o_que}, {quando_falado(item.dt, agora)}"
 
 
-def _lembretes(c: Comando, ctx: Contexto) -> str:
+def _lembretes(c: Comando, ctx: Contexto) -> Evento:
     from ..agenda import calcular_quando, quando_falado, quando_repetido
     agora = ctx.relogio()
     if c.acao == "lembrete":  # relativo: "daqui a 10 minutos"
         seg = int(c.valor or 0)
         item = ctx.agenda.adicionar(agora + timedelta(seconds=seg), c.alvo.rstrip("."), segundos=seg)
         if item.texto:
-            return f"Certo, te lembro em {duracao_falada(seg)}."
-        return f"Timer de {duracao_falada(seg)} começando agora."
+            return Evento("lembrete.relativo", f"Certo, te lembro em {duracao_falada(seg)}.",
+                          {"duracao": duracao_falada(seg)})
+        return Evento("timer.iniciado", f"Timer de {duracao_falada(seg)} começando agora.",
+                      {"duracao": duracao_falada(seg)})
     if c.acao == "timer":  # "timer de 5 minutos", "timer do arroz de 10 minutos"
         seg = int(c.valor or 0)
         nome = c.alvo.rstrip(".")
         ctx.agenda.adicionar(agora + timedelta(seconds=seg), nome, segundos=seg, tipo="timer")
-        return f"Timer {nome + ' ' if nome else ''}de {duracao_falada(seg)} começando agora."
+        dados = {"duracao": duracao_falada(seg), **({"nome": nome} if nome else {})}
+        return Evento("timer.iniciado", f"Timer {nome + ' ' if nome else ''}de {duracao_falada(seg)} começando agora.", dados)
     if c.acao == "soneca":
         ultimo = ctx.agenda.ultimo_vencido
         if not ultimo or agora - ultimo[1] > timedelta(minutes=30):
-            return "Não teve nenhum aviso agora há pouco para adiar."
+            return Evento("soneca.sem_aviso", "Não teve nenhum aviso agora há pouco para adiar.", direto=True)
         item, seg = ultimo[0], int(c.valor or 300)
         ctx.agenda.adicionar(agora + timedelta(seconds=seg), item.texto, segundos=item.segundos, tipo=item.tipo)
         ctx.agenda.ultimo_vencido = None
-        return f"Certo, te aviso de novo em {duracao_falada(seg)}."
+        return Evento("soneca.ok", f"Certo, te aviso de novo em {duracao_falada(seg)}.", {"duracao": duracao_falada(seg)})
     if c.acao == "agendar":  # hora marcada
         quando = calcular_quando(c.hora, c.dia, agora, c.periodo)
         item = ctx.agenda.adicionar(quando, c.alvo.rstrip("."), c.repetir)
         quando_txt = quando_repetido(quando, c.repetir) if c.repetir else quando_falado(quando, agora)
-        return f"Certo, {'te lembro' if item.texto else 'alarme para'} {quando_txt}."
+        chave = "lembrete.agendado" if item.texto else "alarme.agendado"
+        return Evento(chave, f"Certo, {'te lembro' if item.texto else 'alarme para'} {quando_txt}.", {"quando": quando_txt})
     if c.acao == "lembretes_listar":
         itens = ctx.agenda.listar()
         if not itens:
-            return "Você não tem nenhum lembrete."
+            return Evento("lembretes.vazio", "Você não tem nenhum lembrete.")
         frases = [descrever(i, agora) for i in itens[:5]]
         extra = f" E mais {len(itens) - 5}." if len(itens) > 5 else ""
-        return f"Você tem {len(itens)}: " + "; ".join(frases) + "." + extra
+        return Evento("lembretes.lista", f"Você tem {len(itens)}: " + "; ".join(frases) + "." + extra, conteudo=True)
     if c.acao == "timer_cancelar":
         filtro = c.alvo or "timers"
         if filtro == "proximo":
@@ -173,23 +181,24 @@ def _lembretes(c: Comando, ctx: Contexto) -> str:
             filtro = normalizar(com_texto[0].texto) if com_texto else "nada-para-cancelar"
         fora = ctx.agenda.cancelar(filtro)
         if not fora:
-            return "Não achei nada para cancelar."
+            return Evento("cancelar.nada", "Não achei nada para cancelar.", direto=True)
         if len(fora) == 1:
-            return f"Cancelei: {descrever(fora[0], agora)}."
-        return f"Cancelei {len(fora)}."
+            return Evento("cancelar.ok", f"Cancelei: {descrever(fora[0], agora)}.", conteudo=True)
+        return Evento("cancelar.ok", f"Cancelei {len(fora)}.", conteudo=True)
     # timer_restante
     itens = ctx.agenda.listar()
     if not itens:
-        return "Não há nenhum timer ativo."
+        return Evento("timer.nenhum", "Não há nenhum timer ativo.")
     falta = duracao_falada(max(1, round((itens[0].dt - agora).total_seconds())))
-    return f"Faltam {falta}." + (f" Há mais {len(itens) - 1} na fila." if len(itens) > 1 else "")
+    return Evento("timer.restante", f"Faltam {falta}." + (f" Há mais {len(itens) - 1} na fila." if len(itens) > 1 else ""),
+                  conteudo=True)
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento:
     if c.acao == "hora":
-        return hora_falada(datetime.now())
+        return Evento("tempo.hora", hora_falada(datetime.now()), conteudo=True)
     if c.acao == "data":
-        return data_falada(datetime.now())
+        return Evento("tempo.data", data_falada(datetime.now()), conteudo=True)
     if c.acao == "pomodoro":
         return pomodoro(ctx, int(c.valor or 1500))
     if c.acao == "datas":
