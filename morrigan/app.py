@@ -17,6 +17,7 @@ from .comandos import Comando, remover_ativacao
 from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
+from .habilidades.base import Evento
 from .executor import (  # noqa: F401
     DIAS, MESES, SIM, SITES, Encerrar, Executor, data_falada, duracao_falada, hora_falada,
     termo_da_frase,
@@ -207,7 +208,7 @@ class Morrigan:
                 log.info("aviso só na tela (não perturbe): %s", frase)
                 continue  # a notificação na tela já saiu em _avisar
             self.alarme()
-            self._falar(frase)
+            self._falar(self.executor.persona.falar(Evento("aviso", frase, direto=True, conteudo=True)))
 
     # ----- escuta -----
 
@@ -282,7 +283,8 @@ class Morrigan:
             if not self.tem_cerebro:
                 self.tem_cerebro = self.cerebro.disponivel()
             if not self.tem_cerebro:
-                self._falar("Não entendi, e o Ollama não está rodando para eu pensar.")
+                self._falar(self.executor.persona.falar(Evento(
+                    "cerebro.ausente", "Não entendi, e o Ollama não está rodando para eu pensar.", direto=True)))
                 return False
             self._estado("pensando")
             t0 = time.monotonic()
@@ -338,7 +340,8 @@ class Morrigan:
         log.info("pronta (versão %s, modo=%s, modelo=%s, voz=%s)", __version__, modo,
                  self.cfg.ollama_modelo, self.cfg.motor_voz)
         nome = self.executor.memoria.nome()
-        self._falar(f"Oi, {nome}. Morrigan pronta." if nome else "Morrigan pronta.")
+        self._falar(self.executor.persona.falar(Evento(
+            "morrigan.pronta", f"Oi, {nome}. Morrigan pronta." if nome else "Morrigan pronta.")))
         while True:
             self.acordar.clear()
             if self.sair:
