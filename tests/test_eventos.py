@@ -40,3 +40,24 @@ def test_midia_eventos(monkeypatch):
         Evento("volume.definido", "Volume em 30 por cento.", {"valor": 30})
     assert midia.executar(Comando("som"), _ctx()) == Evento("som.voltou", "Som de volta.")
     assert midia.executar(Comando("mudo"), _ctx()) == ""
+
+
+def test_tempo_eventos(tmp_path):
+    from datetime import datetime
+
+    from morrigan.agenda import Agenda
+    from morrigan.habilidades import tempo
+    agora = datetime(2026, 12, 1, 15, 0)
+    ag = Agenda(None, lambda f: None, lambda: agora)
+    ag.parar()
+    ctx = Contexto(Config(), [], ag, None, lambda p: "", lambda p: False, lambda f: None, lambda: agora)
+    assert tempo.executar(Comando("timer", "", 300), ctx) == \
+        Evento("timer.iniciado", "Timer de 5 minutos começando agora.", {"duracao": "5 minutos"})
+    assert tempo.executar(Comando("timer", "arroz", 600), ctx) == \
+        Evento("timer.iniciado", "Timer arroz de 10 minutos começando agora.", {"duracao": "10 minutos", "nome": "arroz"})
+    assert tempo.executar(Comando("lembrete", "tirar o bolo", 600), ctx) == \
+        Evento("lembrete.relativo", "Certo, te lembro em 10 minutos.", {"duracao": "10 minutos"})
+    ev = tempo.executar(Comando("agendar", "pagar a conta", hora="9:00", dia="amanha"), ctx)
+    assert ev.chave == "lembrete.agendado" and ev.padrao == f"Certo, te lembro {ev.dados['quando']}."
+    assert tempo.executar(Comando("hora"), ctx).conteudo
+    assert tempo.executar(Comando("timer_cancelar", "nada-disso"), ctx).direto
