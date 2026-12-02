@@ -43,6 +43,8 @@ class Config:
     rotinas: dict[str, list[str]] = field(default_factory=dict)
     # "abre meu projeto" = "Z:\\Projeto" (pasta, arquivo, programa ou site).
     comandos: dict[str, str] = field(default_factory=dict)
+    # Jeito de falar: "sobria" (frases fixas), "discreta" ou "afiada".
+    personalidade: str = "discreta"
 
 
 def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | None = None) -> None:
@@ -128,4 +130,5 @@ def carregar(caminho: Path | None = None) -> Config:
     c.jogo_processos = [str(p) for p in j.get("processos", c.jogo_processos)]
     c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items()}
     c.comandos = {k: str(v) for k, v in d.get("comandos", {}).items()}
+    c.personalidade = str(d.get("personalidade", {}).get("intensidade", c.personalidade))
     return c

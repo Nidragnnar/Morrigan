@@ -18,6 +18,20 @@ class Encerrar(Exception):
     """Pedido para fechar a própria Morrigan."""
 
 
+@dataclass(frozen=True)
+class Evento:
+    """O que aconteceu, para a persona escolher a fala.
+
+    padrao: a frase de sempre (intensidade sóbria e reserva se faltar fala no arquivo).
+    direto: nunca recebe comentário. conteudo: padrao é conteúdo (não troca, só pode ganhar
+    um comentário antes)."""
+    chave: str
+    padrao: str
+    dados: dict = field(default_factory=dict)
+    direto: bool = False
+    conteudo: bool = False
+
+
 # Uma regra devolve PARAR para encerrar a busca sem comando (a frase vai para o cérebro).
 PARAR = object()
 
