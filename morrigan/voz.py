@@ -37,6 +37,8 @@ def dividir_frases(texto: str) -> list[str]:
 
 
 class Voz:
+    ultimo_texto = ""  # o que ela falou por último (para reconhecer o próprio eco)
+
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self._piper = None
@@ -124,6 +126,7 @@ class Voz:
         if not re.search(r"\w", texto):
             return  # só símbolos (ex.: um emoji sozinho): nada a falar
         print(f"Morrigan: {texto}")
+        self.ultimo_texto = texto
         self._parar.clear()
         self.falando.set()
         try:

@@ -20,7 +20,7 @@ from .config import RAIZ, Config, carregar
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .habilidades.base import Evento
 from .memoria import sensivel
-from .texto import normalizar, segunda_pessoa  # noqa: F401 (reexportado)
+from .texto import normalizar, ordem_de_parar, parece_eco, segunda_pessoa  # noqa: F401 (reexportado)
 from .executor import (  # noqa: F401
     DIAS, MESES, SIM, SITES, Encerrar, Executor, data_falada, duracao_falada, hora_falada,
     termo_da_frase,
@@ -81,6 +81,10 @@ class Morrigan:
                                     ao_mudar=lambda ligado, modelo: self._estado("esperando"),
                                     pode_aquecer=lambda: self.tem_cerebro)
         self.jogo.iniciar()
+        # Vigia: falar por cima dela faz ela parar e ouvir (E4).
+        from .ouvido import Vigia
+        self.vigia = Vigia(self.mic, self.cortador, self.voz.falando, self._vigia_ligada, self.voz.parar)
+        self.vigia.iniciar()
 
     # ----- estado e eventos -----
 
@@ -215,6 +219,9 @@ class Morrigan:
                 continue  # a notificação na tela já saiu em _avisar
             self.alarme()
             self._falar(self.executor.persona.falar(Evento("aviso", frase, direto=True, conteudo=True)))
+            dito = self._pegar_interrupcao()  # aviso cortado conta como dado
+            if dito:
+                self._atender(dito)
 
     # ----- escuta -----
 
@@ -250,8 +257,36 @@ class Morrigan:
         self._estado("esperando")
         return texto
 
+    def _vigia_ligada(self) -> bool:
+        """Só com a opção ligada, escutando pela palavra e fora do modo jogo (papo com amigos)."""
+        jogo = getattr(self, "jogo", None)
+        return (self.cfg.interromper_com_voz and self.cfg.modo in ("palavra", "ambos")
+                and not (jogo is not None and jogo.ativo))
+
+    def _pegar_interrupcao(self) -> str | None:
+        """O que você falou por cima dela. None: ninguém interrompeu; "": só calar (parar, eco, ruído)."""
+        vigia = getattr(self, "vigia", None)
+        if vigia is None or not vigia.disparou:
+            return None
+        audio = vigia.pegar()
+        texto = self.ouvido.transcrever(audio) if audio is not None else ""
+        chamou, resto = remover_ativacao(texto, self.cfg.palavras_ativacao)
+        log.info("interrompida por voz: %r", texto)
+        if chamou and not resto:
+            return self._ouvir_pedido()  # só disse "Morrigan": escuta o pedido
+        if not resto.strip() or ordem_de_parar(resto):
+            return ""
+        if parece_eco(resto, f"{self.voz.ultimo_texto} {self.ultima_fala}"):
+            log.info("ouvi a mim mesma: %r", resto)
+            return ""
+        return resto
+
     def _perguntar(self, pergunta: str) -> str:
         self._falar(pergunta)
+        dito = self._pegar_interrupcao()
+        if dito is not None:  # respondeu por cima da pergunta ("para" = silêncio = não)
+            print(f"Você: {dito}")
+            return dito
         self.mic.limpar()
         self.bipe()
         _, resposta = remover_ativacao(self._ouvir(6), self.cfg.palavras_ativacao)
@@ -326,14 +361,24 @@ class Morrigan:
 
     def _atender(self, frase: str) -> None:
         conversa = self.processar(frase) if frase else False
-        # Depois de uma conversa, escuta a continuação sem precisar chamar de novo.
-        while conversa:
-            self.mic.limpar()
-            seguinte = self._ouvir(5)
-            if not seguinte:
+        while True:
+            dito = self._pegar_interrupcao()  # falou por cima dela: é o próximo pedido
+            if dito == "":
+                conversa = False  # mandou parar (ou era ruído): fica quieta
                 break
-            _, seguinte = remover_ativacao(seguinte, self.cfg.palavras_ativacao)
-            conversa = self.processar(seguinte) if seguinte else False
+            if dito is None:
+                # Depois de uma conversa, escuta a continuação sem precisar chamar de novo.
+                if not conversa:
+                    break
+                self.mic.limpar()
+                seguinte = self._ouvir(5)
+                if not seguinte:
+                    break
+                _, dito = remover_ativacao(seguinte, self.cfg.palavras_ativacao)
+                if not dito:
+                    conversa = False
+                    break
+            conversa = self.processar(dito)
         if conversa:  # terminou em conversa (não em comando): hora de oferecer a lembrança
             self._oferecer_lembranca()
         self._sugestao_pendente = None
@@ -386,6 +431,10 @@ class Morrigan:
             if self.sair:
                 return
             self._dar_avisos()
+            dito = self._pegar_interrupcao()  # sobrou de uma fala fora de um pedido ("pronta", "guardei")
+            if dito:
+                self._atender(dito)
+                continue
             if self.pedido_atalho:
                 self.pedido_atalho = False
                 self._atender(self._ouvir_pedido())

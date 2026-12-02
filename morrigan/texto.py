@@ -107,3 +107,21 @@ def segunda_pessoa(texto: str) -> str:
         depois_de_eu = False
     frase = " ".join(saida)
     return frase[:1].lower() + frase[1:]
+
+
+# Ditas por cima da Morrigan: só calam (não viram pedido; "para" sozinho não pausa a música).
+_PARAR = re.compile(r"(?:para|pare|para de falar|pode parar|chega|ja chega|chega de falar|cala|cala a boca|calada"
+                    r"|quieta|fica quieta|silencio|ta bom|ok|beleza|entendi|obrigad[oa])")
+
+
+def ordem_de_parar(frase: str) -> bool:
+    return _PARAR.fullmatch(normalizar(frase)) is not None
+
+
+def parece_eco(ouvido: str, falado: str) -> bool:
+    """O microfone pegou a própria voz dela? (≥ 2 palavras e ≥ 80% delas no que ela falava)."""
+    palavras = [p for p in normalizar(ouvido).split() if len(p) >= 3]
+    if len(palavras) < 2:
+        return False
+    dela = set(normalizar(falado).split())
+    return sum(p in dela for p in palavras) >= 0.8 * len(palavras)
