@@ -385,7 +385,7 @@ Quer mais alguma coisa?
 Lembrete: tirar o bolo.
 Digita: Olá, João! Já estou indo.
 Olá, João! Já estou indo.
-Rondonópolis
+Toledópolis
 Toledo
 Boyacá
 Friul
@@ -430,7 +430,7 @@ Eu prefiro café sem açúcar.
 O que você quer procurar no YouTube?
 Blender
 tirar o bolo.
-Toledo, Friul
+Toledo, Castela
 Sim, pode.
 GOOGLE:
 Morrigan, que horas são?

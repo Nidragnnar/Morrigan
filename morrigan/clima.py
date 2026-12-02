@@ -18,7 +18,7 @@ CONDICOES = {
 def escolher_local(cidade: str, resultados: list[dict]) -> dict | None:
     """Escolhe a cidade certa: nome exato > estado informado > Brasil > primeiro.
 
-    "Toledo" -> Toledo (PR), não Rondonópolis. "Toledo, Paraná" filtra pelo estado."""
+    "Toledo" -> Toledo (MG), não Toledópolis. "Toledo, Castela" filtra pelo estado/região."""
     from .texto import normalizar
     nome, _, estado = (normalizar(p) for p in cidade.partition(","))
     if not resultados:
