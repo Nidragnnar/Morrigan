@@ -29,3 +29,14 @@ def test_navegacao_eventos(monkeypatch):
     assert navegacao.executar(Comando("fechar", "Chrome"), _ctx()) == \
         Evento("fechar.nao_aberto", "Não encontrei Chrome aberto.", {"nome": "Chrome"}, direto=True)
     assert navegacao.executar(Comando("pasta", "Downloads"), _ctx()).chave == "pasta.abrindo"
+
+
+def test_midia_eventos(monkeypatch):
+    from morrigan.habilidades import midia
+    monkeypatch.setattr(pc, "volume_atual", lambda: 20)
+    monkeypatch.setattr(pc, "volume_definir", lambda v: v)
+    monkeypatch.setattr(pc, "volume_mudo", lambda m: None)
+    assert midia.executar(Comando("volume_subir", valor=10), _ctx()) == \
+        Evento("volume.definido", "Volume em 30 por cento.", {"valor": 30})
+    assert midia.executar(Comando("som"), _ctx()) == Evento("som.voltou", "Som de volta.")
+    assert midia.executar(Comando("mudo"), _ctx()) == ""

@@ -56,3 +56,24 @@ base = ["Procurando {termo} no YouTube.", "{termo} no YouTube, saindo."]
 comentario = ["{termo} no YouTube. Só um vídeo, claro.", "Procurando {termo} no YouTube. Bom proveito."]
 afiada = ["{termo}. Lá se vai a próxima hora."]
 madrugada = ["{termo} no YouTube. Ainda acordado?"]
+
+# ----- Mídia -----
+
+[volume.definido]
+dose = "nunca"
+base = ["Volume em {valor} por cento.", "Volume em {valor}.", "{valor} por cento."]
+repetida = ["{valor} por cento. Ajuste fino, estou vendo."]
+
+[som.voltou]
+dose = "rara"
+base = ["Som de volta.", "Som ligado."]
+comentario = ["Som de volta. O silêncio era bom enquanto durou."]
+
+[spotify.busca]
+base = ["Abri a busca de {termo} no Spotify.", "{termo} no Spotify. O play é com você."]
+comentario = ["{termo} no Spotify. Boa escolha, para variar.", "Busquei {termo} no Spotify. Aumente o volume por mim."]
+madrugada = ["{termo} no Spotify. Baixinho, espero."]
+
+[musica.tocando]
+dose = "rara"
+comentario = ["Se eu ouvi direito:", "Pelo que estou vendo,"]
