@@ -1,6 +1,6 @@
 """Mede a conversa com personalidade: tempo até a 1ª frase, tempo total, JSON válido e as respostas.
 
-Uso: python ferramentas/teste_personalidade.py qwen3:8b qwen3:1.7b
+Uso: python ferramentas/teste_personalidade.py qwen3:8b qwen3:1.7b [--fatos 300]
      (cada modelo nas intensidades sóbria, discreta e afiada; o leve usa o prompt só-conversa, como no modo jogo)
 Grava o relatório em .cache/teste-personalidade.md para você ler.
 """
@@ -32,7 +32,17 @@ PERGUNTAS = [
 ]
 
 
-def medir(modelo: str, intensidade: str, leve: bool) -> tuple[list[str], dict]:
+def memoria_cheia(n: int):
+    """Memória de teste com n lembranças (não toca no seu memoria.json)."""
+    from morrigan.memoria import Memoria
+    m = Memoria(None)
+    m.adicionar("Meu nome é Nidra")
+    for i in range(n - 1):
+        m.adicionar(f"Eu gosto da coisa número {i} do meu projeto {i % 7}")
+    return m
+
+
+def medir(modelo: str, intensidade: str, leve: bool, memoria=None) -> tuple[list[str], dict]:
     cfg = carregar()
     cfg.ollama_modelo = modelo
     cfg.personalidade = intensidade
@@ -46,7 +56,8 @@ def medir(modelo: str, intensidade: str, leve: bool) -> tuple[list[str], dict]:
         t0 = time.monotonic()
         primeira = []
         try:
-            cmd, resp = c.pensar_em_fluxo(p, None, ao_falar=lambda f: primeira or primeira.append(time.monotonic() - t0))
+            fatos = memoria.relevantes(p) if memoria else None
+            cmd, resp = c.pensar_em_fluxo(p, fatos, ao_falar=lambda f: primeira or primeira.append(time.monotonic() - t0))
             ok += 1
         except Exception as e:  # JSON quebrado, timeout...
             cmd, resp = None, f"ERRO: {e}"
@@ -62,16 +73,24 @@ def medir(modelo: str, intensidade: str, leve: bool) -> tuple[list[str], dict]:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    modelos = sys.argv[1:] or [carregar().ollama_modelo]
+    args = sys.argv[1:]
+    memoria = None
+    if "--fatos" in args:  # mede com a memória cheia (E3)
+        i = args.index("--fatos")
+        memoria = memoria_cheia(int(args[i + 1]))
+        del args[i:i + 2]
+    modelos = args or [carregar().ollama_modelo]
     leve = carregar().jogo_modelo_leve
     saida = ["# Teste de personalidade da conversa", ""]
     for modelo in modelos:
         for intensidade in ("sobria", "discreta", "afiada"):
-            linhas, r = medir(modelo, intensidade, leve=(modelo == leve))
+            linhas, r = medir(modelo, intensidade, leve=(modelo == leve), memoria=memoria)
             titulo = (f"## {modelo} — {intensidade}: JSON ok {r['ok']}/{len(PERGUNTAS)}, "
                       f"1ª frase {r['primeira']:.2f}s, total {r['total']:.2f}s")
             print(titulo)
             saida += [titulo, "", *linhas, ""]
+        # Libera a placa: dois modelos carregados juntos disputam memória e falseiam o tempo.
+        Cerebro(carregar()).descarregar(modelo)
     arq = RAIZ / ".cache" / "teste-personalidade.md"
     arq.parent.mkdir(exist_ok=True)
     arq.write_text("\n".join(saida), encoding="utf-8")

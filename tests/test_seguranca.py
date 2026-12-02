@@ -171,3 +171,12 @@ def test_cerebro_memorizar_pede_confirmacao():
     ex, perguntas = _executor(["não"])
     assert ex.executar(Comando("memorizar", "eu gosto de café", origem="cerebro")) == "Tudo bem, cancelei."
     assert perguntas == ["Quer que eu guarde que eu gosto de café?"] and ex.memoria.textos() == []
+
+
+def test_cerebro_nao_oferece_guardar_coisa_sensivel():
+    ex, perguntas = _executor(["sim"])
+    assert ex.executar(Comando("memorizar", "minha senha do wifi é 1234", origem="cerebro")) == \
+        "Isso eu não faço por aqui."
+    assert perguntas == [] and ex.memoria.textos() == []
+    # Pedido direto ("lembra que...") continua valendo: é escolha sua.
+    assert avaliar(Comando("memorizar", "minha senha do wifi é 1234"), CONHECIDAS) == LIVRE

@@ -112,7 +112,7 @@ Depois de editar, use **Reiniciar** no menu do ícone ou diga "Morrigan, reinici
 
 ### Seus dados (fora do git e do pacote dos amigos)
 
-`config.local.toml`, `lembretes.json`, `memoria.json` e `morrigan.log` (até 1 MB + 3 antigos).
+`config.local.toml`, `lembretes.json`, `memoria.json`, `conversa.json` e `morrigan.log` (até 1 MB + 3 antigos).
 
 ## Como funciona
 
@@ -142,7 +142,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `voz.py` | Piper, Kokoro ou voz do Windows; fala frase a frase, pode ser interrompida |
 | `pc.py` | Windows: programas, janelas, volume, mídia, teclas, área de transferência |
 | `agenda.py` | timers e lembretes salvos em JSON |
-| `memoria.py` | fatos que o usuário pediu para guardar |
+| `memoria.py` | lembranças com assunto (você, preferências, projetos, pessoas, rotina); só as relevantes vão para o cérebro |
 | `calc.py`, `conversao.py` | contas e conversões exatas |
 | `clima.py`, `info.py`, `musica.py` | clima, cotações, notícias, mídia tocando |
 | `bandeja.py` | ícone, menu e notificações |
@@ -165,6 +165,14 @@ Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoe
 | o resto | direto | direto | direto |
 
 O cérebro nunca roda comandos livres: ele só escolhe entre as ações das habilidades.
+
+### Memória
+
+`memoria.json` (só no seu PC) guarda até 300 lembranças, cada uma com um assunto. Para cada pergunta,
+o cérebro recebe só o seu nome, as 8 lembranças com mais palavras em comum com a pergunta e as 2 mais
+recentes (busca por palavras, ~2 ms, sem baixar nada). O cérebro principal pode sugerir uma lembrança
+no próprio JSON da resposta (campo `lembrar`); a Morrigan só guarda depois do seu "sim". A conversa
+recente fica em `conversa.json` e recomeça depois de 30 min sem falar.
 
 ### Personalidade e falas
 

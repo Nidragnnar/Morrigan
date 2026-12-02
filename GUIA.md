@@ -42,7 +42,7 @@ iniciar com o Windows, reiniciar e sair.
 | Música/vídeo | "pausa a música", "continua", "próxima música", "música anterior" |
 | O que está tocando | "que música é essa?", "o que está tocando?" (Spotify, YouTube no navegador e outros players) |
 | Spotify | "toca Linkin Park no Spotify" (abre a busca; o play é com você) |
-| Memória | "lembra que eu prefiro café sem açúcar", "meu nome é ...", "o que você sabe sobre mim?", "esquece que ...", "esquece tudo sobre mim" (pede confirmação) |
+| Memória | "lembra que eu prefiro café sem açúcar", "meu nome é ...", "o que você sabe sobre mim?", "o que você sabe sobre meu projeto / minhas preferências / meu gato?", "corrige: eu prefiro chá" (ela confirma o que troca), "esquece que ...", "esquece isso" (a última lembrança e a conversa recente), "esquece tudo sobre mim" (pede confirmação), "não guarda nada por hoje", "pode voltar a sugerir" |
 | Timer | "timer de 5 minutos", "timer do arroz de 10 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
 | Soneca | logo depois de um aviso: "soneca" (5 min), "mais 10 minutos", "adia por 15 minutos" |
 | Datas | "quantos dias faltam para o Natal?", "quantos dias faltam pro dia 15 de março?", "que dia da semana cai 25 de dezembro?" |
@@ -79,6 +79,11 @@ o PC sempre pedem confirmação; responda "sim" — silêncio ou qualquer outra 
 O jeito dela de falar muda em `config.local.toml`, na parte `[personalidade]`:
 `intensidade = "sobria"` (frases fixas), `"discreta"` (padrão: curta, às vezes uma ironia leve)
 ou `"afiada"` (mais comentários). Depois de mudar, reinicie a Morrigan.
+
+Quando você conta algo seu numa conversa ("estou fazendo um jogo em Godot"), ela pode perguntar no
+fim: "Quer que eu guarde que está fazendo um jogo em Godot?". Só guarda com "sim". "Não" e ela não
+pergunta de novo; ficar em silêncio não muda nada. No máximo uma vez por conversa e três por dia,
+e nunca senha, documento, dinheiro ou saúde.
 
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
 forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir
@@ -145,7 +150,8 @@ O registro guarda até 1 MB e mais 3 arquivos antigos (`morrigan.log.1` a `.3`).
 ## Seus dados
 
 Ficam só no seu PC, na pasta da Morrigan, e não vão para o GitHub nem para o pacote dos amigos:
-`lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você) e `morrigan.log` (registro).
+`lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você), `conversa.json` (a conversa
+recente, apagada depois de 30 min sem falar) e `morrigan.log` (registro).
 A memória entra nas conversas com o cérebro, que também roda no seu PC.
 
 ## Mandar para amigos

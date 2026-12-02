@@ -61,11 +61,12 @@ def test_leitor_resposta_escapes_unicode_e_comando():
     assert frases == [] and leitor.acao == "abrir"
 
 
+# Prompt-base (sóbria). Mudou na E3: perguntas de conversa viravam ações (medido: 4/12 -> 0/12).
 SISTEMA_DE_HOJE = """Você é Morrigan, assistente de voz do PC, em português do Brasil. Responda em JSON.
-Pedido de ação: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se não houver).
+Só quando o usuário pedir para fazer algo no PC: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se não houver).
 Ex.: "abre o de mensagem, o discord" -> abrir, "discord".
-Senão: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas).
-Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: peça para repetir.
+Pergunta, conversa, opinião ou pedido de conselho: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas); responda você mesma, sem pesquisar.
+Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: "conversa" pedindo para repetir.
 Clima, cotações e notícias: use as ações "clima", "cotacao" (alvo USD, EUR ou BTC) e "noticias". Não invente; se não souber, diga."""
 
 
@@ -189,3 +190,8 @@ def test_limpar_conversa_apaga_arquivo(tmp_path):
     assert (tmp_path / "conversa.json").exists()
     c.limpar_conversa()
     assert c.historico == [] and not (tmp_path / "conversa.json").exists()
+
+
+def test_prompt_diz_que_fato_pessoal_e_conversa():
+    from morrigan.cerebro import LEMBRAR
+    assert '"conversa"' in LEMBRAR and "Nunca use ação" in LEMBRAR and "Senha" in LEMBRAR
