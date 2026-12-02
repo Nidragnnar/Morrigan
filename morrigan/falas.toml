@@ -9,3 +9,50 @@
 #
 # {nome}, {valor}... vêm do evento; {nome_usuario} é o seu nome (se ela souber).
 # Fala com dado que o evento não trouxe é pulada. Sem a seção, vale a frase de sempre.
+
+# ----- Navegação -----
+
+[abrir.app]
+base = ["Abrindo {nome}.", "{nome} aberto.", "Abrindo {nome}, um instante."]
+comentario = ["{nome}. Tente não se perder em quarenta abas.", "{nome}, como pediu. Eu espero aqui.",
+              "Abrindo {nome}. Prometo não espiar."]
+afiada = ["{nome} de novo? Seu PC já sabe o caminho sozinho."]
+repetida = ["{nome} outra vez. Já está ficando íntimo."]
+madrugada = ["{nome}. Ainda acordado?"]
+
+[abrir.site]
+base = ["Abrindo {nome}.", "{nome} no navegador."]
+comentario = ["{nome}. Só uma olhadinha, imagino."]
+madrugada = ["{nome}, a essa hora. Ainda acordado?"]
+
+[abrir.pesquisando]
+dose = "rara"
+base = ["Pesquisando {nome}.", "Vou procurar {nome} na internet."]
+comentario = ["Pesquisando {nome}. Alguém por aí deve saber o que é."]
+
+[abrir.nao_achou]
+dose = "nunca"
+base = ["Tudo bem.", "Certo, deixo quieto."]
+
+[fechar.ok]
+dose = "rara"
+base = ["Fechando {nome}.", "{nome} fechado."]
+comentario = ["Fechando {nome}. Sem despedidas longas."]
+
+[pasta.abrindo]
+dose = "rara"
+base = ["Abrindo a pasta.", "Pasta aberta."]
+comentario = ["Abrindo a pasta. Arrumar fica por sua conta."]
+
+[pesquisa.google]
+base = ["Pesquisando {termo}.", "Procurando {termo}."]
+comentario = ["Pesquisando {termo}. Curiosidade é uma qualidade.",
+              "Procurando {termo}. A internet que se explique."]
+afiada = ["{termo}? Está bem, eu não pergunto por quê."]
+madrugada = ["Pesquisando {termo}. Ainda acordado?"]
+
+[pesquisa.youtube]
+base = ["Procurando {termo} no YouTube.", "{termo} no YouTube, saindo."]
+comentario = ["{termo} no YouTube. Só um vídeo, claro.", "Procurando {termo} no YouTube. Bom proveito."]
+afiada = ["{termo}. Lá se vai a próxima hora."]
+madrugada = ["{termo} no YouTube. Ainda acordado?"]

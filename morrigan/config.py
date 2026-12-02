@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import tomllib
 from dataclasses import dataclass, field
@@ -131,4 +132,6 @@ def carregar(caminho: Path | None = None) -> Config:
     c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items()}
     c.comandos = {k: str(v) for k, v in d.get("comandos", {}).items()}
     c.personalidade = str(d.get("personalidade", {}).get("intensidade", c.personalidade))
+    # MORRIGAN_PERSONALIDADE força a intensidade sem editar o config (usado nos testes).
+    c.personalidade = os.environ.get("MORRIGAN_PERSONALIDADE") or c.personalidade
     return c
