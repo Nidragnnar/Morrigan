@@ -49,7 +49,8 @@ class Morrigan:
         self.bandeja = None
         try:
             from .bandeja import Bandeja
-            self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes)
+            self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes,
+                                   corvo=(lambda: self.cfg.corvo_mostrar, self._mostrar_corvo))
             self._ligar_bandeja()
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
@@ -87,6 +88,10 @@ class Morrigan:
         self.vigia = Vigia(self.mic, self.cortador, self.voz.falando, self._vigia_ligada, self.voz.parar,
                            trava=self.voz.trava)
         self.vigia.iniciar()
+        # Corvo no desktop (E5a): outro processo, alimentado pelo canal de eventos.
+        from .corvo_ponte import PonteCorvo
+        self.corvo = PonteCorvo(cfg, self._pedido_corvo)
+        eventos.canal.assinar(self.corvo.receber)
 
     # ----- estado e eventos -----
 
@@ -213,6 +218,19 @@ class Morrigan:
             self.bandeja.notificar(frase)  # aparece na tela mesmo sem som
         self.avisos.put(frase)
         self.acordar.set()
+
+    def _pedido_corvo(self, pedido: str) -> None:
+        """Os dois pedidos do corvo: clique = ouvir (como o atalho); menu = esconder."""
+        if pedido == "ouvir":
+            self._atalho()
+        elif pedido == "esconder":
+            self._mostrar_corvo(False)
+
+    def _mostrar_corvo(self, ligar: bool) -> None:
+        if getattr(self, "corvo", None):
+            self.corvo.mostrar(ligar)
+        else:
+            self.cfg.corvo_mostrar = ligar
 
     def _atalho(self) -> None:
         if self.voz.falando.is_set():
@@ -444,6 +462,8 @@ class Morrigan:
         from . import __version__
         log.info("pronta (versão %s, modo=%s, modelo=%s, voz=%s)", __version__, modo,
                  self.cfg.ollama_modelo, self.cfg.motor_voz)
+        if getattr(self, "corvo", None):
+            self.corvo.iniciar()
         eventos.canal.publicar("assistant.started")
         nome = self.executor.memoria.nome()
         self._falar(self.executor.persona.falar(Evento(
@@ -531,6 +551,8 @@ def main() -> None:
         m.voz.falar("Até mais.")
     finally:
         eventos.canal.publicar("assistant.stopped")
+        if getattr(m, "corvo", None):
+            m.corvo.parar()  # fim da entrada: o corvo vai embora junto
         if m.bandeja:
             m.bandeja.parar()
         log.info("encerrada")
