@@ -20,7 +20,7 @@ from .config import RAIZ, Config, carregar
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .habilidades.base import Evento
 from .memoria import sensivel
-from .texto import normalizar
+from .texto import normalizar, segunda_pessoa  # noqa: F401 (reexportado)
 from .executor import (  # noqa: F401
     DIAS, MESES, SIM, SITES, Encerrar, Executor, data_falada, duracao_falada, hora_falada,
     termo_da_frase,
@@ -28,16 +28,8 @@ from .executor import (  # noqa: F401
 
 log = logging.getLogger("morrigan")
 
-# "Eu gosto de café" -> "você gosta de café" (para perguntar se pode guardar).
-_SEGUNDA = {"eu": "você", "meu": "seu", "minha": "sua", "meus": "seus", "minhas": "suas", "estou": "está",
-            "tenho": "tem", "sou": "é", "gosto": "gosta", "prefiro": "prefere", "acordo": "acorda",
-            "durmo": "dorme", "moro": "mora", "odeio": "odeia", "quero": "quer", "faço": "faz", "vou": "vai",
-            "me": "te", "comigo": "com você"}  # sem "jogo", "uso"...: também são substantivos
-
-
-def segunda_pessoa(texto: str) -> str:
-    frase = " ".join(_SEGUNDA.get(p.lower(), p) for p in texto.strip().rstrip(".").split())
-    return frase[:1].lower() + frase[1:]
+# Respostas naturais de "sim" para "Quer que eu guarde...?".
+_ACEITE = r"(?:pode )?guard\w*(?: sim| sim por favor| por favor)?|quero|aham|uhum|isso mesmo|por favor|pode sim|claro que sim"
 
 
 class Morrigan:
@@ -361,7 +353,10 @@ class Morrigan:
         r = normalizar(resposta)
         if not r:
             return  # silêncio: nem guarda nem conta como recusa
-        if r in SIM or r.startswith("sim"):
+        if interpretar(resposta) is not None:
+            self._atender(resposta)  # um comando ("não perturbe", "deixa o volume em 50"): atende
+            return
+        if r in SIM or r.startswith("sim") or re.fullmatch(_ACEITE, r):
             mem.adicionar(s["texto"], s["assunto"])
             self._falar(self.executor.persona.falar(Evento("memoria.guardou", "Pode deixar, vou lembrar.")))
         elif re.fullmatch(r"(?:nao|n)(?: .*)?|deixa(?: .*)?|nem precisa|pode deixar pra la", r):

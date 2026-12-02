@@ -240,10 +240,11 @@ def test_corrigir_recusado_mantem(tmp_path):
     assert ex.memoria.textos() == ["Eu gosto de café"]
 
 
-def test_corrigir_sem_parecido_guarda_novo(tmp_path):
-    ex, perguntas = _ex(tmp_path)
-    assert ex.executar(Comando("memoria_corrigir", "eu tenho um gato")) == "Não achei nada parecido; guardei como novo."
-    assert perguntas == [] and ex.memoria.textos() == ["Eu tenho um gato"]
+def test_corrigir_sem_parecido_guarda_novo_com_sim(tmp_path):
+    ex, perguntas = _ex(tmp_path, ["sim"])
+    assert ex.executar(Comando("memoria_corrigir", "eu tenho um gato")) == "Guardei como novo."
+    assert perguntas == ["Não achei nada parecido. Guardo que você tem um gato?"]
+    assert ex.memoria.textos() == ["Eu tenho um gato"]
 
 
 def test_listar_por_assunto_e_busca(tmp_path):
@@ -293,3 +294,39 @@ def test_memoria_cheia_avisa(tmp_path, monkeypatch):
     ex.executar(Comando(M, "Eu gosto de chá"))
     assert ex.executar(Comando(M, "Eu gosto de bolo")) == \
         "Pode deixar, vou lembrar. Minha memória encheu; esqueci a mais antiga: Eu gosto de café."
+
+
+# ----- correções da revisão (E3) -----
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("atualiza que horas são", Comando("hora")),
+    ("corrige o texto", None),
+    ("corrige a ortografia", None),
+    ("corrige: eu prefiro chá", Comando("memoria_corrigir", "eu prefiro chá")),
+    ("corrija que minha mãe se chama Ana Maria", Comando("memoria_corrigir", "minha mãe se chama Ana Maria")),
+])
+def test_corrigir_so_com_fato_pessoal(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def test_corrigir_sem_parecido_pergunta_antes(tmp_path):
+    ex, perguntas = _ex(tmp_path, ["não"])
+    assert ex.executar(Comando("memoria_corrigir", "eu tenho um gato")) == "Tudo bem, deixei como estava."
+    assert perguntas == ["Não achei nada parecido. Guardo que você tem um gato?"] and ex.memoria.textos() == []
+
+
+def test_segunda_corrupcao_nao_derruba(tmp_path):
+    arq = tmp_path / "memoria.json"
+    (tmp_path / "memoria.json.ruim").write_text("velho", encoding="utf-8")
+    arq.write_text("{quebrado", encoding="utf-8")
+    assert Memoria(arq).textos() == []
+
+
+def test_campos_estranhos_nao_quebram(tmp_path):
+    arq = tmp_path / "memoria.json"
+    arq.write_text(json.dumps({"versao": 2, "fatos": [{"texto": "Eu gosto de café", "quando": None}],
+                               "sugestoes": {"dia": "x", "n": "x"}, "sugestoes_pausadas_ate": "ontem"}),
+                   encoding="utf-8")
+    m = Memoria(arq)
+    assert m.textos() == ["Eu gosto de café"]
+    assert m.esquecer_ultima() is None and not m.pausada() and m.pode_sugerir_hoje()

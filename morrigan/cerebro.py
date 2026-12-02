@@ -208,8 +208,12 @@ class Cerebro:
         except Exception as e:  # corrompido: começa do zero
             log.warning("conversa.json ilegível (%s)", e)
             return
-        if self.relogio() - ate < EXPIRA_CONVERSA:
-            self.historico, self._ultima_troca, self.nova_sessao = msgs[-6:], ate, False
+        if self.relogio() - ate >= EXPIRA_CONVERSA:
+            self.arquivo_conversa.unlink(missing_ok=True)  # vencida: não fica no disco
+            return
+        validas = [m for m in msgs if isinstance(m, dict) and m.get("role") in ("user", "assistant")
+                   and isinstance(m.get("content"), str)]
+        self.historico, self._ultima_troca, self.nova_sessao = validas[-6:], ate, not validas
 
     def _gravar_conversa(self) -> None:
         if not self.arquivo_conversa:
@@ -227,6 +231,8 @@ class Cerebro:
         self.sugestao = None
         if self.historico and self.relogio() - self._ultima_troca >= EXPIRA_CONVERSA:
             self.historico = []
+            if self.arquivo_conversa:
+                self.arquivo_conversa.unlink(missing_ok=True)
         self.nova_sessao = not self.historico
 
     def limpar_conversa(self) -> None:

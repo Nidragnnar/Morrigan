@@ -170,7 +170,7 @@ def test_tabela_de_risco_memoria(cmd, regra, cerebro, rotina):
 def test_cerebro_memorizar_pede_confirmacao():
     ex, perguntas = _executor(["não"])
     assert ex.executar(Comando("memorizar", "eu gosto de café", origem="cerebro")) == "Tudo bem, cancelei."
-    assert perguntas == ["Quer que eu guarde que eu gosto de café?"] and ex.memoria.textos() == []
+    assert perguntas == ["Quer que eu guarde que você gosta de café?"] and ex.memoria.textos() == []
 
 
 def test_cerebro_nao_oferece_guardar_coisa_sensivel():
@@ -180,3 +180,11 @@ def test_cerebro_nao_oferece_guardar_coisa_sensivel():
     assert perguntas == [] and ex.memoria.textos() == []
     # Pedido direto ("lembra que...") continua valendo: é escolha sua.
     assert avaliar(Comando("memorizar", "minha senha do wifi é 1234"), CONHECIDAS) == LIVRE
+
+
+def test_cerebro_corrigir_com_coisa_sensivel_bloqueado():
+    assert avaliar(Comando("memoria_corrigir", "minha senha do wifi é 1234", origem="cerebro"), CONHECIDAS) == BLOQUEADO
+
+
+def test_pergunta_de_memorizar_na_segunda_pessoa():
+    assert pergunta(Comando("memorizar", "eu gosto de café")) == "Quer que eu guarde que você gosta de café?"

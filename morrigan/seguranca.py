@@ -10,7 +10,7 @@ from enum import Enum
 
 from .comandos import Comando
 from .memoria import sensivel
-from .texto import normalizar
+from .texto import normalizar, segunda_pessoa
 
 
 class Risco(Enum):
@@ -65,7 +65,7 @@ def _chave(cmd: Comando) -> str:
 def avaliar(cmd: Comando, conhecidas: set[str]) -> Risco:
     if cmd.acao not in conhecidas:
         return B
-    if cmd.acao == "memorizar" and cmd.origem != "regra" and sensivel(cmd.alvo):
+    if cmd.acao in ("memorizar", "memoria_corrigir") and cmd.origem != "regra" and sensivel(cmd.alvo):
         return B  # o cérebro nunca oferece guardar senha, documento, dinheiro ou saúde
     niveis = _TABELA.get(_chave(cmd))
     if niveis is None:
@@ -84,7 +84,7 @@ def pergunta(cmd: Comando) -> str:
         "tecla": f"Quer que eu aperte {cmd.alvo}?",
         "esquecer_tudo": "Quer que eu esqueça tudo o que sei sobre você?",
         "cancelar_todos": "Quer cancelar todos os lembretes?",
-        "memorizar": f"Quer que eu guarde que {cmd.alvo}?",
+        "memorizar": f"Quer que eu guarde que {segunda_pessoa(cmd.alvo)}?",
         "esquecer_ultima": "Quer que eu esqueça o que você acabou de falar?",
     }.get(chave, "Tem certeza?")
 
