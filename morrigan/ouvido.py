@@ -7,6 +7,7 @@ import logging
 import queue
 import threading
 import time
+from collections.abc import Callable
 
 import numpy as np
 
@@ -157,23 +158,18 @@ class Cortador:
 
         None: estourou espera_max, acabou a fonte ou foi interrompido."""
         antes = collections.deque(maxlen=10)  # 300 ms antes do início
-        fala: list[np.ndarray] = []
-        falando, altos, silencio = False, 0, 0
-        fim_silencio = int(self.cfg.silencio_fim * TAXA / QUADRO)
-        maximo = int(15 * TAXA / QUADRO)
+        altos = 0
         inicio = time.monotonic()
         vazios = 0
         while True:
             if interromper is not None and interromper.is_set():
                 return None
-            if espera_max is not None and time.monotonic() - inicio > espera_max + 5 and not falando:
+            if espera_max is not None and time.monotonic() - inicio > espera_max + 5:
                 return None  # microfone mudo: não fica preso esperando
             q = fonte.ler()
             if q is None:
                 vazios += 1
                 if isinstance(fonte, FonteArquivo) or vazios > 50:
-                    if falando and len(fala) > 10:
-                        break
                     return None
                 continue
             vazios = 0
@@ -181,24 +177,168 @@ class Cortador:
                 antes.clear()
                 continue
             r = _rms(q)
-            if not falando:
-                if espera_max is not None and time.monotonic() - inicio > espera_max and not isinstance(fonte, FonteArquivo):
-                    return None
-                antes.append(q)
-                if r > self.limiar():
-                    altos += 1
-                    if altos >= 2:
-                        falando, fala = True, list(antes)
-                else:
-                    altos = 0
-                    self.ruido = 0.95 * self.ruido + 0.05 * r
+            if espera_max is not None and time.monotonic() - inicio > espera_max and not isinstance(fonte, FonteArquivo):
+                return None
+            antes.append(q)
+            if r > self.limiar():
+                altos += 1
+                if altos >= 2:
+                    return self.continuar_fala(fonte, list(antes), pausar=pausar, interromper=interromper)
             else:
-                fala.append(q)
-                silencio = silencio + 1 if r < self.limiar() * 0.7 else 0
-                if silencio >= fim_silencio or len(fala) >= maximo:
-                    break
+                altos = 0
+                self.ruido = 0.95 * self.ruido + 0.05 * r
+
+    def continuar_fala(self, fonte, inicio: list[np.ndarray], *,
+                       pausar: threading.Event | None = None,
+                       interromper: threading.Event | None = None) -> np.ndarray | None:
+        """A fala já começou (quadros em 'inicio'): grava até o silêncio e devolve float32."""
+        fala = list(inicio)
+        silencio, vazios = 0, 0
+        fim_silencio = int(self.cfg.silencio_fim * TAXA / QUADRO)
+        maximo = int(15 * TAXA / QUADRO)
+        while True:
+            if interromper is not None and interromper.is_set():
+                return None
+            q = fonte.ler()
+            if q is None:
+                vazios += 1
+                if isinstance(fonte, FonteArquivo) or vazios > 50:
+                    if len(fala) > 10:
+                        break
+                    return None
+                continue
+            vazios = 0
+            if pausar is not None and pausar.is_set():
+                continue
+            fala.append(q)
+            silencio = silencio + 1 if _rms(q) < self.limiar() * 0.7 else 0
+            if silencio >= fim_silencio or len(fala) >= maximo:
+                break
         audio = np.concatenate(fala).astype(np.float32) / 32768.0
         return audio if audio.size > TAXA * 0.3 else None
+
+
+class DetectorVoz:
+    """Probabilidade de um quadro ser voz (Silero, que já vem com o faster-whisper)."""
+
+    JANELA = 512  # o Silero avalia 32 ms a 16 kHz
+
+    def __init__(self) -> None:
+        self._modelo = None
+        self._buf = np.zeros(self.JANELA, np.float32)
+
+    def prob(self, quadro: np.ndarray) -> float:
+        if self._modelo is None:
+            from faster_whisper.vad import get_vad_model
+            self._modelo = get_vad_model()
+        q = quadro.astype(np.float32) / 32768.0
+        self._buf = np.concatenate([self._buf, q])[-self.JANELA:]
+        return float(np.ravel(self._modelo(self._buf))[0])
+
+
+class Disparo:
+    """Decide quando você começou a falar por cima dela: voz + volume por 0,3 s seguidos."""
+
+    PROB = 0.6     # mínimo de "é voz" do detector
+    QUADROS = 10   # 10 × 30 ms = 0,3 s
+
+    def __init__(self, limiar_volume: Callable[[], float]) -> None:
+        self.limiar_volume = limiar_volume
+        self._pre: collections.deque[np.ndarray] = collections.deque(maxlen=10)  # 300 ms antes
+        self._voz: list[np.ndarray] = []
+        self.antes: list[np.ndarray] = []  # pré-áudio + a voz que disparou
+
+    def zerar(self) -> None:
+        self._pre.clear()
+        self._voz = []
+        self.antes = []
+
+    def alimentar(self, quadro: np.ndarray, prob: float) -> bool:
+        if prob >= self.PROB and _rms(quadro) > self.limiar_volume():
+            self._voz.append(quadro)
+            if len(self._voz) >= self.QUADROS:
+                self.antes = list(self._pre) + self._voz
+                return True
+            return False
+        self._pre.extend(self._voz)  # tosse curta / teclado: vira só pré-áudio
+        self._pre.append(quadro)
+        self._voz = []
+        return False
+
+
+class Vigia:
+    """Enquanto a Morrigan fala, ouve o microfone; se você falar por cima, cala e grava o pedido.
+
+    Fora da fala não lê nada: o microfone é do laço principal."""
+
+    PAUSA_ENTRE_FRASES = 0.5  # a fala em fluxo desliga 'falando' entre uma frase e outra
+
+    def __init__(self, fonte, cortador: Cortador, falando: threading.Event, ligada: Callable[[], bool],
+                 ao_disparar: Callable[[], None], prob_voz: Callable[[np.ndarray], float] | None = None) -> None:
+        self.fonte, self.cortador, self.falando = fonte, cortador, falando
+        self.ligada, self.ao_disparar = ligada, ao_disparar
+        self.prob_voz = prob_voz or DetectorVoz().prob
+        self._disparou = False
+        self._pronto = threading.Event()
+        self._audio: np.ndarray | None = None
+        self._fim = False
+
+    @property
+    def disparou(self) -> bool:
+        return self._disparou
+
+    def vigiar_uma_vez(self) -> bool:
+        """Vigia uma fala dela inteira. True se você interrompeu (o áudio sai em pegar())."""
+        if self._disparou or not self.falando.is_set() or not self.ligada():
+            return False
+        d = Disparo(self.cortador.limiar)
+        while not self._fim:
+            if not self.falando.is_set():
+                # Fim de uma frase: espera a próxima sem ler o microfone (ele é do laço principal).
+                if not self.falando.wait(self.PAUSA_ENTRE_FRASES):
+                    return False
+            if not self.ligada():  # ex.: modo jogo ligou no meio da fala
+                return False
+            q = self.fonte.ler()
+            if q is None:
+                continue
+            if d.alimentar(q, self.prob_voz(q)):
+                self._disparou = True
+                self._pronto.clear()
+                log.info("você falou por cima: calando")
+                self.ao_disparar()
+                try:
+                    self._audio = self.cortador.continuar_fala(self.fonte, d.antes)
+                finally:
+                    self._pronto.set()
+                return True
+        return False
+
+    def pegar(self, timeout: float = 20.0) -> np.ndarray | None:
+        """Áudio do que você falou por cima (espera terminar de gravar). None se não houve."""
+        if not self._disparou:
+            return None
+        self._pronto.wait(timeout)
+        audio, self._audio = self._audio, None
+        self._disparou = False
+        return audio
+
+    def _rodar(self) -> None:
+        while not self._fim:
+            if not self.falando.wait(0.1):
+                continue
+            try:
+                if not self.vigiar_uma_vez():
+                    time.sleep(0.05)  # desligada ou já disparou: não fica girando
+            except Exception:
+                log.exception("vigia")
+                time.sleep(1)
+
+    def iniciar(self) -> None:
+        threading.Thread(target=self._rodar, daemon=True, name="vigia").start()
+
+    def encerrar(self) -> None:
+        self._fim = True
 
 
 class Transcritor:
