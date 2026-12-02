@@ -6,7 +6,7 @@ import re
 
 from ..comandos import Comando, _trecho_original
 from ..texto import normalizar
-from .base import Contexto, Habilidade, Regra
+from .base import Contexto, Evento, Habilidade, Regra
 
 
 def _memoria(t: str, original: str) -> Comando | None:
@@ -26,24 +26,25 @@ def _memoria(t: str, original: str) -> Comando | None:
     return None
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if c.acao == "memorizar":
         if not ctx.memoria.adicionar(c.alvo):
-            return "Isso eu já sabia."
+            return Evento("memoria.ja_sabia", "Isso eu já sabia.")
         nome = ctx.memoria.nome()
         if normalizar(c.alvo).startswith("meu nome e") and nome:
-            return f"Prazer, {nome}. Vou lembrar."
-        return "Pode deixar, vou lembrar."
+            return Evento("memoria.nome", f"Prazer, {nome}. Vou lembrar.")
+        return Evento("memoria.guardou", "Pode deixar, vou lembrar.")
     if c.acao == "memoria_listar":
         fatos = ctx.memoria.textos()
         if not fatos:
-            return "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café."
-        return "Eu sei que: " + "; ".join(fatos[:8]) + "." + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else "")
+            return Evento("memoria.vazia", "Ainda não sei nada sobre você. Diga, por exemplo: lembra que eu gosto de café.")
+        return Evento("memoria.lista", "Eu sei que: " + "; ".join(fatos[:8]) + "."
+                      + (f" E mais {len(fatos) - 8}." if len(fatos) > 8 else ""), conteudo=True)
     # memoria_esquecer ("tudo" já foi confirmado pela segurança)
     fora = ctx.memoria.esquecer(c.alvo)
     if not fora:
-        return "Não achei isso na minha memória."
-    return "Esqueci." if len(fora) == 1 else f"Esqueci {len(fora)} coisas."
+        return Evento("memoria.nao_achou", "Não achei isso na minha memória.", direto=True)
+    return Evento("memoria.esqueceu", "Esqueci." if len(fora) == 1 else f"Esqueci {len(fora)} coisas.")
 
 
 ACOES = ("memorizar", "memoria_listar", "memoria_esquecer")

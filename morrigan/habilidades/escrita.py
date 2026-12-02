@@ -6,7 +6,7 @@ import re
 
 from .. import pc
 from ..comandos import IDIOMAS, TECLAS, Comando, _resto_original
-from .base import PARAR, Contexto, Habilidade, Regra
+from .base import PARAR, Contexto, Evento, Habilidade, Regra
 
 
 def _ditado(t: str, original: str) -> Comando | None:
@@ -46,21 +46,22 @@ def selecao(c: Comando, ctx: Contexto) -> str:
     """Lê, traduz ou resume o texto selecionado na janela em foco."""
     texto = pc.texto_selecionado()
     if not texto:
-        return "Não tem nenhum texto selecionado. Selecione com o mouse e peça de novo."
+        return Evento("selecao.vazia", "Não tem nenhum texto selecionado. Selecione com o mouse e peça de novo.", direto=True)
     if c.acao == "ler_selecao":
-        return texto[:3000]  # textos enormes: Ctrl+Alt+M faz ela calar
+        return Evento("selecao.lida", texto[:3000], conteudo=True)  # textos enormes: Ctrl+Alt+M faz ela calar
     if ctx.llm is None:
-        return "Preciso do Ollama aberto para isso."
+        return Evento("selecao.sem_cerebro", "Preciso do Ollama aberto para isso.", direto=True)
     if c.acao == "traduzir":
         idioma = c.alvo or "português"
         instrucao = f"Traduza o texto para {idioma}. Se ele já estiver em {idioma}, traduza para inglês."
         resultado = ctx.llm(instrucao, texto)
         pc.escrever_area(resultado)
-        return f"{resultado} . A tradução ficou na área de transferência."
-    return ctx.llm("Resuma o texto em português, em 2 ou 3 frases curtas para ler em voz alta.", texto)
+        return Evento("selecao.traduzida", f"{resultado} . A tradução ficou na área de transferência.", conteudo=True)
+    resumo = ctx.llm("Resuma o texto em português, em 2 ou 3 frases curtas para ler em voz alta.", texto)
+    return Evento("selecao.resumida", resumo, conteudo=True)
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if c.acao == "digitar":
         pc.digitar(c.alvo)
         return ""

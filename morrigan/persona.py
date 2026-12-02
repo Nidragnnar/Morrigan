@@ -90,7 +90,8 @@ class Persona:
             if "nome_usuario" in campos and self._desde_nome < NOME_A_CADA - 1:
                 continue
             try:
-                saida.append(m.format(**dados))
+                fala = m.format(**dados)
+                saida.append(fala[:1].upper() + fala[1:])  # "lofi no YouTube" -> "Lofi..."
             except (KeyError, IndexError, ValueError):
                 continue
         return saida

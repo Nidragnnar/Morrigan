@@ -6,7 +6,7 @@ import re
 
 from .. import pc
 from ..comandos import Comando
-from .base import Contexto, Encerrar, Habilidade, Regra
+from .base import Contexto, Encerrar, Evento, Habilidade, Regra
 
 
 def _encerrar(t: str, original: str) -> Comando | None:
@@ -41,13 +41,13 @@ def _area_de_trabalho(t: str, original: str) -> Comando | None:
     return None
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     a = c.acao
     if a == "encerrar":
         raise Encerrar
     if a == "print":
         pc.print_tela()
-        return "Print salvo na pasta Imagens, Screenshots."
+        return Evento("print.ok", "Print salvo na pasta Imagens, Screenshots.")
     if a == "area_de_trabalho":
         pc.area_de_trabalho()
         return ""
@@ -57,9 +57,12 @@ def executar(c: Comando, ctx: Contexto) -> str:
     if a in ("desligar", "reiniciar"):
         verbo = "reiniciar" if a == "reiniciar" else "desligar"  # a confirmação vem da segurança
         pc.desligar(reiniciar=a == "reiniciar", segundos=60)
-        return f"Vou {verbo} em um minuto. Se mudar de ideia, diga: cancelar desligamento."
+        return Evento("energia.agendado", f"Vou {verbo} em um minuto. Se mudar de ideia, diga: cancelar desligamento.",
+                      {"verbo": verbo})
     # cancelar_desligar
-    return "Cancelado." if pc.cancelar_desligar() else "Não havia nada agendado."
+    if pc.cancelar_desligar():
+        return Evento("energia.cancelado", "Cancelado.")
+    return Evento("energia.nada", "Não havia nada agendado.", direto=True)
 
 
 ACOES = ("encerrar", "print", "desligar", "reiniciar", "bloquear", "cancelar_desligar", "area_de_trabalho")
