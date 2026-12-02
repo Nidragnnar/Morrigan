@@ -11,6 +11,8 @@ config.local.toml
 lembretes.json*
 memoria.json*
 conversa.json*
+# Gravações pela metade (memória, conversa): nunca vão para o git nem para o pacote.
+*.tmp
 install-log*.txt
 __pycache__/
 dist/

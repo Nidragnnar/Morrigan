@@ -86,7 +86,8 @@ class Memoria:
                 self._carregar(json.loads(arquivo.read_text(encoding="utf-8")))
             except Exception as e:
                 log.warning("memoria.json ilegível (%s); começando vazia.", e)
-                arquivo.rename(arquivo.with_suffix(".json.ruim"))
+                # Nome com data: um segundo arquivo ruim não pode impedir a Morrigan de abrir.
+                arquivo.replace(arquivo.with_suffix(f".json.ruim-{datetime.now():%Y%m%d-%H%M%S}"))
 
     def _carregar(self, dados) -> None:
         if isinstance(dados, list):  # formato antigo
@@ -95,12 +96,15 @@ class Memoria:
             texto = str(f.get("texto", "")).strip()
             if texto:
                 assunto = f.get("assunto") if f.get("assunto") in ASSUNTOS else assunto_de(texto)
-                self.fatos.append({"texto": texto, "assunto": assunto, "quando": f.get("quando", "")})
+                self.fatos.append({"texto": texto, "assunto": assunto, "quando": str(f.get("quando") or "")})
         self.recusados = [str(r) for r in dados.get("recusados", [])][-LIMITE_RECUSADOS:]
         self.pausada_ate = str(dados.get("sugestoes_pausadas_ate", ""))
         s = dados.get("sugestoes", {})
         if isinstance(s, dict):
-            self.sugestoes = {"dia": str(s.get("dia", "")), "n": int(s.get("n", 0) or 0)}
+            try:
+                self.sugestoes = {"dia": str(s.get("dia", "")), "n": int(s.get("n", 0) or 0)}
+            except (TypeError, ValueError):
+                pass  # contador estranho: recomeça
 
     def _salvar(self) -> None:
         if not self.arquivo:
@@ -246,7 +250,10 @@ class Memoria:
             self._salvar()
 
     def pausada(self) -> bool:
-        return bool(self.pausada_ate) and self.relogio().date() < date.fromisoformat(self.pausada_ate)
+        try:
+            return bool(self.pausada_ate) and self.relogio().date() < date.fromisoformat(self.pausada_ate)
+        except ValueError:
+            return False  # data estranha no arquivo: não pausa
 
     def pode_sugerir_hoje(self) -> bool:
         hoje = self.relogio().date().isoformat()

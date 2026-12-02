@@ -262,7 +262,7 @@ comentario = ["Corrigido. Gosto de manter os fatos em ordem."]
 
 [memoria.novo]
 dose = "rara"
-base = ["Não achei nada parecido; guardei como novo."]
+base = ["Guardei como novo.", "Guardado como lembrança nova."]
 
 [memoria.assunto]
 dose = "rara"

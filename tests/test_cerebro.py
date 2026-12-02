@@ -195,3 +195,22 @@ def test_limpar_conversa_apaga_arquivo(tmp_path):
 def test_prompt_diz_que_fato_pessoal_e_conversa():
     from morrigan.cerebro import LEMBRAR
     assert '"conversa"' in LEMBRAR and "Nunca use ação" in LEMBRAR and "Senha" in LEMBRAR
+
+
+def test_conversa_vencida_e_apagada_do_disco(tmp_path):
+    from morrigan.cerebro import Cerebro
+    agora = [1000.0]
+    c = Cerebro(Config(), tmp_path / "conversa.json", relogio=lambda: agora[0])
+    _troca(c)
+    agora[0] += 31 * 60
+    Cerebro(Config(), tmp_path / "conversa.json", relogio=lambda: agora[0])
+    assert not (tmp_path / "conversa.json").exists()
+
+
+def test_conversa_com_mensagens_estranhas(tmp_path):
+    import json
+    import time
+    from morrigan.cerebro import Cerebro
+    (tmp_path / "conversa.json").write_text(json.dumps({"ate": time.time(), "mensagens": ["oi", {"role": "user", "content": "ok"}]}),
+                                            encoding="utf-8")
+    assert Cerebro(Config(), tmp_path / "conversa.json").historico == [{"role": "user", "content": "ok"}]

@@ -1,3 +1,5 @@
+import pytest
+
 """O laço principal de ponta a ponta (frase -> regra ou cérebro -> executor -> fala), com peças falsas."""
 
 from morrigan import pc
@@ -198,3 +200,36 @@ def test_segunda_pessoa():
     assert segunda_pessoa("Eu gosto de café") == "você gosta de café"
     assert segunda_pessoa("Minha mãe se chama Ana") == "sua mãe se chama Ana"
     assert segunda_pessoa("Estou fazendo um jogo") == "está fazendo um jogo"
+
+
+@pytest.mark.parametrize("resposta", ["pode guardar", "guarda sim", "aham", "quero", "isso mesmo"])
+def test_sim_natural_guarda(tmp_path, resposta):
+    m, frase = _com_sugestao(tmp_path, ["", resposta])
+    m._atender(frase)
+    assert m.executor.memoria.textos() == ["Estou fazendo um jogo em Godot"]
+
+
+def test_comando_que_comeca_com_nao_e_executado(tmp_path):
+    m, frase = _com_sugestao(tmp_path, ["", "não guarda nada por hoje"])
+    m._atender(frase)
+    assert m.executor.memoria.pausada() and not m.executor.memoria.recusado(GODOT["texto"])
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("Eu adoro rock", "você adora rock"), ("Eu trabalho com Python", "você trabalha com Python"),
+    ("Eu me chamo Ana", "você se chama Ana"), ("Eu me mudei para SP", "você se mudou para SP"),
+    ("Eu como pouco à noite", "você come pouco à noite"), ("Meu trabalho é legal", "seu trabalho é legal"),
+    ("Gosto de café", "gosta de café"), ("Eu jogo Valorant", "você joga Valorant"),
+])
+def test_segunda_pessoa_conjuga(texto, esperado):
+    from morrigan.app import segunda_pessoa
+    assert segunda_pessoa(texto) == esperado
+
+
+def test_arquivos_temporarios_fora_do_git():
+    import subprocess
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parent.parent
+    for nome in ("conversa.tmp", "memoria.tmp", "conversa.json", "memoria.json.ruim-20261202"):
+        r = subprocess.run(["git", "check-ignore", "-q", nome], cwd=raiz)
+        assert r.returncode == 0, nome

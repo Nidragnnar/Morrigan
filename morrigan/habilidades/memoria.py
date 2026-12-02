@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..comandos import Comando, _trecho_original
-from ..texto import normalizar
+from ..texto import normalizar, segunda_pessoa
 from .base import Contexto, Evento, Habilidade, Regra
 
 # "o que você sabe sobre meu projeto" -> assunto da memória.
@@ -23,7 +23,8 @@ _TITULO_ASSUNTO = {"voce": "Sobre você", "preferencias": "Sobre suas preferênc
 
 def _memoria(t: str, original: str) -> Comando | None:
     # Corrigir: "corrige: eu prefiro chá", "atualiza que ..." ("atualiza a página" é tecla).
-    m = re.match(r"^(?:corri[gj]\w*(?: que)?|atualiz\w* que)\s+(.+)$", t)
+    # Só fato pessoal ("eu/meu/minha..."): "corrige o texto" e "atualiza que horas são" não são memória.
+    m = re.match(r"^(?:corri[gj]\w*|atualiz\w*)(?: que)?\s+((?:eu|meu|minha|meus|minhas|o meu|a minha)\b.+)$", t)
     if m:
         return Comando("memoria_corrigir", _trecho_original(original, m.group(1)))
     # "esquece isso" / "esquece o que eu acabei de falar": a última lembrança + a conversa recente.
@@ -80,9 +81,11 @@ def _corrigir(c: Comando, ctx: Contexto) -> Evento:
     novo = c.alvo.strip().rstrip(".")
     novo = novo[:1].upper() + novo[1:]
     antigo = ctx.memoria.candidata(novo)
-    if antigo is None:
+    if antigo is None:  # nada parecido: guardar como novo também precisa de um "sim"
+        if not ctx.confirmar(f"Não achei nada parecido. Guardo que {segunda_pessoa(novo)}?"):
+            return Evento("memoria.mantida", "Tudo bem, deixei como estava.", direto=True)
         ctx.memoria.adicionar(novo)
-        return Evento("memoria.novo", "Não achei nada parecido; guardei como novo.")
+        return Evento("memoria.novo", "Guardei como novo.")
     if not ctx.confirmar(f"Troco '{antigo}' por '{novo}'?"):
         return Evento("memoria.mantida", "Tudo bem, deixei como estava.", direto=True)
     ctx.memoria.substituir(antigo, novo)
