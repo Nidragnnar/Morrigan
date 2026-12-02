@@ -102,7 +102,7 @@ class Morrigan:
         """Pergunta ao cérebro e já vai falando cada frase da conversa assim que fica pronta.
 
         Devolve (comando, resposta completa, se algo já foi falado)."""
-        fatos = self.executor.memoria.textos()
+        fatos = self.executor.memoria.relevantes(frase)  # só o que tem a ver com a pergunta
         if not self.voz.pode_falar_de_outra_thread:  # voz do Windows: jeito antigo
             with self._trava_cerebro:
                 cmd, resposta = self.cerebro.pensar(frase, fatos)
