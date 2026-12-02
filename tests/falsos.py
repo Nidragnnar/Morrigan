@@ -35,12 +35,17 @@ class CerebroFalso:
     def __init__(self, respostas) -> None:
         self.respostas = list(respostas)
         self.frases: list[str] = []
+        self.fatos: list[list[str]] = []   # lembranças recebidas em cada pergunta
+        self.sugestao = None
+        self.sugestoes = {}                # frase -> sugestão de lembrança devolvida junto
 
     def disponivel(self) -> bool:
         return True
 
     def pensar(self, frase, fatos=None):
         self.frases.append(frase)
+        self.fatos.append(list(fatos or []))
+        self.sugestao = self.sugestoes.get(frase)
         return self.respostas.pop(0)
 
     def pensar_em_fluxo(self, frase, fatos=None, ao_falar=lambda f: None):

@@ -114,3 +114,12 @@ def test_aviso_fica_igual_em_discreta(tmp_path):
     m.avisos.put("Lembrete: pagar a conta.")
     m._dar_avisos()
     assert m.voz.falas == ["Lembrete: pagar a conta."]
+
+
+def test_app_manda_so_lembrancas_relevantes(tmp_path):
+    cerebro = CerebroFalso([(None, "Pixel é um ótimo nome.")])
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro)
+    for f in ["Meu nome é Nidra", "Eu tenho um gato chamado Pixel"] + [f"Fato qualquer {i}" for i in range(30)]:
+        m.executor.memoria.adicionar(f)
+    m.processar("você lembra do meu gato?")
+    assert "Eu tenho um gato chamado Pixel" in cerebro.fatos[-1] and len(cerebro.fatos[-1]) <= 11

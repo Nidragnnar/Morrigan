@@ -101,3 +101,47 @@ def test_prompt_leve_continua_so_conversa():
     c = Cerebro(cfg)
     c.so_conversa = True
     assert c._pedido("oi", None, False)["format"]["properties"]["acao"]["enum"] == ["conversa"]
+
+
+# ----- sugestão de lembrança (E3) -----
+
+def _cerebro():
+    from morrigan.cerebro import Cerebro
+    return Cerebro(Config())
+
+
+def test_sugestao_lida_do_json():
+    import json
+    c = _cerebro()
+    bruto = json.dumps({"acao": "conversa", "resposta": "Que legal.", "alvo": "",
+                        "lembrar": {"texto": "Estou fazendo um jogo em Godot", "assunto": "projetos"}})
+    assert c._resultado("tô fazendo um jogo em Godot", bruto) == (None, "Que legal.")
+    assert c.sugestao == {"texto": "Estou fazendo um jogo em Godot", "assunto": "projetos"}
+
+
+@pytest.mark.parametrize("extra", [
+    {"acao": "abrir", "alvo": "godot", "lembrar": {"texto": "Uso Godot", "assunto": "projetos"}},
+    {"acao": "conversa", "alvo": "", "lembrar": {"texto": "  ", "assunto": "projetos"}},
+    {"acao": "conversa", "alvo": "", "lembrar": {"texto": "Uso Godot", "assunto": "xyz"}},
+    {"acao": "conversa", "alvo": "", "lembrar": "Uso Godot"},
+    {"acao": "conversa", "alvo": ""},
+])
+def test_sugestao_ignorada_em_acao_ou_invalida(extra):
+    import json
+    c = _cerebro()
+    c.sugestao = {"texto": "velha", "assunto": "voce"}
+    c._resultado("frase", json.dumps({"resposta": "Ok.", **extra}))
+    assert c.sugestao is None
+
+
+def test_esquema_leve_sem_lembrar():
+    from morrigan.cerebro import ESQUEMA, ESQUEMA_SO_CONVERSA
+    assert "lembrar" in ESQUEMA["properties"] and "lembrar" not in ESQUEMA_SO_CONVERSA["properties"]
+    assert "lembrar" not in ESQUEMA["required"]
+
+
+def test_prompt_pede_lembrar_so_no_modelo_grande():
+    c = _cerebro()
+    assert '"lembrar"' in c._pedido("oi", None, False)["messages"][0]["content"]
+    c.so_conversa = True
+    assert '"lembrar"' not in c._pedido("oi", None, False)["messages"][0]["content"]

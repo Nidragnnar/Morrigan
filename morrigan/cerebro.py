@@ -12,6 +12,7 @@ import httpx
 from . import habilidades
 from .comandos import Comando
 from .config import Config
+from .memoria import ASSUNTOS
 
 ACOES = habilidades.acoes()  # montada pelo registro das habilidades
 
@@ -65,9 +66,14 @@ ESQUEMA = {
         "resposta": {"type": "string"},
         "alvo": {"type": "string"},
         "valor": {"type": "integer"},
+        # Sugestão de lembrança (E3): o app pergunta antes de guardar.
+        "lembrar": {"type": "object", "properties": {"texto": {"type": "string"},
+                                                     "assunto": {"type": "string", "enum": list(ASSUNTOS)}}},
     },
     "required": ["acao", "resposta", "alvo"],
 }
+LEMBRAR = ('\nSe o usuário contar algo pessoal e duradouro sobre si (gosto, projeto, pessoa, rotina), preencha '
+           '"lembrar" com a frase dele em 1ª pessoa; senão, não preencha.')
 
 # Modo jogo: o cérebro leve (1,7B) erra a escolha de ação (chamou curiosidade de "clima"),
 # então ele só conversa. Os comandos continuam pelas regras fixas, que não usam o cérebro.
@@ -170,6 +176,7 @@ class Cerebro:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.historico: list[dict] = []
+        self.sugestao: dict | None = None  # lembrança que o cérebro sugeriu na última resposta
         self.http = httpx.Client(base_url=cfg.ollama_url, timeout=90)
         # Modo jogo: troca para um modelo leve (ou só processador) para não disputar a placa.
         self.modelo = cfg.ollama_modelo
@@ -221,7 +228,7 @@ class Cerebro:
     def _pedido(self, frase: str, fatos: list[str] | None, fluxo: bool) -> dict:
         sistema = montar_sistema(getattr(self.cfg, "personalidade", "sobria"), self.so_conversa)
         if not self.so_conversa:
-            sistema = sistema.format(acoes=",".join(ACOES))
+            sistema = sistema.format(acoes=",".join(ACOES)) + LEMBRAR
         if fatos:
             sistema += "\nO que o usuário te contou (fala dele, em 1ª pessoa): " + " | ".join(fatos)
         msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": frase}]
@@ -257,18 +264,29 @@ class Cerebro:
         return self._resultado(frase, leitor.bruto)
 
     def _resultado(self, frase: str, bruto: str) -> tuple[Comando | None, str]:
+        self.sugestao = None
         try:
             d = json.loads(bruto)
         except json.JSONDecodeError:
             log.warning("Resposta fora do formato: %r", bruto)
             return None, "Desculpe, me confundi. Pode repetir?"
         resposta = str(d.get("resposta", "")).strip()
+        self.sugestao = self._sugestao(d)
         self.historico += [{"role": "user", "content": frase},
                            {"role": "assistant", "content": bruto}]
         acao = d.get("acao", "conversa")
         if acao in ACOES:
             return Comando(acao, str(d.get("alvo") or ""), d.get("valor")), resposta
         return None, resposta or "Não entendi. Pode repetir?"
+
+    @staticmethod
+    def _sugestao(d: dict) -> dict | None:
+        """Sugestão de lembrança válida (só em conversa), ou None."""
+        s = d.get("lembrar")
+        if d.get("acao", "conversa") != "conversa" or not isinstance(s, dict):
+            return None
+        texto, assunto = str(s.get("texto", "")).strip(), s.get("assunto")
+        return {"texto": texto, "assunto": assunto} if texto and assunto in ASSUNTOS else None
 
     def tarefa(self, instrucao: str, texto: str) -> str:
         """Texto livre (sem JSON): traduzir, resumir... sobre um texto dado."""
