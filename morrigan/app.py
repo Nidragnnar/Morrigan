@@ -119,6 +119,7 @@ class Morrigan:
             return cmd, resposta, False
         fila: queue.Queue[str | None] = queue.Queue()
         estado = {"falou": False, "cortada": False, "primeira": None}
+        cancelar = threading.Event()
         t0 = time.monotonic()
 
         def falador() -> None:
@@ -131,12 +132,14 @@ class Morrigan:
                 self.voz.falar(f)
                 estado["falou"] = True
                 estado["cortada"] = self.voz.foi_interrompida()
+                if estado["cortada"]:
+                    cancelar.set()  # o cérebro para de escrever o resto
 
         t = threading.Thread(target=falador, daemon=True)
         t.start()
         try:
             with self._trava_cerebro:
-                cmd, resposta = self.cerebro.pensar_em_fluxo(frase, fatos, ao_falar=fila.put)
+                cmd, resposta = self.cerebro.pensar_em_fluxo(frase, fatos, ao_falar=fila.put, cancelar=cancelar)
         finally:
             fila.put(None)
             t.join()

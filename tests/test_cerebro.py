@@ -214,3 +214,28 @@ def test_conversa_com_mensagens_estranhas(tmp_path):
     (tmp_path / "conversa.json").write_text(json.dumps({"ate": time.time(), "mensagens": ["oi", {"role": "user", "content": "ok"}]}),
                                             encoding="utf-8")
     assert Cerebro(Config(), tmp_path / "conversa.json").historico == [{"role": "user", "content": "ok"}]
+
+
+# ----- interrupção pela voz (E4) -----
+
+def test_fluxo_cancelado_para_de_ler():
+    import json
+    import threading
+
+    import httpx
+    pedacos = ['{"acao": "conversa", "resposta": "Primeira frase longa e completa. ', 'Segunda frase inteira. ',
+               'Terceira frase inteira. ', 'Quarta frase inteira. ', 'Quinta.", "alvo": ""}']
+    corpo = "".join(json.dumps({"message": {"content": p}, "done": i == len(pedacos) - 1}) + "\n"
+                    for i, p in enumerate(pedacos))
+    c = _cerebro()
+    c.http = httpx.Client(base_url="http://x", transport=httpx.MockTransport(lambda r: httpx.Response(200, text=corpo)))
+    cancelar = threading.Event()
+    faladas = []
+
+    def ao_falar(f):
+        faladas.append(f)
+        cancelar.set()  # você falou por cima na 1ª frase
+    cmd, resposta = c.pensar_em_fluxo("me conta uma história", ao_falar=ao_falar, cancelar=cancelar)
+    assert cmd is None and faladas == ["Primeira frase longa e completa."]
+    assert resposta == "Primeira frase longa e completa."
+    assert "Segunda" not in c.historico[-1]["content"] and "Primeira" in c.historico[-1]["content"]
