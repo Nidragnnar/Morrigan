@@ -1,0 +1,139 @@
+"""Janela do corvo: posição salva, quadros na tela, saída pelo fim da entrada, uma instância (E5a)."""
+
+import io
+import json
+import subprocess
+import sys
+import time
+import tkinter as tk
+
+import pytest
+
+from morrigan.corvo.janela import Corvo, Opcoes, Posicao, carregar_quadros
+from morrigan.corvo.sprites import ALTURA, LARGURA
+from morrigan.corvo.voo import Monitor
+
+TELA = [Monitor(0, 0, 1920, 1080, area=(0, 0, 1920, 1040), principal=True)]
+
+
+@pytest.fixture(scope="module")
+def _tk():
+    r = tk.Tk()  # um Tk só: criar vários seguidos às vezes falha ao carregar o Tcl
+    r.withdraw()
+    yield r
+    r.destroy()
+
+
+@pytest.fixture
+def raiz(_tk):
+    j = tk.Toplevel(_tk)
+    j.withdraw()
+    yield j
+    j.destroy()
+
+
+def test_posicao_arquivo_quebrado(tmp_path):
+    arq = tmp_path / "corvo.json"
+    assert Posicao(arq).ler() == {}
+    arq.write_text("{x", encoding="utf-8")
+    assert Posicao(arq).ler() == {}
+    arq.write_text('{"x": "a", "y": 2}', encoding="utf-8")
+    assert Posicao(arq).ler() == {}
+    Posicao(arq).gravar(10, 20, True)
+    assert Posicao(arq).ler() == {"x": 10, "y": 20, "quieto": True}
+
+
+def test_quadros_na_cor_chave_e_espelhados(raiz):
+    qs = carregar_quadros(raiz, "parado", 0.3, False)
+    esp = carregar_quadros(raiz, "parado", 0.3, True)
+    w, h = round(LARGURA * 0.3), round(ALTURA * 0.3)
+    assert len(qs) == 4 and (qs[0].width(), qs[0].height()) == (w, h)
+    assert qs[0].get(0, 0) == (255, 0, 255)  # canto transparente = cor-chave
+    linha = h // 2
+    assert [qs[0].get(x, linha) for x in range(w)] == [esp[0].get(w - 1 - x, linha) for x in range(w)]
+
+
+def _corvo(raiz, tmp_path, entrada=""):
+    saida = io.StringIO()
+    op = Opcoes(posicao=tmp_path / "corvo.json")
+    c = Corvo(raiz, io.StringIO(entrada), saida, op, monitores=lambda: TELA, mostrar=False)
+    return c, saida
+
+
+class Clique:
+    def __init__(self, x, y):
+        self.x_root, self.y_root = x, y
+
+
+def test_clique_esquerdo_pede_ouvir(raiz, tmp_path):
+    c, saida = _corvo(raiz, tmp_path)
+    c._apertar(Clique(500, 900))
+    c._soltar(Clique(501, 900))
+    assert json.loads(saida.getvalue()) == {"pedido": "ouvir"}
+
+
+def test_arrastar_pousa_e_grava(raiz, tmp_path):
+    c, saida = _corvo(raiz, tmp_path)
+    c._apertar(Clique(500, 900))
+    c._arrastar(Clique(300, 700))
+    c._soltar(Clique(300, 700))
+    assert saida.getvalue() == ""  # arrastar não é clique
+    gravado = Posicao(tmp_path / "corvo.json").ler()
+    assert gravado["quieto"] is True and (gravado["x"], gravado["y"]) == c.pos
+
+
+def test_menu_esconder_avisa_e_sai(raiz, tmp_path):
+    c, saida = _corvo(raiz, tmp_path)
+    c._esconder()
+    assert json.loads(saida.getvalue()) == {"pedido": "esconder"}
+    assert c.maq.atual(time.monotonic()).name == "DISABLED"
+
+
+def test_comeca_onde_ficou(raiz, tmp_path):
+    Posicao(tmp_path / "corvo.json").gravar(700, 900, True)
+    c, _ = _corvo(raiz, tmp_path)
+    assert c.quieto and c.pos[0] == 700
+
+
+def _abrir(*extra):
+    return subprocess.Popen([sys.executable, "-m", "morrigan.corvo", "--trava", "Local\\MorriganCorvoTeste",
+                             "--espera", "1", *extra], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+
+def test_corvo_sai_quando_entrada_fecha():
+    p = _abrir()
+    try:
+        time.sleep(2)
+        assert p.poll() is None  # está vivo
+        p.stdin.write(b'{"evento": "assistant.state_changed", "estado": "ouvindo"}\nlixo\n')
+        p.stdin.flush()
+        time.sleep(0.5)
+        assert p.poll() is None  # lixo não derruba
+        p.stdin.close()
+        assert p.wait(timeout=6) == 0
+    finally:
+        p.kill()
+
+
+def test_segunda_instancia_recusada():
+    a = _abrir()
+    try:
+        time.sleep(2)
+        b = _abrir()
+        t0 = time.monotonic()
+        assert b.wait(timeout=8) == 0 and time.monotonic() - t0 < 6
+        assert a.poll() is None
+    finally:
+        a.kill()
+
+
+def test_barra_oculta_descontada():
+    from morrigan.corvo.win import descontar_barra, monitores
+    mon = (0, 0, 1920, 1080)
+    assert descontar_barra((0, 0, 1920, 1080), (0, 1032, 1920, 1080), mon) == (0, 0, 1920, 1032)
+    assert descontar_barra((0, 0, 1920, 1032), (0, 1032, 1920, 1080), mon) == (0, 0, 1920, 1032)
+    assert descontar_barra((0, 0, 1920, 1080), (0, 0, 1920, 48), mon) == (0, 0, 1920, 1080)  # barra em cima
+    assert descontar_barra((0, 0, 1920, 1080), (-1280, 1032, 0, 1080), mon) == (0, 0, 1920, 1080)  # outro monitor
+    assert descontar_barra((0, 0, 1920, 1080), None, mon) == (0, 0, 1920, 1080)
+    assert descontar_barra((0, 0, 1920, 1080), (0, 1078, 1920, 1126), mon) == (0, 0, 1920, 1032)  # escondida
+    assert monitores()  # lê os monitores de verdade sem erro
