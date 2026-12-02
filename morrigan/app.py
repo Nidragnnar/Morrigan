@@ -58,7 +58,7 @@ class Morrigan:
             self.apps = f_apps.result()
         self.cortador = Cortador(cfg)
         log.info("carregada em %.1fs (%d programas)", time.monotonic() - t0, len(self.apps))
-        self.cerebro = Cerebro(cfg)
+        self.cerebro = Cerebro(cfg, RAIZ / "conversa.json")
         self.tem_cerebro = self.cerebro.disponivel()
         # O cérebro grande só é carregado depois da 1ª checagem do modo jogo (ControladorJogo):
         # se você já estiver jogando, ele nem ocupa a placa.

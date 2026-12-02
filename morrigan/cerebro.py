@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
+from pathlib import Path
 from typing import Callable
 
 import httpx
@@ -17,6 +19,8 @@ from .memoria import ASSUNTOS
 ACOES = habilidades.acoes()  # montada pelo registro das habilidades
 
 log = logging.getLogger(__name__)
+
+EXPIRA_CONVERSA = 30 * 60  # s sem falar: a conversa recente recomeça
 
 # Curto de propósito: modelos como a Qwen 3.5 relêem todo o texto a cada pergunta.
 SISTEMA = """Você é Morrigan, assistente de voz do PC, em português do Brasil. Responda em JSON.
@@ -173,9 +177,15 @@ class LeitorResposta:
 
 
 class Cerebro:
-    def __init__(self, cfg: Config) -> None:
+    def __init__(self, cfg: Config, arquivo_conversa: Path | None = None,
+                 relogio: Callable[[], float] = time.time) -> None:
         self.cfg = cfg
         self.historico: list[dict] = []
+        # Conversa recente (E3): sobrevive a um reinício; 30 min sem falar = começa do zero.
+        self.arquivo_conversa, self.relogio = arquivo_conversa, relogio
+        self._ultima_troca = 0.0
+        self.nova_sessao = True
+        self._ler_conversa()
         self.sugestao: dict | None = None  # lembrança que o cérebro sugeriu na última resposta
         self.http = httpx.Client(base_url=cfg.ollama_url, timeout=90)
         # Modo jogo: troca para um modelo leve (ou só processador) para não disputar a placa.
@@ -183,6 +193,45 @@ class Cerebro:
         self.so_processador = False
         self.so_conversa = False  # cérebro leve: não escolhe ações, só conversa
         self.manter = "30m"  # quanto tempo o modelo fica carregado depois de usado
+
+    # ----- conversa recente -----
+
+    def _ler_conversa(self) -> None:
+        if not self.arquivo_conversa or not self.arquivo_conversa.exists():
+            return
+        try:
+            d = json.loads(self.arquivo_conversa.read_text(encoding="utf-8"))
+            ate, msgs = float(d["ate"]), list(d["mensagens"])
+        except Exception as e:  # corrompido: começa do zero
+            log.warning("conversa.json ilegível (%s)", e)
+            return
+        if self.relogio() - ate < EXPIRA_CONVERSA:
+            self.historico, self._ultima_troca, self.nova_sessao = msgs[-6:], ate, False
+
+    def _gravar_conversa(self) -> None:
+        if not self.arquivo_conversa:
+            return
+        try:
+            tmp = self.arquivo_conversa.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"ate": self._ultima_troca, "mensagens": self.historico[-6:]},
+                                      ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self.arquivo_conversa)
+        except OSError as e:
+            log.warning("gravar conversa: %s", e)
+
+    def _comecar(self) -> None:
+        """Antes de cada pergunta: 30 min sem falar zera a conversa (nova sessão)."""
+        self.sugestao = None
+        if self.historico and self.relogio() - self._ultima_troca >= EXPIRA_CONVERSA:
+            self.historico = []
+        self.nova_sessao = not self.historico
+
+    def limpar_conversa(self) -> None:
+        """"Esquece o que eu acabei de falar": apaga a conversa recente (também do disco)."""
+        self.historico = []
+        self.nova_sessao = True
+        if self.arquivo_conversa:
+            self.arquivo_conversa.unlink(missing_ok=True)
 
     def disponivel(self) -> bool:
         try:
@@ -240,6 +289,7 @@ class Cerebro:
         """Devolve (comando, resposta falada). Comando None = só conversa.
 
         fatos: o que o usuário pediu para guardar ("Meu nome é ...", "Eu gosto de ...")."""
+        self._comecar()
         r = self.http.post("/api/chat", json=self._pedido(frase, fatos, fluxo=False))
         r.raise_for_status()
         return self._resultado(frase, r.json()["message"]["content"])
@@ -248,6 +298,7 @@ class Cerebro:
                         ao_falar: Callable[[str], None] = lambda f: None) -> tuple[Comando | None, str]:
         """Como pensar(), mas chama ao_falar(frase) para cada frase da conversa assim que ela
         fica pronta, enquanto o cérebro ainda escreve o resto. Comandos não são falados aqui."""
+        self._comecar()
         leitor = LeitorResposta()
         with self.http.stream("POST", "/api/chat", json=self._pedido(frase, fatos, fluxo=True)) as r:
             r.raise_for_status()
@@ -272,8 +323,10 @@ class Cerebro:
             return None, "Desculpe, me confundi. Pode repetir?"
         resposta = str(d.get("resposta", "")).strip()
         self.sugestao = self._sugestao(d)
-        self.historico += [{"role": "user", "content": frase},
-                           {"role": "assistant", "content": bruto}]
+        self.historico = (self.historico + [{"role": "user", "content": frase},
+                                            {"role": "assistant", "content": bruto}])[-6:]
+        self._ultima_troca = self.relogio()
+        self._gravar_conversa()
         acao = d.get("acao", "conversa")
         if acao in ACOES:
             return Comando(acao, str(d.get("alvo") or ""), d.get("valor")), resposta
