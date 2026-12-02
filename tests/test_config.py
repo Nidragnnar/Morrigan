@@ -17,9 +17,9 @@ def test_config_local_por_cima(tmp_path):
     (tmp_path / "config.toml").write_text(
         '[clima]\ncidade = ""\n[voz]\nmotor = "piper"\n[apelidos]\n"chrome" = "Google Chrome"\n', encoding="utf-8")
     (tmp_path / "config.local.toml").write_text(
-        '[clima]\ncidade = "Rondon"\n[apelidos]\n"jogo" = "Steam"\n'
+        '[clima]\ncidade = "Toledo"\n[apelidos]\n"jogo" = "Steam"\n'
         '[rotinas]\n"modo trabalho" = ["abre o Chrome", "volume em 30"]\n', encoding="utf-8")
     c = carregar(tmp_path / "config.toml")
-    assert c.cidade == "Rondon" and c.motor_voz == "piper"
+    assert c.cidade == "Toledo" and c.motor_voz == "piper"
     assert c.apelidos == {"chrome": "Google Chrome", "jogo": "Steam"}  # apelidos somam
     assert c.rotinas == {"modo trabalho": ["abre o Chrome", "volume em 30"]}

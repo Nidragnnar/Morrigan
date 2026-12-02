@@ -6,7 +6,7 @@ hoje, frase, resposta
 valor, de, para, frase
 Tente manter uma rotina de sono regular, evite telas antes de dormir, e relaxe.
 frase, valor
-Rondon
+Toledo
 frase, chamou, resto
 falado, nome
 h, m, texto
@@ -385,7 +385,7 @@ Quer mais alguma coisa?
 Lembrete: tirar o bolo.
 Digita: Olá, João! Já estou indo.
 Olá, João! Já estou indo.
-Rondonópolis
+Toledópolis
 Rondón
 Boyacá
 Friul
@@ -430,7 +430,7 @@ Eu prefiro café sem açúcar.
 O que você quer procurar no YouTube?
 Blender
 tirar o bolo.
-Rondon, Friul
+Toledo, Castela
 Sim, pode.
 GOOGLE:
 Morrigan, que horas são?

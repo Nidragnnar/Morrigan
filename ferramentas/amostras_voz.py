@@ -15,7 +15,7 @@ from morrigan.config import RAIZ, carregar
 from morrigan.voz import Voz
 
 TEXTO = ("Oi, eu sou a Morrigan. São 20 horas e 15 minutos. "
-         "Lembrete: tomar o remédio. Em Rondon, 24 graus e parcialmente nublado. "
+         "Lembrete: tomar o remédio. Em Toledo, 24 graus e parcialmente nublado. "
          "Quer que eu abra o Chrome?")
 PASTA = RAIZ / "amostras"
 

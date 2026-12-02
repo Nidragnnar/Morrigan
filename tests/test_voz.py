@@ -34,9 +34,9 @@ def test_vocabulario_personalizado():
     assert vocabulario(cfg) == VOCABULARIO
     cfg.apelidos = {"chrome": "Google Chrome", "nidra": "NidraRealm"}
     cfg.rotinas = {"modo trabalho": ["abre o VS Code"]}
-    cfg.cidade = "Rondon"
+    cfg.cidade = "Toledo"
     v = vocabulario(cfg)
-    assert v.startswith("Morrigan.") and "nidra" in v and "modo trabalho" in v and "Rondon" in v
+    assert v.startswith("Morrigan.") and "nidra" in v and "modo trabalho" in v and "Toledo" in v
     assert v.lower().count("chrome") == 1  # não repete o que já está na dica fixa
     cfg.apelidos = {f"programa numero {i}": "x" for i in range(100)}
     assert len(vocabulario(cfg)) <= 240

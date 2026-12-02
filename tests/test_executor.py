@@ -162,15 +162,15 @@ def test_digitar_usa_texto_original(monkeypatch):
 def test_escolher_cidade():
     from morrigan.clima import escolher_local
     res = [
-        {"name": "Rondonópolis", "admin1": "Mato Grosso", "country_code": "BR"},
+        {"name": "Toledópolis", "admin1": "Mato Grosso", "country_code": "BR"},
         {"name": "Rondón", "admin1": "Boyacá", "country_code": "CO"},
-        {"name": "Rondon", "admin1": "Paraná", "country_code": "BR"},
-        {"name": "Rondon", "admin1": "Friul", "country_code": "IT"},
+        {"name": "Toledo", "admin1": "Minas Gerais", "country_code": "BR"},
+        {"name": "Toledo", "admin1": "Castela-Mancha", "country_code": "ES"},
     ]
-    assert escolher_local("Rondon", res)["admin1"] == "Paraná"
-    assert escolher_local("Rondon, Friul", res)["country_code"] == "IT"
-    assert escolher_local("Rondonópolis", res)["admin1"] == "Mato Grosso"
-    assert escolher_local("Rondon", []) is None
+    assert escolher_local("Toledo", res)["admin1"] == "Minas Gerais"
+    assert escolher_local("Toledo, Castela", res)["country_code"] == "ES"
+    assert escolher_local("Toledópolis", res)["admin1"] == "Mato Grosso"
+    assert escolher_local("Toledo", []) is None
 
 
 def test_clima_sem_cidade():
