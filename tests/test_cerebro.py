@@ -145,3 +145,47 @@ def test_prompt_pede_lembrar_so_no_modelo_grande():
     assert '"lembrar"' in c._pedido("oi", None, False)["messages"][0]["content"]
     c.so_conversa = True
     assert '"lembrar"' not in c._pedido("oi", None, False)["messages"][0]["content"]
+
+
+# ----- conversa recente persistente (E3) -----
+
+def _troca(c, frase="oi"):
+    import json
+    c._comecar()
+    c._resultado(frase, json.dumps({"acao": "conversa", "resposta": "Olá.", "alvo": ""}))
+
+
+def test_conversa_sobrevive_ao_reinicio(tmp_path):
+    from morrigan.cerebro import Cerebro
+    agora = [1000.0]
+    c = Cerebro(Config(), tmp_path / "conversa.json", relogio=lambda: agora[0])
+    _troca(c, "meu gato se chama Pixel")
+    agora[0] += 60
+    c2 = Cerebro(Config(), tmp_path / "conversa.json", relogio=lambda: agora[0])
+    assert c2.historico[0]["content"] == "meu gato se chama Pixel" and len(c2.historico) == 2
+
+
+def test_conversa_expira_em_30_min(tmp_path):
+    from morrigan.cerebro import Cerebro
+    agora = [1000.0]
+    c = Cerebro(Config(), tmp_path / "conversa.json", relogio=lambda: agora[0])
+    _troca(c)
+    agora[0] += 31 * 60
+    assert Cerebro(Config(), tmp_path / "conversa.json", relogio=lambda: agora[0]).historico == []
+    c._comecar()  # o mesmo processo, depois de 31 min parado
+    assert c.historico == [] and c.nova_sessao
+
+
+def test_conversa_corrompida_comeca_do_zero(tmp_path):
+    from morrigan.cerebro import Cerebro
+    (tmp_path / "conversa.json").write_text("{nada", encoding="utf-8")
+    assert Cerebro(Config(), tmp_path / "conversa.json").historico == []
+
+
+def test_limpar_conversa_apaga_arquivo(tmp_path):
+    from morrigan.cerebro import Cerebro
+    c = Cerebro(Config(), tmp_path / "conversa.json")
+    _troca(c)
+    assert (tmp_path / "conversa.json").exists()
+    c.limpar_conversa()
+    assert c.historico == [] and not (tmp_path / "conversa.json").exists()
