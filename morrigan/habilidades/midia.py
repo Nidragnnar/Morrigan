@@ -6,7 +6,7 @@ import re
 
 from .. import pc
 from ..comandos import Comando, _limpar_alvo, _numero
-from .base import Contexto, Evento, Habilidade, Regra
+from .base import Contexto, Evento, Habilidade, Regra, conteudo
 
 
 def _volume(t: str, original: str) -> Comando | None:
@@ -74,7 +74,7 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
         return ""
     if a == "tocando":
         from ..musica import frase_tocando, tocando_agora
-        return Evento("musica.tocando", frase_tocando(tocando_agora()), conteudo=True)
+        return conteudo("musica.tocando", frase_tocando(tocando_agora()))
     # spotify
     from ..musica import spotify_buscar
     if not c.alvo:

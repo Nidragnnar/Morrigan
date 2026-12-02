@@ -256,3 +256,37 @@ def test_config_padrao_e_discreta(tmp_path, monkeypatch):
 def test_fala_de_molde_comeca_com_maiuscula(tmp_path):
     p = _persona(tmp_path, texto='[x]\nbase = ["{termo} no YouTube."]\n')
     assert p.falar(Evento("x", "Procurando lofi no YouTube.", {"termo": "lofi"})) == "Lofi no YouTube."
+
+
+# ----- correções da revisão -----
+
+def test_arquivo_em_ansi_nao_derruba(tmp_path):
+    arq = tmp_path / "falas.toml"
+    arq.write_bytes('[abrir.app]\nbase = ["Já abri {nome}."]\n'.encode("cp1252"))
+    cfg = Config()
+    cfg.personalidade = "discreta"
+    p = Persona(cfg, Relogio(), random.Random(1), arquivo=arq)
+    assert p.falar(_abrir()) == "Abrindo Chrome."
+
+
+def test_arquivo_com_bom_funciona(tmp_path):
+    arq = tmp_path / "falas.toml"
+    arq.write_bytes('[abrir.app]\nbase = ["Já abri {nome}."]\n'.encode("utf-8-sig"))
+    cfg = Config()
+    cfg.personalidade = "discreta"
+    assert Persona(cfg, Relogio(), random.Random(1), arquivo=arq).falar(_abrir()) == "Já abri Chrome."
+
+
+def test_dose_estranha_nao_derruba(tmp_path):
+    p = _persona(tmp_path, texto='[abrir.app]\ndose = ["rara"]\nbase = ["{nome}."]\ncomentario = ["X."]\n')
+    assert p.falar(_abrir()) in ("Abrindo Chrome.", "Chrome.")
+
+
+def test_repeticao_e_do_mesmo_alvo(tmp_path):
+    r = Relogio()
+    p = _persona(tmp_path, relogio=r)
+    falas = []
+    for nome in ("Chrome", "Discord", "Calculadora"):
+        falas.append(p.falar(Evento("abrir.app", f"Abrindo {nome}.", {"nome": nome})))
+        r.passar(0.5)
+    assert not any("outra vez" in f for f in falas)

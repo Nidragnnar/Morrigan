@@ -7,7 +7,7 @@ import re
 
 from ..comandos import Comando
 from ..falas import data_falada, hora_falada
-from .base import Contexto, Etapa, Evento, Habilidade, Regra
+from .base import Contexto, Etapa, Evento, Habilidade, Regra, conteudo
 
 log = logging.getLogger("morrigan.habilidades")
 
@@ -73,15 +73,15 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if a == "clima":
         from ..clima import previsao
         try:
-            return Evento("info.clima", previsao(ctx.cfg.cidade, c.alvo or "hoje"), conteudo=True)
+            return conteudo("info.clima", previsao(ctx.cfg.cidade, c.alvo or "hoje"))
         except Exception as e:  # sem internet etc.
             log.warning("clima: %s", e)
             return Evento("info.sem_internet", "Não consegui ver o clima agora. Verifique a internet.", direto=True)
     from .. import info
     try:
         if a == "cotacao":
-            return Evento("info.cotacao", info.cotacao(c.alvo), conteudo=True)
-        return Evento("info.noticias", info.noticias(), conteudo=True)
+            return conteudo("info.cotacao", info.cotacao(c.alvo))
+        return conteudo("info.noticias", info.noticias())
     except Exception as e:
         log.warning("%s: %s", a, e)
         return Evento("info.sem_internet", "Não consegui buscar isso agora. Verifique a internet.", direto=True)

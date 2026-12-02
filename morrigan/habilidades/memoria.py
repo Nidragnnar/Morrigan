@@ -44,7 +44,9 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
     fora = ctx.memoria.esquecer(c.alvo)
     if not fora:
         return Evento("memoria.nao_achou", "Não achei isso na minha memória.", direto=True)
-    return Evento("memoria.esqueceu", "Esqueci." if len(fora) == 1 else f"Esqueci {len(fora)} coisas.")
+    if len(fora) == 1:
+        return Evento("memoria.esqueceu", "Esqueci.")
+    return Evento("memoria.esqueceu", f"Esqueci {len(fora)} coisas.", conteudo=True)  # a contagem fica
 
 
 ACOES = ("memorizar", "memoria_listar", "memoria_esquecer")

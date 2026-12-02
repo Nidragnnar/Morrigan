@@ -23,7 +23,7 @@ EXEMPLOS = [
     Evento("pesquisa.youtube", "Procurando lofi no YouTube.", {"termo": "lofi"}),
     Evento("lembrete.agendado", "Certo, te lembro amanhã às 9 horas.", {"quando": "amanhã às 9 horas"}),
     Evento("lembrete.relativo", "Certo, te lembro em 10 minutos.", {"duracao": "10 minutos"}),
-    Evento("timer.iniciado", "Timer arroz de 10 minutos começando agora.", {"duracao": "10 minutos", "nome": "arroz"}),
+    Evento("timer.nomeado", "Timer arroz de 10 minutos começando agora.", {"duracao": "10 minutos", "nome": "arroz"}),
     Evento("memoria.guardou", "Pode deixar, vou lembrar."),
     Evento("volume.definido", "Volume em 30 por cento.", {"valor": 30}),
     Evento("print.ok", "Print salvo na pasta Imagens, Screenshots."),

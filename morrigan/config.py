@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import tomllib
@@ -91,6 +92,19 @@ def mesclar(base: dict, pessoal: dict) -> dict:
     return d
 
 
+INTENSIDADES = ("sobria", "discreta", "afiada")
+
+
+def _intensidade(valor: str) -> str:
+    """'Sóbria' -> 'sobria'; valor desconhecido vira 'discreta' (com aviso no log)."""
+    from .texto import normalizar
+    v = normalizar(valor)
+    if v not in INTENSIDADES:
+        logging.getLogger("morrigan.config").warning("personalidade desconhecida %r: usando discreta", valor)
+        return "discreta"
+    return v
+
+
 def carregar(caminho: Path | None = None) -> Config:
     """Lê config.toml (padrão, vai para o git) e por cima config.local.toml (seu, fica só no PC)."""
     caminho = caminho or RAIZ / "config.toml"
@@ -131,7 +145,10 @@ def carregar(caminho: Path | None = None) -> Config:
     c.jogo_processos = [str(p) for p in j.get("processos", c.jogo_processos)]
     c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items()}
     c.comandos = {k: str(v) for k, v in d.get("comandos", {}).items()}
-    c.personalidade = str(d.get("personalidade", {}).get("intensidade", c.personalidade))
+    pers = d.get("personalidade", {})
+    pers = pers if isinstance(pers, dict) else {}  # "personalidade = ..." fora da seção: ignora
+    c.personalidade = str(pers.get("intensidade", c.personalidade))
     # MORRIGAN_PERSONALIDADE força a intensidade sem editar o config (usado nos testes).
     c.personalidade = os.environ.get("MORRIGAN_PERSONALIDADE") or c.personalidade
+    c.personalidade = _intensidade(c.personalidade)
     return c

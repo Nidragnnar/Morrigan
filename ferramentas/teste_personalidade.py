@@ -1,7 +1,7 @@
 """Mede a conversa com personalidade: tempo até a 1ª frase, tempo total, JSON válido e as respostas.
 
 Uso: python ferramentas/teste_personalidade.py qwen3:8b qwen3:1.7b
-     (cada modelo nas intensidades sóbria e discreta; o leve usa o prompt só-conversa, como no modo jogo)
+     (cada modelo nas intensidades sóbria, discreta e afiada; o leve usa o prompt só-conversa, como no modo jogo)
 Grava o relatório em .cache/teste-personalidade.md para você ler.
 """
 
@@ -66,7 +66,7 @@ def main() -> int:
     leve = carregar().jogo_modelo_leve
     saida = ["# Teste de personalidade da conversa", ""]
     for modelo in modelos:
-        for intensidade in ("sobria", "discreta"):
+        for intensidade in ("sobria", "discreta", "afiada"):
             linhas, r = medir(modelo, intensidade, leve=(modelo == leve))
             titulo = (f"## {modelo} — {intensidade}: JSON ok {r['ok']}/{len(PERGUNTAS)}, "
                       f"1ª frase {r['primeira']:.2f}s, total {r['total']:.2f}s")
