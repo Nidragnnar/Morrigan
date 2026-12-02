@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import habilidades, pc, seguranca
+from . import eventos, habilidades, pc, seguranca
 from .comandos import Comando
 from .roteador import interpretar
 from .texto import normalizar, termo_da_frase  # noqa: F401
@@ -119,4 +119,11 @@ class Executor:
             return seguranca.BLOQUEADO_FRASE
         if risco is seguranca.Risco.CONFIRMAR and not self.confirmar(seguranca.pergunta(c)):
             return seguranca.recusa(c)
-        return self.persona.falar(donos[c.acao].executar(c, self.contexto()), registrar=falar)
+        eventos.canal.publicar("assistant.command_started", acao=c.acao)
+        ok = False
+        try:
+            r = self.persona.falar(donos[c.acao].executar(c, self.contexto()), registrar=falar)
+            ok = True
+            return r
+        finally:
+            eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=ok)
