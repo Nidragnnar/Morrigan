@@ -7,7 +7,7 @@ import re
 from .. import pc
 from ..comandos import PASTAS, V_ABRIR, V_FECHAR, Comando, _limpar_alvo
 from ..texto import normalizar
-from .base import PARAR, Contexto, Habilidade, Regra, achar_app_relendo
+from .base import PARAR, Contexto, Evento, Habilidade, Regra, achar_app_relendo
 
 SITES = {
     "youtube": "https://www.youtube.com", "google": "https://www.google.com",
@@ -49,7 +49,7 @@ def _abrir_fechar(t: str, original: str):
     return None
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     a = c.acao
     if a == "pesquisar" and normalizar(c.alvo) == "youtube":
         a = "youtube"  # "pesquisa no YouTube" que veio como pesquisa comum
@@ -64,27 +64,29 @@ def executar(c: Comando, ctx: Contexto) -> str:
         app = pc.achar_app(c.alvo, ctx.apps, ctx.cfg.apelidos)
         if not app and site:
             pc.abrir_site(site)
-            return f"Abrindo {c.alvo}."
+            return Evento("abrir.site", f"Abrindo {c.alvo}.", {"nome": c.alvo})
         app = app or achar_app_relendo(ctx, c.alvo)
         if not app:
             if ctx.confirmar(f"Não achei o programa {c.alvo}. Quer que eu pesquise na internet?"):
                 pc.pesquisar(c.alvo)
-                return f"Pesquisando {c.alvo}."
-            return "Tudo bem."
+                return Evento("abrir.pesquisando", f"Pesquisando {c.alvo}.", {"nome": c.alvo})
+            return Evento("abrir.nao_achou", "Tudo bem.", {"nome": c.alvo})
         pc.abrir_app(app)
-        return f"Abrindo {app.nome}."
+        return Evento("abrir.app", f"Abrindo {app.nome}.", {"nome": app.nome})
     if a == "fechar":
         n = pc.fechar(c.alvo, ctx.apps, ctx.cfg.apelidos)
-        return f"Fechando {c.alvo}." if n else f"Não encontrei {c.alvo} aberto."
+        if n:
+            return Evento("fechar.ok", f"Fechando {c.alvo}.", {"nome": c.alvo})
+        return Evento("fechar.nao_aberto", f"Não encontrei {c.alvo} aberto.", {"nome": c.alvo}, direto=True)
     if a == "pasta":
         pc.abrir_pasta(c.alvo)
-        return "Abrindo a pasta."
+        return Evento("pasta.abrindo", "Abrindo a pasta.")
     if a == "pesquisar":
         pc.pesquisar(c.alvo)
-        return f"Pesquisando {c.alvo}."
+        return Evento("pesquisa.google", f"Pesquisando {c.alvo}.", {"termo": c.alvo})
     # youtube
     pc.youtube(c.alvo)
-    return f"Procurando {c.alvo} no YouTube."
+    return Evento("pesquisa.youtube", f"Procurando {c.alvo} no YouTube.", {"termo": c.alvo})
 
 
 ACOES = ("abrir", "fechar", "pasta", "pesquisar", "youtube")
