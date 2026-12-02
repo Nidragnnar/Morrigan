@@ -123,3 +123,78 @@ def test_app_manda_so_lembrancas_relevantes(tmp_path):
         m.executor.memoria.adicionar(f)
     m.processar("você lembra do meu gato?")
     assert "Eu tenho um gato chamado Pixel" in cerebro.fatos[-1] and len(cerebro.fatos[-1]) <= 11
+
+
+# ----- sugestão de lembrança no fim da conversa (E3) -----
+
+GODOT = {"texto": "Estou fazendo um jogo em Godot", "assunto": "projetos"}
+
+
+def _com_sugestao(tmp_path, respostas, sugestao=GODOT, frase="tô fazendo um jogo em Godot", resposta="Que legal."):
+    cerebro = CerebroFalso([(None, resposta)])
+    cerebro.sugestoes[frase] = sugestao
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro, respostas_usuario=respostas)
+    return m, frase
+
+
+def test_sugere_no_fim_e_guarda_com_sim(tmp_path):
+    m, frase = _com_sugestao(tmp_path, ["", "sim"])  # "" fecha a conversa; "sim" responde
+    m._atender(frase)
+    assert "Quer que eu guarde que está fazendo um jogo em Godot?" in m.voz.falas
+    assert m.executor.memoria.textos() == ["Estou fazendo um jogo em Godot"]
+    assert m.executor.memoria.fatos[0]["assunto"] == "projetos"
+
+
+def test_nao_registra_recusa(tmp_path):
+    m, frase = _com_sugestao(tmp_path, ["", "não precisa"])
+    m._atender(frase)
+    assert m.executor.memoria.textos() == [] and m.executor.memoria.recusado(GODOT["texto"])
+
+
+def test_silencio_nao_guarda_nem_recusa(tmp_path):
+    m, frase = _com_sugestao(tmp_path, ["", ""])
+    m._atender(frase)
+    assert m.executor.memoria.textos() == [] and not m.executor.memoria.recusado(GODOT["texto"])
+
+
+def test_pedido_novo_e_executado(tmp_path):
+    m, frase = _com_sugestao(tmp_path, ["", "que horas são"])
+    m._atender(frase)
+    assert m.voz.falas[-1].startswith(("São", "É")) and not m.executor.memoria.recusado(GODOT["texto"])
+
+
+def test_uma_por_sessao(tmp_path):
+    cerebro = CerebroFalso([(None, "Legal."), (None, "Bacana.")])
+    cerebro.sugestoes = {"a": GODOT, "b": {"texto": "Eu tenho um gato", "assunto": "voce"}}
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro, respostas_usuario=["", "não", "", "sim"])
+    m._atender("a")
+    m._atender("b")
+    assert sum(f.startswith("Quer que eu guarde") for f in m.voz.falas) == 1
+
+
+def test_nao_sugere_sensivel(tmp_path):
+    m, frase = _com_sugestao(tmp_path, ["", "sim"], sugestao={"texto": "Minha senha é 1234", "assunto": "voce"})
+    m._atender(frase)
+    assert not any(f.startswith("Quer que eu guarde") for f in m.voz.falas)
+
+
+def test_nao_sugere_em_modo_jogo(tmp_path):
+    m, frase = _com_sugestao(tmp_path, ["", "sim"])
+    m.cerebro.so_conversa = True
+    m._atender(frase)
+    assert not any(f.startswith("Quer que eu guarde") for f in m.voz.falas)
+
+
+def test_nao_sugere_depois_de_comando(tmp_path):
+    cerebro = CerebroFalso([(None, "Que legal.")])
+    cerebro.sugestoes["tô fazendo um jogo em Godot"] = GODOT
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro, respostas_usuario=["que horas são", "sim"])
+    m._atender("tô fazendo um jogo em Godot")  # a conversa termina com um comando
+    assert not any(f.startswith("Quer que eu guarde") for f in m.voz.falas)
+
+
+def test_segunda_pessoa():
+    from morrigan.app import segunda_pessoa
+    assert segunda_pessoa("Eu gosto de café") == "você gosta de café"
+    assert segunda_pessoa("Minha mãe se chama Ana") == "sua mãe se chama Ana"
+    assert segunda_pessoa("Estou fazendo um jogo") == "está fazendo um jogo"

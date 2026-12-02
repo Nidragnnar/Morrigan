@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -18,12 +19,25 @@ from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .habilidades.base import Evento
+from .memoria import sensivel
+from .texto import normalizar
 from .executor import (  # noqa: F401
     DIAS, MESES, SIM, SITES, Encerrar, Executor, data_falada, duracao_falada, hora_falada,
     termo_da_frase,
 )
 
 log = logging.getLogger("morrigan")
+
+# "Eu gosto de café" -> "você gosta de café" (para perguntar se pode guardar).
+_SEGUNDA = {"eu": "você", "meu": "seu", "minha": "sua", "meus": "seus", "minhas": "suas", "estou": "está",
+            "tenho": "tem", "sou": "é", "gosto": "gosta", "prefiro": "prefere", "acordo": "acorda",
+            "durmo": "dorme", "moro": "mora", "odeio": "odeia", "quero": "quer", "faço": "faz", "vou": "vai",
+            "me": "te", "comigo": "com você"}  # sem "jogo", "uso"...: também são substantivos
+
+
+def segunda_pessoa(texto: str) -> str:
+    frase = " ".join(_SEGUNDA.get(p.lower(), p) for p in texto.strip().rstrip(".").split())
+    return frase[:1].lower() + frase[1:]
 
 
 class Morrigan:
@@ -296,6 +310,10 @@ class Morrigan:
                 cmd, resposta = None, "Tive um problema para pensar nisso. Tente de novo."
             log.info("cérebro (%.1fs): %s | %s", time.monotonic() - t0, cmd, resposta)
             conversa = cmd is None
+            if getattr(self.cerebro, "nova_sessao", False):
+                self._sugeriu_nesta_sessao = False  # 30 min sem falar: sessão nova
+            if conversa and getattr(self.cerebro, "sugestao", None):
+                self._sugestao_pendente = self.cerebro.sugestao  # perguntada no fim da conversa
             if ja_falou:  # a conversa já foi falada enquanto o cérebro escrevia
                 self.ultima_fala = resposta
                 resposta = ""
@@ -324,6 +342,32 @@ class Morrigan:
                 break
             _, seguinte = remover_ativacao(seguinte, self.cfg.palavras_ativacao)
             conversa = self.processar(seguinte) if seguinte else False
+        if conversa:  # terminou em conversa (não em comando): hora de oferecer a lembrança
+            self._oferecer_lembranca()
+        self._sugestao_pendente = None
+
+    def _oferecer_lembranca(self) -> None:
+        """'Quer que eu guarde que ...?' — só com o seu "sim" ela guarda (E3)."""
+        s = getattr(self, "_sugestao_pendente", None)
+        self._sugestao_pendente = None
+        mem = self.executor.memoria
+        if (not s or getattr(self.cerebro, "so_conversa", False) or getattr(self, "_sugeriu_nesta_sessao", False)
+                or sensivel(s["texto"]) or mem.recusado(s["texto"]) or mem.pausada()
+                or mem.quase_igual(s["texto"]) or not mem.pode_sugerir_hoje()):
+            return
+        self._sugeriu_nesta_sessao = True
+        mem.contar_sugestao()
+        resposta = self._perguntar(f"Quer que eu guarde que {segunda_pessoa(s['texto'])}?")
+        r = normalizar(resposta)
+        if not r:
+            return  # silêncio: nem guarda nem conta como recusa
+        if r in SIM or r.startswith("sim"):
+            mem.adicionar(s["texto"], s["assunto"])
+            self._falar(self.executor.persona.falar(Evento("memoria.guardou", "Pode deixar, vou lembrar.")))
+        elif re.fullmatch(r"(?:nao|n)(?: .*)?|deixa(?: .*)?|nem precisa|pode deixar pra la", r):
+            mem.recusar(s["texto"])
+        else:
+            self._atender(resposta)  # era um pedido novo: atende normalmente
 
     def rodar(self) -> None:
         modo = self.cfg.modo
