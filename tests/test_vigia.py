@@ -164,3 +164,51 @@ def test_detector_real_silencio_e_ruido():
     assert det.prob(np.zeros(QUADRO, np.int16)) < 0.3
     rng = np.random.default_rng(1)
     assert max(det.prob((rng.standard_normal(QUADRO) * 3000).astype(np.int16)) for _ in range(20)) < 0.6
+
+
+# ----- correções da revisão: corrida com o fim da fala e áudio velho na fila -----
+
+def test_vigia_nao_dispara_depois_do_fim_da_fala():
+    falando = threading.Event()
+    falando.set()
+
+    def acaba(lidos):
+        if lidos == Disparo.QUADROS - 1:
+            falando.clear()  # a fala dela acabou enquanto a vigia esperava o próximo quadro
+
+    fonte = FonteLista([ALTO] * 40, ao_ler=acaba)
+    v, chamadas = _vigia(fonte, falando)
+    assert v.vigiar_uma_vez() is False
+    assert chamadas == [] and not v.disparou
+    assert fonte.lidos == Disparo.QUADROS  # não continuou gravando: o microfone é do laço principal
+
+
+class FonteMic(FonteLista):
+    """Como o Microfone: quadros que já estavam na fila antes de ela começar a falar."""
+
+    def __init__(self, velhos, novos, falando):
+        super().__init__(list(velhos) + list(novos), falando)
+        self.velhos = len(velhos)
+
+    def esvaziar(self):
+        fora = [self.quadros.popleft() for _ in range(self.velhos)]
+        self.velhos = 0
+        return fora
+
+
+def test_vigia_ignora_audio_velho_da_fila():
+    falando = threading.Event()
+    falando.set()
+    fonte = FonteMic([ALTO] * 15, [SILENCIO] * 20, falando)  # você falou ANTES de ela começar
+    v, chamadas = _vigia(fonte, falando)
+    assert v.vigiar_uma_vez() is False and chamadas == []
+
+
+def test_microfone_esvaziar():
+    from morrigan.ouvido import Microfone
+    m = Microfone.__new__(Microfone)
+    import queue
+    m._fila = queue.Queue()
+    for _ in range(3):
+        m._fila.put(ALTO)
+    assert len(m.esvaziar()) == 3 and m._fila.empty()

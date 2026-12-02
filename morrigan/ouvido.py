@@ -113,8 +113,16 @@ class Microfone:
             return None
 
     def limpar(self) -> None:
-        while not self._fila.empty():
-            self._fila.get_nowait()
+        self.esvaziar()
+
+    def esvaziar(self) -> list[np.ndarray]:
+        """Tira da fila tudo o que chegou até agora (e devolve)."""
+        fora = []
+        while True:
+            try:
+                fora.append(self._fila.get_nowait())
+            except queue.Empty:
+                return fora
 
     def fechar(self) -> None:
         if self._stream is not None:
@@ -253,6 +261,10 @@ class Disparo:
         self._bons = self._falhas = 0
         self.antes: list[np.ndarray] = []  # pré-áudio + a voz que disparou
 
+    def contexto(self, quadro: np.ndarray) -> None:
+        """Áudio de antes de ela começar a falar: só pré-áudio, nunca conta para disparar."""
+        self._pre.append(quadro)
+
     def zerar(self) -> None:
         self._pre.clear()
         self._voz, self.antes = [], []
@@ -285,8 +297,11 @@ class Vigia:
     PAUSA_ENTRE_FRASES = 0.5  # a fala em fluxo desliga 'falando' entre uma frase e outra
 
     def __init__(self, fonte, cortador: Cortador, falando: threading.Event, ligada: Callable[[], bool],
-                 ao_disparar: Callable[[], None], prob_voz: Callable[[np.ndarray], float] | None = None) -> None:
+                 ao_disparar: Callable[[], None], prob_voz: Callable[[np.ndarray], float] | None = None,
+                 trava: threading.Lock | None = None) -> None:
         self.fonte, self.cortador, self.falando = fonte, cortador, falando
+        # A mesma trava com que a Voz desliga 'falando': disparar e acabar a fala não se cruzam.
+        self.trava = trava or threading.Lock()
         self.ligada, self.ao_disparar = ligada, ao_disparar
         self.prob_voz = prob_voz or DetectorVoz().prob
         self._disparou = False
@@ -303,6 +318,12 @@ class Vigia:
         if self._disparou or not self.falando.is_set() or not self.ligada():
             return False
         d = Disparo(self.cortador.limiar)
+        # O que ficou na fila antes de ela começar (você terminando o pedido, gente na sala) é velho:
+        # vira só pré-áudio, senão ela se calaria logo na primeira palavra.
+        esvaziar = getattr(self.fonte, "esvaziar", None)
+        if esvaziar is not None:
+            for q in esvaziar()[-34:]:
+                d.contexto(q)
         while not self._fim:
             if not self.falando.is_set():
                 # Fim de uma frase: espera a próxima sem ler o microfone (ele é do laço principal).
@@ -314,10 +335,13 @@ class Vigia:
             if q is None:
                 continue
             if d.alimentar(q, self.prob_voz(q)):
-                self._disparou = True
-                self._pronto.clear()
+                with self.trava:
+                    if not self.falando.is_set():
+                        continue  # ela já terminou: o que você diz agora é do laço principal
+                    self._pronto.clear()
+                    self._disparou = True
+                    self.ao_disparar()
                 log.info("você falou por cima: calando")
-                self.ao_disparar()
                 try:
                     self._audio = self.cortador.continuar_fala(self.fonte, d.antes)
                 finally:

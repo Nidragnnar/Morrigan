@@ -38,6 +38,7 @@ def dividir_frases(texto: str) -> list[str]:
 
 class Voz:
     ultimo_texto = ""  # o que ela falou por último (para reconhecer o próprio eco)
+    trava = threading.Lock()  # a vigia só dispara com 'falando' ligado de verdade (ver Vigia)
 
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
@@ -149,7 +150,8 @@ class Voz:
                             self._sapi.Speak("", 3)  # assíncrono + limpa a fila
                             break
         finally:
-            self.falando.clear()
+            with self.trava:
+                self.falando.clear()
 
 
 def bipe(subindo: bool = True) -> None:

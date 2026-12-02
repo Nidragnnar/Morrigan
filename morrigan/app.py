@@ -83,7 +83,8 @@ class Morrigan:
         self.jogo.iniciar()
         # Vigia: falar por cima dela faz ela parar e ouvir (E4).
         from .ouvido import Vigia
-        self.vigia = Vigia(self.mic, self.cortador, self.voz.falando, self._vigia_ligada, self.voz.parar)
+        self.vigia = Vigia(self.mic, self.cortador, self.voz.falando, self._vigia_ligada, self.voz.parar,
+                           trava=self.voz.trava)
         self.vigia.iniciar()
 
     # ----- estado e eventos -----
