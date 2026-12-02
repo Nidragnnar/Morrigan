@@ -6,7 +6,7 @@ import re
 
 from .. import pc
 from ..comandos import Comando, _limpar_alvo, _numero
-from .base import Contexto, Habilidade, Regra
+from .base import Contexto, Evento, Habilidade, Regra
 
 
 def _volume(t: str, original: str) -> Comando | None:
@@ -45,20 +45,24 @@ def _tocando_spotify(t: str, original: str) -> Comando | None:
     return None
 
 
-def executar(c: Comando, ctx: Contexto) -> str:
+def _volume_em(v: int) -> Evento:
+    return Evento("volume.definido", f"Volume em {v} por cento.", {"valor": v})
+
+
+def executar(c: Comando, ctx: Contexto) -> Evento | str:
     a = c.acao
     if a == "volume_subir":
-        return f"Volume em {pc.volume_definir(pc.volume_atual() + (c.valor or 10))} por cento."
+        return _volume_em(pc.volume_definir(pc.volume_atual() + (c.valor or 10)))
     if a == "volume_descer":
-        return f"Volume em {pc.volume_definir(pc.volume_atual() - (c.valor or 10))} por cento."
+        return _volume_em(pc.volume_definir(pc.volume_atual() - (c.valor or 10)))
     if a == "volume_definir":
-        return f"Volume em {pc.volume_definir(c.valor if c.valor is not None else 50)} por cento."
+        return _volume_em(pc.volume_definir(c.valor if c.valor is not None else 50))
     if a == "mudo":
         pc.volume_mudo(True)
         return ""  # sem som, não adianta falar
     if a == "som":
         pc.volume_mudo(False)
-        return "Som de volta."
+        return Evento("som.voltou", "Som de volta.")
     if a == "midia_pausar":
         pc.midia_pausar()
         return ""
@@ -70,7 +74,7 @@ def executar(c: Comando, ctx: Contexto) -> str:
         return ""
     if a == "tocando":
         from ..musica import frase_tocando, tocando_agora
-        return frase_tocando(tocando_agora())
+        return Evento("musica.tocando", frase_tocando(tocando_agora()), conteudo=True)
     # spotify
     from ..musica import spotify_buscar
     if not c.alvo:
@@ -78,7 +82,7 @@ def executar(c: Comando, ctx: Contexto) -> str:
         if not c.alvo:
             return ""
     spotify_buscar(c.alvo, tem_app=pc.achar_app("spotify", ctx.apps, {}) is not None)
-    return f"Abri a busca de {c.alvo} no Spotify."
+    return Evento("spotify.busca", f"Abri a busca de {c.alvo} no Spotify.", {"termo": c.alvo})
 
 
 ACOES = ("volume_subir", "volume_descer", "volume_definir", "mudo", "som", "midia_pausar", "midia_proxima",
