@@ -76,6 +76,10 @@ Quando é o modelo (e não um pedido direto seu) que decide fechar um programa o
 ou apertar teclas, ela pergunta antes ("Quer mesmo que eu feche o Chrome?"). Desligar e reiniciar
 o PC sempre pedem confirmação; responda "sim" — silêncio ou qualquer outra coisa cancela.
 
+O jeito dela de falar muda em `config.local.toml`, na parte `[personalidade]`:
+`intensidade = "sobria"` (frases fixas), `"discreta"` (padrão: curta, às vezes uma ironia leve)
+ou `"afiada"` (mais comentários). Depois de mudar, reinicie a Morrigan.
+
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
 forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir
 (até 7 dias de atraso). Os repetidos não avisam atrasado: só passam para a próxima vez.
