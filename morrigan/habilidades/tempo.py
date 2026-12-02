@@ -152,7 +152,8 @@ def _lembretes(c: Comando, ctx: Contexto) -> Evento:
         nome = c.alvo.rstrip(".")
         ctx.agenda.adicionar(agora + timedelta(seconds=seg), nome, segundos=seg, tipo="timer")
         dados = {"duracao": duracao_falada(seg), **({"nome": nome} if nome else {})}
-        return Evento("timer.iniciado", f"Timer {nome + ' ' if nome else ''}de {duracao_falada(seg)} começando agora.", dados)
+        return Evento("timer.nomeado" if nome else "timer.iniciado",
+                      f"Timer {nome + ' ' if nome else ''}de {duracao_falada(seg)} começando agora.", dados)
     if c.acao == "soneca":
         ultimo = ctx.agenda.ultimo_vencido
         if not ultimo or agora - ultimo[1] > timedelta(minutes=30):

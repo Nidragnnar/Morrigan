@@ -13,17 +13,16 @@
 # ----- Navegação -----
 
 [abrir.app]
-base = ["Abrindo {nome}.", "{nome} aberto.", "Abrindo {nome}, um instante."]
-comentario = ["{nome}. Tente não se perder em quarenta abas.", "{nome}, como pediu. Eu espero aqui.",
-              "Abrindo {nome}. Prometo não espiar."]
-afiada = ["{nome} de novo? Seu PC já sabe o caminho sozinho."]
+base = ["Abrindo {nome}.", "Pronto: {nome}.", "Abrindo {nome}, um instante."]
+comentario = ["{nome}, como pediu. Eu espero aqui.", "Abrindo {nome}. Prometo não espiar."]
+afiada = ["Abrindo {nome}. Tente não se distrair, por favor."]
 repetida = ["{nome} outra vez. Já está ficando íntimo."]
-madrugada = ["{nome}. Ainda acordado?"]
+madrugada = ["{nome}. Ainda por aqui?"]
 
 [abrir.site]
 base = ["Abrindo {nome}.", "{nome} no navegador."]
 comentario = ["{nome}. Só uma olhadinha, imagino."]
-madrugada = ["{nome}, a essa hora. Ainda acordado?"]
+madrugada = ["{nome}, a essa hora. Ainda por aqui?"]
 
 [abrir.pesquisando]
 dose = "rara"
@@ -36,7 +35,7 @@ base = ["Tudo bem.", "Certo, deixo quieto."]
 
 [fechar.ok]
 dose = "rara"
-base = ["Fechando {nome}.", "{nome} fechado."]
+base = ["Fechando {nome}.", "Fechei: {nome}."]
 comentario = ["Fechando {nome}. Sem despedidas longas."]
 
 [pasta.abrindo]
@@ -49,13 +48,13 @@ base = ["Pesquisando {termo}.", "Procurando {termo}."]
 comentario = ["Pesquisando {termo}. Curiosidade é uma qualidade.",
               "Procurando {termo}. A internet que se explique."]
 afiada = ["{termo}? Está bem, eu não pergunto por quê."]
-madrugada = ["Pesquisando {termo}. Ainda acordado?"]
+madrugada = ["Pesquisando {termo}. Ainda por aqui?"]
 
 [pesquisa.youtube]
-base = ["Procurando {termo} no YouTube.", "{termo} no YouTube, saindo."]
+base = ["Procurando {termo} no YouTube.", "Buscando {termo} no YouTube."]
 comentario = ["{termo} no YouTube. Só um vídeo, claro.", "Procurando {termo} no YouTube. Bom proveito."]
 afiada = ["{termo}. Lá se vai a próxima hora."]
-madrugada = ["{termo} no YouTube. Ainda acordado?"]
+madrugada = ["{termo} no YouTube. Ainda por aqui?"]
 
 # ----- Mídia -----
 
@@ -76,7 +75,7 @@ madrugada = ["{termo} no Spotify. Baixinho, espero."]
 
 [musica.tocando]
 dose = "rara"
-comentario = ["Se eu ouvi direito:", "Pelo que estou vendo,"]
+comentario = ["Deixa eu ver.", "Pelo que estou vendo:"]
 
 # ----- Tempo -----
 
@@ -91,8 +90,13 @@ repetida = ["Ainda é o mesmo dia, prometo."]
 
 [timer.iniciado]
 dose = "rara"
-base = ["Timer de {duracao} começando agora.", "{duracao}, contando.", "Timer {nome} de {duracao}, contando."]
-comentario = ["{duracao}. Eu aviso, você não precisa ficar olhando.", "Timer {nome} de {duracao}. Não deixe queimar."]
+base = ["Timer de {duracao} começando agora.", "{duracao}, contando."]
+comentario = ["{duracao}. Eu aviso, você não precisa ficar olhando."]
+
+[timer.nomeado]
+dose = "rara"
+base = ["Timer {nome} de {duracao} começando agora.", "Timer {nome}, {duracao}, contando."]
+comentario = ["Timer {nome} de {duracao}. Eu aviso quando acabar."]
 
 [lembrete.relativo]
 base = ["Certo, te lembro em {duracao}.", "Em {duracao}, eu lembro."]
@@ -164,7 +168,7 @@ dose = "nunca"
 [memoria.esqueceu]
 dose = "rara"
 base = ["Esqueci.", "Pronto, esqueci."]
-comentario = ["Esqueci. Ou pelo menos vou fingir muito bem."]
+comentario = ["Esqueci. Já não está mais comigo."]
 
 # ----- Sistema -----
 
@@ -184,8 +188,8 @@ comentario = ["Cancelado. Ainda bem, eu estava gostando da conversa."]
 
 [focar.abrindo]
 dose = "rara"
-base = ["{nome} não estava aberto. Abrindo.", "{nome} estava fechado, já estou abrindo."]
-comentario = ["{nome} nem estava aberto. Abrindo, então."]
+base = ["{nome} não estava aberto. Abrindo.", "Abrindo {nome}, que ainda não estava aberto."]
+comentario = ["Abrindo {nome}; não estava nem aberto ainda."]
 
 # ----- Informações e contas -----
 

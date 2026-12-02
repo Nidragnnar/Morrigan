@@ -28,11 +28,11 @@ NOME_A_CADA = 5         # o nome do usuário no máximo 1 vez a cada 5 falas
 def carregar_falas(arquivo: Path) -> dict[str, dict]:
     """Lê o arquivo de falas. Com erro, devolve {} (ela fala as frases de sempre)."""
     try:
-        with open(arquivo, "rb") as f:
-            dados = tomllib.load(f)
+        # utf-8-sig: aceita o arquivo salvo "com BOM" pelo Bloco de Notas.
+        dados = tomllib.loads(Path(arquivo).read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return {}
-    except (tomllib.TOMLDecodeError, OSError) as e:
+    except (ValueError, OSError) as e:  # TOML inválido ou salvo em ANSI
         log.warning("falas.toml com erro, usando as frases de sempre: %s", e)
         return {}
     # Seções com ponto ("abrir.app") viram tabelas aninhadas: achata de volta.
@@ -115,7 +115,11 @@ class Persona:
     def falar(self, evento: Evento | str, registrar: bool = True) -> str:
         if isinstance(evento, str):
             return evento
-        fala = self._escolher(evento, registrar)
+        try:
+            fala = self._escolher(evento, registrar)
+        except Exception:  # fala malformada no arquivo nunca pode calar nem derrubar a Morrigan
+            log.exception("persona: %s", evento.chave)
+            fala = evento.padrao
         if registrar:
             self._ultima = fala
             self._desde_nome = 0 if (n := self.nome_usuario()) and n in fala else self._desde_nome + 1
@@ -140,7 +144,9 @@ class Persona:
                 return f"{frase} {ev.padrao}".strip() if frase else ev.padrao
             return frase or (self._sortear(base) if base else ev.padrao)
 
-        repetiu = self._repeticao(ev.chave, agora_dt.timestamp(), registrar)
+        # Repetição é do mesmo pedido (mesmo alvo), não da mesma chave: Chrome e Discord não repetem.
+        pedido = f"{ev.chave}|{sorted(ev.dados.items())}"
+        repetiu = self._repeticao(pedido, agora_dt.timestamp(), registrar)
         if ev.direto:
             return com_base()
         madrugada = agora_dt.hour < 5
@@ -155,7 +161,7 @@ class Persona:
             variantes = self._opcoes(regras.get("repetida"), dados)
             if variantes:
                 if registrar:
-                    self._repetida_feita.add(ev.chave)
+                    self._repetida_feita.add(pedido)
                 return com_base(self._sortear(variantes))
         chance = CHANCE.get(regras.get("dose", "normal"), CHANCE["normal"])
         comentarios = self._opcoes(regras.get("comentario"), dados)

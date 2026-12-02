@@ -23,3 +23,14 @@ def test_config_local_por_cima(tmp_path):
     assert c.cidade == "Toledo" and c.motor_voz == "piper"
     assert c.apelidos == {"chrome": "Google Chrome", "jogo": "Steam"}  # apelidos somam
     assert c.rotinas == {"modo trabalho": ["abre o Chrome", "volume em 30"]}
+
+
+def test_intensidade_com_acento_e_invalida(tmp_path, monkeypatch):
+    from morrigan.config import carregar
+    monkeypatch.delenv("MORRIGAN_PERSONALIDADE")
+    arq = tmp_path / "config.toml"
+    for escrito, esperado in (("sóbria", "sobria"), ("Afiada", "afiada"), ("maluca", "discreta")):
+        arq.write_text(f'[personalidade]\nintensidade = "{escrito}"\n', encoding="utf-8")
+        assert carregar(arq).personalidade == esperado
+    arq.write_text('personalidade = "afiada"\n', encoding="utf-8")  # no topo, sem seção
+    carregar(arq)  # não pode quebrar

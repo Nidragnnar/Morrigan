@@ -6,7 +6,7 @@ import logging
 import re
 
 from ..comandos import Comando
-from .base import Contexto, Evento, Habilidade, Regra
+from .base import Contexto, Evento, Habilidade, Regra, conteudo
 
 log = logging.getLogger("morrigan.habilidades")
 
@@ -33,15 +33,14 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
         from ..conversao import converter
         valor, de, para = c.alvo.split("|")
         try:
-            return Evento("contas.resultado", converter(float(valor), de, para, cotacao=info.preco_em_reais),
-                          conteudo=True)
+            return conteudo("contas.resultado", converter(float(valor), de, para, cotacao=info.preco_em_reais))
         except Exception as e:
             log.warning("conversão: %s", e)
             return Evento("contas.sem_internet", "Não consegui buscar a cotação agora. Verifique a internet.", direto=True)
     from ..calc import extrair, responder
     # Vindo do cérebro, o alvo pode ser a conta em palavras.
     conta = c.alvo if not re.search(r"[a-z]", c.alvo) else (extrair("quanto é " + c.alvo) or c.alvo)
-    return Evento("contas.resultado", responder(conta), conteudo=True)
+    return conteudo("contas.resultado", responder(conta))
 
 
 HABILIDADE = Habilidade("contas", ("calcular", "converter"), (Regra(20, _conta), Regra(30, _conversao)), executar)

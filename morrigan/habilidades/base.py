@@ -32,6 +32,17 @@ class Evento:
     conteudo: bool = False
 
 
+# Frases de falha que calc, conversão, clima, notícias e música devolvem como texto.
+_FALHAS = ("Não ", "Ainda não ", "Essas unidades não")
+
+
+def conteudo(chave: str, texto: str) -> Evento:
+    """Resultado em texto: conteúdo (pode ganhar comentário antes) ou, se for falha, fala direta."""
+    if texto.startswith(_FALHAS):
+        return Evento("resultado.falha", texto, direto=True)
+    return Evento(chave, texto, conteudo=True)
+
+
 # Uma regra devolve PARAR para encerrar a busca sem comando (a frase vai para o cérebro).
 PARAR = object()
 
