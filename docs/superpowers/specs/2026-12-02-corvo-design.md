@@ -36,8 +36,9 @@ eixos, configurar habilidades) vêm depois, em etapas próprias.
    depois, o painel também.
 2. **Corvo** como programa separado (`python -m morrigan.corvo`), aberto pela Morrigan, recebendo
    os eventos por um canal só de leitura (linhas JSON na entrada padrão), validadas.
-3. **Sprites** desenhados por código (pixel a pixel) por `ferramentas/desenhar_corvo.py`, salvos
-   como PNG em `morrigan/corvo/sprites/` e versionados. **Antes do resto, você aprova o visual**
+3. **Sprites**: os 29 quadros que você mandou (`amostras/corvo_morrigan/`, 384×512), juntados
+   em folhas por `ferramentas/montar_corvo.py`, salvos como PNG em `morrigan/corvo/sprites/` e
+   versionados (mudança de 02/12: antes eram 32×32 desenhados por código). **Antes do resto, você aprova o visual**
    numa prévia animada (página com todas as animações).
 4. Comportamento de voo, estados e animações conforme a sua especificação.
 5. Configuração, menu da bandeja e comando de voz para mostrar/esconder.
@@ -86,20 +87,20 @@ eixos, configurar habilidades) vêm depois, em etapas próprias.
 - Estilos do Windows: `WS_EX_TOOLWINDOW` (fora da barra de tarefas e do Alt+Tab),
   `WS_EX_NOACTIVATE` (não rouba foco).
 - Janela do tamanho do quadro do corvo; quem se move é a janela.
-- DPI: processo "per-monitor aware"; ampliação inteira = arredondar(tamanho × escala do monitor),
-  no mínimo 1. Em tela a 100%: pequeno 32 px, médio 64 px, grande 96 px; a 150%: 48, 96, 144 px
-  (arredondado para inteiro). *Chamada minha:* médio ≈ 64 px é discreto; a prévia confirma.
+- DPI: processo "per-monitor aware"; redução = fator do tamanho × escala do monitor. Fatores:
+  pequeno 0,2, médio 0,3, grande 0,4 do quadro original — a 100%, o corvo pousado fica com
+  ~53, ~80 e ~106 px de largura. *Chamada minha:* médio ≈ 80 px; a prévia confirma.
 - Monitores e área útil (sem a barra de tarefas) lidos do Windows; relidos quando mudam.
 
 ### Sprites
 
-- Base 32×32 px por quadro; folhas horizontais, uma por animação: `parado` (respira, pisca),
+- Quadro de 380×438 px (recorte comum aos 29 quadros recebidos); folhas horizontais, uma por animação: `parado` (respira, pisca),
   `cabeca` (vira a cabeça), `voando` (ciclo de asas), `decolando`, `pousando`, `ouvindo`
   (cabeça erguida, asas mexendo), `falando` (bico e cabeça), `saindo`. Cada folha tem versão
   virada para a esquerda gerada na carga (espelho, sem interpolação).
-- Ampliação só por múltiplo inteiro, vizinho mais próximo (`PhotoImage.zoom`).
-- Paleta fixa: preto, preto-azulado, roxo escuro, violeta (reflexos), olhos roxo-brilhante,
-  bico e pés cinza-chumbo.
+- Redução feita uma vez na carga com Pillow: cor suavizada (Lanczos), transparência só 0 ou
+  255 (a janela usa cor-chave, sem meio-termo); nenhum pixel do corvo pode cair na cor-chave.
+- Cores: as dos quadros recebidos (azul-arroxeado, olho rosa-violeta).
 
 ### Comportamento
 
@@ -167,7 +168,7 @@ no_jogo = "canto"       # "canto" (quieto num canto) ou "esconder"
 - Automáticos (pytest), sem janela: validação das mensagens; máquina de estados (evento → estado
   visual); planejador de voo com monitores falsos (nunca sai da área, pousa nas bordas, curvas
   suaves, respeita velocidade/frequência, canto no modo jogo); escolha da escala por DPI; sprites
-  (todas as folhas existem, tamanho certo, paleta só com as cores definidas, fundo da cor-chave);
+  (todas as folhas existem, tamanho certo, transparência sem meio-termo, pés das poses pousadas na mesma linha);
   canal de eventos (assinante que falha não derruba); ponte (reabre até 3 vezes, só aceita os
   pedidos conhecidos); bandeja segue funcionando pelo canal.
 - Roteiro automático com janela real (`ferramentas/teste_corvo.py`): abre o corvo, confere os
