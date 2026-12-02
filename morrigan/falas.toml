@@ -1,0 +1,11 @@
+# Falas da Morrigan. Cada seção é um evento (o que aconteceu); a persona escolhe a fala.
+#
+#   dose       = "nunca" | "rara" (~1 em 10) | "normal" (~1 em 4): chance de comentário
+#   base       = respostas curtas (sorteia uma, sem repetir a anterior)
+#   comentario = troca a base às vezes, com ironia leve (não volta no mesmo dia)
+#   afiada     = comentários extras, só na intensidade "afiada"
+#   repetida   = quando você pede a mesma coisa 3 vezes em 10 minutos (uma vez)
+#   madrugada  = entre 0h e 5h (no máximo uma por noite)
+#
+# {nome}, {valor}... vêm do evento; {nome_usuario} é o seu nome (se ela souber).
+# Fala com dado que o evento não trouxe é pulada. Sem a seção, vale a frase de sempre.
