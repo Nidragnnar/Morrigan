@@ -24,10 +24,10 @@ EXPIRA_CONVERSA = 30 * 60  # s sem falar: a conversa recente recomeça
 
 # Curto de propósito: modelos como a Qwen 3.5 relêem todo o texto a cada pergunta.
 SISTEMA = """Você é Morrigan, assistente de voz do PC, em português do Brasil. Responda em JSON.
-Pedido de ação: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se não houver).
+Só quando o usuário pedir para fazer algo no PC: "acao" em [{acoes}], "alvo" = programa, pasta ou busca ("" se não houver).
 Ex.: "abre o de mensagem, o discord" -> abrir, "discord".
-Senão: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas).
-Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: peça para repetir.
+Pergunta, conversa, opinião ou pedido de conselho: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas); responda você mesma, sem pesquisar.
+Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: "conversa" pedindo para repetir.
 Clima, cotações e notícias: use as ações "clima", "cotacao" (alvo USD, EUR ou BTC) e "noticias". Não invente; se não souber, diga."""
 
 # Jeito dela na conversa (E2). Curto de propósito: o modelo relê tudo a cada pergunta.
@@ -76,8 +76,11 @@ ESQUEMA = {
     },
     "required": ["acao", "resposta", "alvo"],
 }
-LEMBRAR = ('\nSe o usuário contar algo pessoal e duradouro sobre si (gosto, projeto, pessoa, rotina), preencha '
-           '"lembrar" com a frase dele em 1ª pessoa; senão, não preencha.')
+# Medido no 8B: a versão curta ("preencha lembrar") nunca era usada e fatos pessoais viravam ações
+# (mãe -> lembretes_listar); esta sugeriu em 5 de 6 fatos, sem ações.
+LEMBRAR = ('\nSe o usuário contar um fato pessoal e duradouro sobre si (gosto, projeto, pessoa, rotina), isso é '
+           '"conversa": responda e preencha "lembrar" com {"texto": frase dele em 1ª pessoa, "assunto": ...}. '
+           'Nunca use ação para isso. Senha, documento, dinheiro ou saúde: não preencha.')
 
 # Modo jogo: o cérebro leve (1,7B) erra a escolha de ação (chamou curiosidade de "clima"),
 # então ele só conversa. Os comandos continuam pelas regras fixas, que não usam o cérebro.

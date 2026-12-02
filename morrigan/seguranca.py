@@ -9,6 +9,7 @@ from __future__ import annotations
 from enum import Enum
 
 from .comandos import Comando
+from .memoria import sensivel
 from .texto import normalizar
 
 
@@ -64,6 +65,8 @@ def _chave(cmd: Comando) -> str:
 def avaliar(cmd: Comando, conhecidas: set[str]) -> Risco:
     if cmd.acao not in conhecidas:
         return B
+    if cmd.acao == "memorizar" and cmd.origem != "regra" and sensivel(cmd.alvo):
+        return B  # o cérebro nunca oferece guardar senha, documento, dinheiro ou saúde
     niveis = _TABELA.get(_chave(cmd))
     if niveis is None:
         return L
