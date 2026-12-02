@@ -15,6 +15,7 @@ ACOES_DE_HOJE = (
     "timer", "soneca", "datas", "nao_perturbe", "versao",
     "ler_selecao", "traduzir", "resumir", "converter", "pomodoro", "modo_jogo",
     "memoria_corrigir", "memoria_pausar",  # E3: ações novas entram no fim
+    "corvo",  # E5a
 )
 
 

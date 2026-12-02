@@ -30,6 +30,7 @@ DADOS_POR_CHAVE = {
     "energia.nada": set(), "morrigan.versao": set(), "voz.ajustada": set(), "jogo.ligado": set(),
     "jogo.desligado": set(), "silencio.ligado": set(), "silencio.desligado": set(), "morrigan.erro": set(),
     "morrigan.pronta": set(), "cerebro.ausente": set(), "aviso": set(),
+    "corvo.escondido": set(), "corvo.mostrado": set(),
 }
 LISTAS = ("base", "comentario", "afiada", "repetida", "madrugada")
 
