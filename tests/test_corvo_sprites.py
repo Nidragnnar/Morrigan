@@ -2,7 +2,7 @@
 
 from PIL import Image
 
-from morrigan.corvo.sprites import ALTURA, ANIMACOES, COR_CHAVE, LARGURA, arquivo, fator, quadros, reduzir
+from morrigan.corvo.sprites import ALTURA, ANIMACOES, COR_CHAVE, LARGURA, PE, arquivo, fator, quadros, reduzir
 
 
 def _originais(nome):
@@ -28,7 +28,7 @@ def test_pousado_com_os_pes_na_mesma_linha():
     fundos = {q.getchannel("A").getbbox()[3]
               for nome in ("parado", "cabeca", "falando", "ouvindo")
               for q in _originais(nome)}
-    assert len(fundos) == 1
+    assert fundos == {PE}
 
 
 def test_reduzir_sem_borrar_nem_furar():
