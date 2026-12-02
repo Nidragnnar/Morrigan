@@ -221,48 +221,59 @@ class Cortador:
 class DetectorVoz:
     """Probabilidade de um quadro ser voz (Silero, que já vem com o faster-whisper)."""
 
-    JANELA = 512  # o Silero avalia 32 ms a 16 kHz
+    CONTEXTO = 4096  # ~0,25 s: com pouco contexto o Silero oscila entre as sílabas
 
     def __init__(self) -> None:
         self._modelo = None
-        self._buf = np.zeros(self.JANELA, np.float32)
+        self._buf = np.zeros(self.CONTEXTO, np.float32)
 
     def prob(self, quadro: np.ndarray) -> float:
         if self._modelo is None:
             from faster_whisper.vad import get_vad_model
             self._modelo = get_vad_model()
         q = quadro.astype(np.float32) / 32768.0
-        self._buf = np.concatenate([self._buf, q])[-self.JANELA:]
-        return float(np.ravel(self._modelo(self._buf))[0])
+        self._buf = np.concatenate([self._buf, q])[-self.CONTEXTO:]
+        return float(np.ravel(self._modelo(self._buf))[-1])  # a janela mais recente
 
 
 class Disparo:
-    """Decide quando você começou a falar por cima dela: voz + volume por 0,3 s seguidos."""
+    """Decide quando você começou a falar por cima dela: voz + volume somando ~0,2 s.
 
-    PROB = 0.6     # mínimo de "é voz" do detector
-    QUADROS = 10   # 10 × 30 ms = 0,3 s
+    Tolera 2 quadros fracos seguidos (pausa entre sílabas); 3 seguidos zeram a contagem."""
+
+    PROB = 0.5     # mínimo de "é voz" do detector (medido: ferramentas/teste_interromper.py)
+    QUADROS = 7    # 7 × 30 ms ≈ 0,2 s de voz (+ o tempo do detector perceber: ~0,4 s no total)
+    FALHAS = 2     # quadros fracos tolerados no meio
 
     def __init__(self, limiar_volume: Callable[[], float]) -> None:
         self.limiar_volume = limiar_volume
-        self._pre: collections.deque[np.ndarray] = collections.deque(maxlen=10)  # 300 ms antes
+        # 1 s antes: guarda o "Espera," que vem antes de uma pausa.
+        self._pre: collections.deque[np.ndarray] = collections.deque(maxlen=34)
         self._voz: list[np.ndarray] = []
+        self._bons = self._falhas = 0
         self.antes: list[np.ndarray] = []  # pré-áudio + a voz que disparou
 
     def zerar(self) -> None:
         self._pre.clear()
-        self._voz = []
-        self.antes = []
+        self._voz, self.antes = [], []
+        self._bons = self._falhas = 0
 
     def alimentar(self, quadro: np.ndarray, prob: float) -> bool:
         if prob >= self.PROB and _rms(quadro) > self.limiar_volume():
             self._voz.append(quadro)
-            if len(self._voz) >= self.QUADROS:
+            self._bons += 1
+            self._falhas = 0
+            if self._bons >= self.QUADROS:
                 self.antes = list(self._pre) + self._voz
                 return True
             return False
+        if self._voz and self._falhas < self.FALHAS:
+            self._voz.append(quadro)  # pausa curta no meio da fala
+            self._falhas += 1
+            return False
         self._pre.extend(self._voz)  # tosse curta / teclado: vira só pré-áudio
         self._pre.append(quadro)
-        self._voz = []
+        self._voz, self._bons, self._falhas = [], 0, 0
         return False
 
 

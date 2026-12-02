@@ -48,9 +48,9 @@ def _vigia(fonte, falando, ligada=lambda: True):
     return v, chamadas
 
 
-def test_disparo_precisa_de_03s_seguidos():
+def test_disparo_precisa_de_voz_seguida():
     d = Disparo(lambda: 350.0)
-    assert not any(d.alimentar(ALTO, 0.9) for _ in range(9))
+    assert not any(d.alimentar(ALTO, 0.9) for _ in range(Disparo.QUADROS - 1))
     assert d.alimentar(ALTO, 0.9)
 
 
@@ -58,18 +58,26 @@ def test_disparo_ignora_baixo_ou_nao_voz():
     d = Disparo(lambda: 350.0)
     assert not any(d.alimentar(ALTO, 0.2) for _ in range(30))   # teclado: alto, mas não é voz
     assert not any(d.alimentar(BAIXO, 0.9) for _ in range(30))  # voz longe: baixo
-    seq = ([d.alimentar(ALTO, 0.9) for _ in range(5)] + [d.alimentar(ALTO, 0.1)]
+    seq = ([d.alimentar(ALTO, 0.9) for _ in range(6)] + [d.alimentar(ALTO, 0.1) for _ in range(3)]
            + [d.alimentar(ALTO, 0.9) for _ in range(5)])
-    assert not any(seq)  # tosse curta / quebra no meio zera a contagem
+    assert not any(seq)  # tosse curta (0,2 s) e depois silêncio: zera a contagem
+
+
+def test_disparo_tolera_pausa_entre_silabas():
+    d = Disparo(lambda: 350.0)
+    seq = ([d.alimentar(ALTO, 0.9) for _ in range(4)] + [d.alimentar(BAIXO, 0.3) for _ in range(2)]
+           + [d.alimentar(ALTO, 0.9) for _ in range(3)])
+    assert seq[-1] and not any(seq[:-1])
+    assert len(d.antes) == 9  # a pausa fica no áudio
 
 
 def test_disparo_guarda_o_comeco():
     d = Disparo(lambda: 350.0)
     for _ in range(4):
         d.alimentar(BAIXO, 0.0)
-    for _ in range(10):
+    for _ in range(Disparo.QUADROS):
         d.alimentar(ALTO, 0.9)
-    assert len(d.antes) == 14  # pré-áudio + a voz que disparou
+    assert len(d.antes) == 4 + Disparo.QUADROS  # pré-áudio + a voz que disparou
 
 
 def test_continuar_fala_inclui_inicio():
