@@ -10,6 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 LARGURA, ALTURA = 380, 438          # quadro original (recorte comum a todos)
+PE = 373                            # linha dos pés nas poses pousadas (abaixo é transparente)
 COR_CHAVE = (255, 0, 255)           # magenta: vira transparente na janela
 FATOR = {1: 0.2, 2: 0.3, 3: 0.4}    # tamanho pequeno/médio/grande a 100% de escala
 
