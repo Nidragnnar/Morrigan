@@ -253,3 +253,34 @@ comentario = ["Voltei. O silêncio não combinava comigo mesmo."]
 dose = "nunca"
 base = ["Morrigan pronta.", "Pronta.", "Oi, {nome_usuario}. Morrigan pronta.", "Pronta, {nome_usuario}."]
 madrugada = ["Pronta. Mesmo a essa hora."]
+
+# ----- Memória (E3) -----
+
+[memoria.corrigiu]
+base = ["Corrigido.", "Pronto, corrigido."]
+comentario = ["Corrigido. Gosto de manter os fatos em ordem."]
+
+[memoria.novo]
+dose = "rara"
+base = ["Não achei nada parecido; guardei como novo."]
+
+[memoria.assunto]
+dose = "rara"
+comentario = ["Prestei atenção."]
+
+[memoria.resumo]
+dose = "nunca"
+
+[memoria.cheia]
+dose = "nunca"
+
+[memoria.esqueceu_ultima]
+dose = "nunca"
+
+[memoria.pausada]
+base = ["Certo, sem sugestões até amanhã.", "Combinado: hoje não guardo nada."]
+comentario = ["Certo, sem sugestões até amanhã. Vou fingir que não ouvi nada."]
+
+[memoria.retomada]
+dose = "rara"
+base = ["Certo, volto a sugerir.", "Combinado, volto a prestar atenção."]

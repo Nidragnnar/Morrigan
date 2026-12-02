@@ -190,3 +190,106 @@ def test_tres_sugestoes_por_dia(tmp_path):
 ])
 def test_sensivel(texto, esperado):
     assert sensivel(texto) is esperado
+
+
+# ----- frases novas de memória (E3) -----
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("corrige: eu prefiro chá", Comando("memoria_corrigir", "eu prefiro chá")),
+    ("corrija que minha mãe se chama Ana Maria", Comando("memoria_corrigir", "minha mãe se chama Ana Maria")),
+    ("atualiza que eu acordo às 8", Comando("memoria_corrigir", "eu acordo às 8")),
+    ("atualiza a página", Comando("tecla", "f5")),
+    ("o que você sabe sobre meu projeto?", Comando("memoria_listar", "projetos")),
+    ("o que você sabe sobre as minhas preferências?", Comando("memoria_listar", "preferencias")),
+    ("o que você sabe sobre minha rotina", Comando("memoria_listar", "rotina")),
+    ("o que você sabe sobre o meu gato?", Comando("memoria_listar", "busca:gato")),
+    ("o que você sabe sobre mim?", Comando("memoria_listar")),
+    ("o que você sabe sobre buracos negros?", None),
+    ("esquece isso", Comando("memoria_esquecer", "ultima")),
+    ("esquece o que eu acabei de falar", Comando("memoria_esquecer", "ultima")),
+    ("esquece que eu gosto de café", Comando("memoria_esquecer", "eu gosto de café")),
+    ("não guarda nada por hoje", Comando("memoria_pausar", valor=1)),
+    ("para de sugerir", Comando("memoria_pausar", valor=1)),
+    ("pode voltar a sugerir", Comando("memoria_pausar", valor=0)),
+    ("na verdade eu queria saber outra coisa", None),
+])
+def test_frases_novas_de_memoria(frase, esperado):
+    assert interpretar(frase) == esperado
+
+
+def _ex(tmp_path, respostas=()):
+    r = list(respostas)
+    perguntas = []
+    ex = app_mod.Executor(Config(), [], perguntar=lambda p: perguntas.append(p) or (r.pop(0) if r else ""),
+                          arquivo_memoria=tmp_path / "memoria.json")
+    ex.agenda.parar()
+    return ex, perguntas
+
+
+def test_corrigir_troca_com_confirmacao(tmp_path):
+    ex, perguntas = _ex(tmp_path, ["sim"])
+    ex.memoria.adicionar("Eu gosto de café")
+    assert ex.executar(Comando("memoria_corrigir", "eu prefiro chá")) == "Corrigido."
+    assert perguntas == ["Troco 'Eu gosto de café' por 'Eu prefiro chá'?"] and ex.memoria.textos() == ["Eu prefiro chá"]
+
+
+def test_corrigir_recusado_mantem(tmp_path):
+    ex, _ = _ex(tmp_path, ["não"])
+    ex.memoria.adicionar("Eu gosto de café")
+    assert ex.executar(Comando("memoria_corrigir", "eu prefiro chá")) == "Tudo bem, deixei como estava."
+    assert ex.memoria.textos() == ["Eu gosto de café"]
+
+
+def test_corrigir_sem_parecido_guarda_novo(tmp_path):
+    ex, perguntas = _ex(tmp_path)
+    assert ex.executar(Comando("memoria_corrigir", "eu tenho um gato")) == "Não achei nada parecido; guardei como novo."
+    assert perguntas == [] and ex.memoria.textos() == ["Eu tenho um gato"]
+
+
+def test_listar_por_assunto_e_busca(tmp_path):
+    ex, _ = _ex(tmp_path)
+    for f in ("Estou fazendo um jogo em Godot", "Eu tenho um gato chamado Pixel", "Eu gosto de café"):
+        ex.memoria.adicionar(f)
+    assert ex.executar(Comando("memoria_listar", "projetos")) == "Sobre seus projetos: Estou fazendo um jogo em Godot."
+    assert ex.executar(Comando("memoria_listar", "busca:gato")) == "Sobre isso: Eu tenho um gato chamado Pixel."
+    assert ex.executar(Comando("memoria_listar", "pessoas")) == "Não sei nada sobre isso ainda."
+
+
+def test_resumo_quando_sabe_muito(tmp_path):
+    ex, _ = _ex(tmp_path)
+    for f in ["Meu nome é Nidra"] + [f"Eu gosto de comida {i}" for i in range(9)]:
+        ex.memoria.adicionar(f)
+    assert ex.executar(Comando("memoria_listar")) == \
+        "Sei 10 coisas: 1 sobre você, 9 preferências. Quer ouvir algum assunto?"
+
+
+def test_esquece_isso(tmp_path):
+    ex, _ = _ex(tmp_path)
+    limpou = []
+
+    class Nucleo:
+        class cerebro:
+            limpar_conversa = staticmethod(lambda: limpou.append(1))
+    ex.nucleo = Nucleo()
+    assert ex.executar(Comando("memoria_esquecer", "ultima")) == \
+        "Não guardei nada agora há pouco, mas apaguei a nossa conversa recente."
+    ex.memoria.adicionar("Eu tenho um gato")
+    assert ex.executar(Comando("memoria_esquecer", "ultima")) == "Esqueci: Eu tenho um gato."
+    assert limpou == [1, 1] and ex.memoria.textos() == []
+
+
+def test_pausar_sugestoes(tmp_path):
+    ex, _ = _ex(tmp_path)
+    assert ex.executar(Comando("memoria_pausar", valor=1)) == "Certo, sem sugestões até amanhã."
+    assert ex.memoria.pausada()
+    assert ex.executar(Comando("memoria_pausar", valor=0)) == "Certo, volto a sugerir."
+    assert not ex.memoria.pausada()
+
+
+def test_memoria_cheia_avisa(tmp_path, monkeypatch):
+    monkeypatch.setattr("morrigan.memoria.LIMITE", 2)
+    ex, _ = _ex(tmp_path)
+    ex.executar(Comando(M, "Eu gosto de café"))
+    ex.executar(Comando(M, "Eu gosto de chá"))
+    assert ex.executar(Comando(M, "Eu gosto de bolo")) == \
+        "Pode deixar, vou lembrar. Minha memória encheu; esqueci a mais antiga: Eu gosto de café."

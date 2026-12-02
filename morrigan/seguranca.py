@@ -38,6 +38,10 @@ _TABELA = {
     "nao_perturbe": (L, B, B),
     "diagnostico": (L, B, B),
     "reiniciar_morrigan": (L, B, B),
+    # Memória (E3): nada é guardado sem "lembra que" ou um "sim".
+    "memorizar": (L, C, B),
+    "memoria_corrigir": (L, L, B),     # a habilidade sempre pergunta "Troco X por Y?"
+    "esquecer_ultima": (L, C, B),      # Comando("memoria_esquecer", "ultima")
 }
 _ORIGENS = {"regra": 0, "cerebro": 1, "rotina": 2}
 
@@ -50,6 +54,8 @@ def _chave(cmd: Comando) -> str:
         return "fechar_janela"
     if cmd.acao == "memoria_esquecer" and alvo == "tudo":
         return "esquecer_tudo"
+    if cmd.acao == "memoria_esquecer" and alvo == "ultima":
+        return "esquecer_ultima"
     if cmd.acao == "timer_cancelar" and alvo == "todos":
         return "cancelar_todos"
     return cmd.acao
@@ -75,6 +81,8 @@ def pergunta(cmd: Comando) -> str:
         "tecla": f"Quer que eu aperte {cmd.alvo}?",
         "esquecer_tudo": "Quer que eu esqueça tudo o que sei sobre você?",
         "cancelar_todos": "Quer cancelar todos os lembretes?",
+        "memorizar": f"Quer que eu guarde que {cmd.alvo}?",
+        "esquecer_ultima": "Quer que eu esqueça o que você acabou de falar?",
     }.get(chave, "Tem certeza?")
 
 
