@@ -149,3 +149,9 @@ def test_sobra_de_interrupcao_e_atendida_no_laco(tmp_path):
     m._falar("Morrigan pronta.")
     assert m._pegar_interrupcao() == "que horas são"
     assert m._pegar_interrupcao() is None
+
+
+def test_corte_cancela_cerebro(tmp_path):
+    m = _m(tmp_path, "", respostas=[(None, LONGA)])
+    m._atender("me conta uma história")
+    assert m.cerebro.cancelar is not None and m.cerebro.cancelar.is_set()

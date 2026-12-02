@@ -78,7 +78,10 @@ class CerebroFalso:
         self.sugestao = self.sugestoes.get(frase)
         return self.respostas.pop(0)
 
-    def pensar_em_fluxo(self, frase, fatos=None, ao_falar=lambda f: None):
+    cancelar = None  # o Event que o app passou na última pergunta em fluxo
+
+    def pensar_em_fluxo(self, frase, fatos=None, ao_falar=lambda f: None, cancelar=None):
+        self.cancelar = cancelar
         cmd, resposta = self.pensar(frase, fatos)
         if cmd is None:
             from morrigan.voz import dividir_frases

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Callable
@@ -304,11 +305,15 @@ class Cerebro:
         return self._resultado(frase, r.json()["message"]["content"])
 
     def pensar_em_fluxo(self, frase: str, fatos: list[str] | None = None,
-                        ao_falar: Callable[[str], None] = lambda f: None) -> tuple[Comando | None, str]:
+                        ao_falar: Callable[[str], None] = lambda f: None,
+                        cancelar: threading.Event | None = None) -> tuple[Comando | None, str]:
         """Como pensar(), mas chama ao_falar(frase) para cada frase da conversa assim que ela
-        fica pronta, enquanto o cérebro ainda escreve o resto. Comandos não são falados aqui."""
+        fica pronta, enquanto o cérebro ainda escreve o resto. Comandos não são falados aqui.
+
+        cancelar ligado (você interrompeu): para de ler e guarda só o que já foi falado."""
         self._comecar()
         leitor = LeitorResposta()
+        faladas: list[str] = []
         with self.http.stream("POST", "/api/chat", json=self._pedido(frase, fatos, fluxo=True)) as r:
             r.raise_for_status()
             for linha in r.iter_lines():
@@ -316,7 +321,14 @@ class Cerebro:
                     continue
                 d = json.loads(linha)
                 for f in leitor.alimentar(d.get("message", {}).get("content", "")):
-                    ao_falar(f)
+                    if not (cancelar is not None and cancelar.is_set()):
+                        faladas.append(f)
+                        ao_falar(f)
+                if cancelar is not None and cancelar.is_set():
+                    falado = " ".join(faladas)
+                    log.info("cérebro interrompido depois de: %r", falado)
+                    return self._resultado(frase, json.dumps({"acao": "conversa", "resposta": falado, "alvo": ""},
+                                                             ensure_ascii=False))
                 if d.get("done"):
                     break
         for f in leitor.terminar():
