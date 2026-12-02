@@ -81,7 +81,9 @@ As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` 
 
 - **Chamar:** fale "Morrigan, ..." de uma vez, ou "Morrigan", espere o bipe e fale o pedido,
   ou aperte **Ctrl+Alt+M**.
-- **Calar:** Ctrl+Alt+M enquanto ela fala.
+- **Interromper:** fale por cima dela: ela cala em ~0,5 s e o que você disse vira o próximo pedido
+  ("para", "chega" só calam). Ctrl+Alt+M também cala. Desligado no modo jogo e no modo `atalho`;
+  com caixa de som (sem fone), use `[ouvido] interromper_com_voz = false`.
 - **Bipes:** subindo = ouvindo · descendo = entendi · três bipes = timer ou lembrete.
 - **Ícone M** perto do relógio: a cor mostra o estado (azul esperando, verde ouvindo, amarelo pensando,
   roxo falando). O menu tem próximos lembretes, configuração, guia, registro, iniciar com o Windows,
@@ -129,7 +131,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | Módulo | Papel |
 |---|---|
 | `app.py` | laço principal: escuta, atalho, bandeja, avisos, "não me perturbe" |
-| `ouvido.py` | microfone (reabre sozinho se o fone cair), corte das falas, Whisper |
+| `ouvido.py` | microfone (reabre sozinho se o fone cair), corte das falas, Whisper, vigia (você falando por cima dela) |
 | `roteador.py` | prepara a frase e passa pelas regras das habilidades, pela prioridade |
 | `habilidades/` | um arquivo por assunto: regras que entendem a frase + execução das ações |
 | `seguranca.py` | decide se a ação executa direto, pede confirmação ou é bloqueada (pela ação e pela origem) |
@@ -244,6 +246,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `amostras_voz.py` | gera a mesma frase em cada voz, para comparar ouvindo |
 | `medir_inicio.py` | tempo de cada parte da inicialização |
 | `ouvir_falas.py` | toca 30 falas sorteadas da intensidade escolhida (não executa nada) |
+| `teste_interromper.py` | mede a interrupção pela voz sem microfone: tempo até calar, ruídos que não podem calá-la, começo da frase |
 | `teste_personalidade.py` | mede a conversa com personalidade: 12 perguntas, tempo e respostas por modelo |
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
@@ -260,6 +263,7 @@ No PC de desenvolvimento (Ryzen 5 5600G, Radeon RX 7600 8 GB, 16 GB de RAM):
 | Reconhecimento de fala (Whisper `small`, no processador) | ~1,5–2 s por pedido |
 | Cérebro (`qwen3:8b`, na placa de vídeo) | ~1,2 s por resposta |
 | Comandos por regra fixa (abrir, volume, timer...) | instantâneo, sem o cérebro |
+| Falar por cima até ela calar (voz sintetizada, `ferramentas/teste_interromper.py`) | ~0,5 s (0,4–0,6 s) |
 
 Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lento.
 
@@ -269,6 +273,7 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 - O modelo local às vezes inventa fatos em conversas livres.
 - "Lê isso" e "traduz isso" guardam e devolvem só **texto** da área de transferência; uma imagem copiada se perde.
 - "Muda para..." traz a primeira janela que achar quando o programa tem várias.
+- Interromper pela voz foi medido com voz sintetizada; com caixa de som (sem fone) ela pode se ouvir.
 - Feito e testado só no Windows 11.
 
 ## Créditos

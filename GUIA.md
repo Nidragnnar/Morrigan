@@ -19,7 +19,14 @@ Se tentar abrir duas vezes, a segunda avisa que ela já está aberta.
 - Fale **"Morrigan"**, espere o bipe e fale o pedido, ou
 - Aperte **Ctrl+Alt+M**, espere o bipe e fale o pedido.
 
-Apertar **Ctrl+Alt+M enquanto ela fala** faz ela calar.
+**Interromper:** é só **falar por cima dela**. Ela cala na hora (menos de meio segundo) e o que
+você disse vira o próximo pedido, sem precisar chamar "Morrigan" de novo. Se ela tinha feito uma
+pergunta ("Quer mesmo desligar?"), o que você disse é a resposta.
+- "Para", "chega", "cala a boca" ou "tá bom" por cima dela: ela só cala.
+- Tosse, teclado e mouse não devem calá-la; uma pessoa falando alto perto do microfone pode.
+- Apertar **Ctrl+Alt+M enquanto ela fala** também faz ela calar.
+- Usa **caixa de som** em vez de fone? Desligue `[ouvido] interromper_com_voz` (veja Ajustes):
+  com caixa, o microfone ouve a própria Morrigan e ela pode parar sozinha.
 **Bipes:** subindo = estou ouvindo; descendo = entendi, estou pensando; três bipes = timer ou lembrete.
 Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
@@ -103,6 +110,8 @@ Liga sozinho quando há jogo em tela cheia, quando a placa de vídeo enche, ou q
 lista `[jogo] processos` está aberto (ex.: `processos = ["javaw"]` no `config.local.toml`).
 Desliga sozinho quando o cérebro grande cabe de novo na placa (conferido duas vezes seguidas).
 "Sai do modo jogo" desliga na hora e pausa o modo automático por 30 minutos.
+No modo jogo, falar por cima **não** a interrompe (você pode estar conversando com amigos):
+só o Ctrl+Alt+M a cala.
 
 ## Rotinas e comandos seus
 
@@ -139,6 +148,8 @@ dos amigos. Os ajustes falados ("fala mais devagar") são gravados lá automatic
 - `[ouvido] modelo`: `small` (acerta mais) ou `base` (mais rápido).
 - `[ouvido] microfone`: parte do nome do microfone (ex.: `"fifine"`); vazio = o padrão do Windows.
   Se o fone for desconectado e reconectado, ela volta a ouvir sozinha em alguns segundos.
+- `[ouvido] interromper_com_voz`: `true` (padrão) = falar por cima dela faz ela parar e ouvir.
+  Use `false` se o som sai em caixa de som (sem fone).
 - `[voz] velocidade` e `volume`: criados quando você fala "fala mais devagar", "mais baixo" etc.
 - `[cerebro] modelo`: `qwen3:8b` (recomendado, ~1,2 s), `qwen3.5:9b` (~4 s) ou `qwen3.5:2b` (~0,6 s, mais fraco).
 - `[apelidos]`: o que você fala = nome do programa no Menu Iniciar.
