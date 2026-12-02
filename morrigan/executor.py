@@ -42,6 +42,9 @@ class Executor:
         self.relogio = relogio
         self.agenda = Agenda(arquivo_agenda, avisar, relogio)
         self.memoria = Memoria(arquivo_memoria)
+        from .persona import Persona
+        self.persona = Persona(cfg, relogio)  # escolhe como ela fala cada resultado
+        self.persona.nome_usuario = self.memoria.nome
         self._estado: dict = {}  # estado das habilidades (ex.: última releitura do Menu Iniciar)
         self.nucleo = None  # a Morrigan (voz, modo jogo...), quando roda de verdade
         # Tarefas de texto livre no cérebro (traduzir, resumir): llm(instrução, texto) -> texto.
@@ -71,7 +74,7 @@ class Executor:
                             falhas.append(passo)
                             continue
                         try:
-                            self.executar(cmd)
+                            self.executar(cmd, falar=False)
                         except Exception as e:
                             log.warning("rotina %s, passo %r: %s", nome, passo, e)
                             falhas.append(passo)
@@ -107,7 +110,8 @@ class Executor:
         from .habilidades.tempo import descrever
         return descrever(item, self.relogio())
 
-    def executar(self, c: Comando) -> str:
+    def executar(self, c: Comando, falar: bool = True) -> str:
+        """falar=False: o resultado não é dito (passo de rotina) e não entra no histórico da persona."""
         donos = habilidades.por_acao()
         risco = seguranca.avaliar(c, set(donos))
         if risco is seguranca.Risco.BLOQUEADO:
@@ -115,4 +119,4 @@ class Executor:
             return seguranca.BLOQUEADO_FRASE
         if risco is seguranca.Risco.CONFIRMAR and not self.confirmar(seguranca.pergunta(c)):
             return seguranca.recusa(c)
-        return donos[c.acao].executar(c, self.contexto())
+        return self.persona.falar(donos[c.acao].executar(c, self.contexto()), registrar=falar)

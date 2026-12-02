@@ -89,3 +89,28 @@ def test_habilidade_que_quebra_nao_derruba(tmp_path, monkeypatch):
     m = montar_morrigan(Config(), tmp_path)
     m.processar("tira um print")
     assert m.voz.falas[-1] == "Não consegui fazer isso."
+
+
+def test_rotina_nao_conta_como_repeticao(tmp_path, monkeypatch):
+    monkeypatch.setattr(pc, "volume_definir", lambda v: v)
+    monkeypatch.setattr("morrigan.executor.time.sleep", lambda s: None)
+    cfg = Config()
+    cfg.rotinas = {"modo foco": ["volume em 30", "volume em 30", "volume em 30"]}
+    m = montar_morrigan(cfg, tmp_path)
+    chamadas = []
+    original = m.executor.persona.falar
+    monkeypatch.setattr(m.executor.persona, "falar",
+                        lambda ev, registrar=True: chamadas.append(registrar) or original(ev, registrar))
+    m.processar("modo foco")
+    assert chamadas == [False, False, False]
+    m.processar("volume em 30")
+    assert chamadas[-1] is True
+
+
+def test_aviso_fica_igual_em_discreta(tmp_path):
+    cfg = Config()
+    cfg.personalidade = "discreta"
+    m = montar_morrigan(cfg, tmp_path)
+    m.avisos.put("Lembrete: pagar a conta.")
+    m._dar_avisos()
+    assert m.voz.falas == ["Lembrete: pagar a conta."]
