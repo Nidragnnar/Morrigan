@@ -7,7 +7,14 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.0**
+Versão atual: **0.4.1**
+
+## Novidades da 0.4.1
+
+- **Licença:** a Morrigan agora é GPL-3.0 (veja [Licença](#licença)).
+- **Contas por extenso:** "raiz de nove", "dois elevado a dez" e "três ao quadrado" viram conta exata.
+- **Copiar relatório** mais seguro: se der errado, o que você tinha copiado continua lá.
+- Um erro ao reiniciar pelo painel agora fica no registro.
 
 ## Novidades da 0.4.0
 

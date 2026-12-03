@@ -1,4 +1,4 @@
-MORRIGAN 0.4.0 - assistente de voz para o PC
+MORRIGAN 0.4.1 - assistente de voz para o PC
 ============================================
 
 Você fala com o computador e ela obedece: abre programas, mexe no volume,
