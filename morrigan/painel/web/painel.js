@@ -1,0 +1,579 @@
+// Painel da Morrigan: cada seção pede os dados à Morrigan (pywebview.api.pedir) e mostra.
+// Tudo que vem dela entra como texto (textContent), nunca como HTML.
+'use strict';
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // cria um elemento: el('li', {class: 'x'}, 'texto', outroElemento)
+  function el(tag, props, ...filhos) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const f of filhos) if (f !== null && f !== undefined) e.append(f);
+    return e;
+  }
+  const texto = (sel, t) => { $(sel).textContent = t; };
+  const num = (v, casas = 0) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const atalhoBonito = a => (a || '').split('+').map(p => p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)).join('+');
+
+  // ----- ponte com a Morrigan -----
+
+  let liberar;
+  const pronta = new Promise(r => { liberar = r; });
+  if (window.pywebview && window.pywebview.api) liberar();
+  window.addEventListener('pywebviewready', () => liberar());
+
+  async function pedir(nome, campos) {
+    await pronta;
+    try {
+      const r = await window.pywebview.api.pedir(nome, campos || {});
+      return r && typeof r === 'object' ? r : { ok: false, erro: 'A Morrigan não respondeu.' };
+    } catch (e) {
+      return { ok: false, erro: 'A Morrigan não respondeu.' };
+    }
+  }
+
+  function erro(secao, t) {
+    const p = $(`#${secao} .erro`);
+    if (!p) return;
+    p.textContent = t || '';
+    p.hidden = !t;
+  }
+
+  // ----- navegação -----
+
+  const carregar = {
+    geral: carregarGeral, memorias: carregarMemorias, conversas: carregarConversas,
+    personalidade: carregarPersonalidade, voz: carregarVoz, habilidades: carregarHabilidades,
+    lembretes: carregarLembretes, config: carregarConfig, diag: carregarDiag,
+  };
+  let atual = 'geral';
+
+  function abrir(secao) {
+    if (!carregar[secao]) return;
+    atual = secao;
+    $$('nav button').forEach(b => b.dataset.p === secao ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    $$('.pagina').forEach(p => p.classList.toggle('ativa', p.id === secao));
+    $('main').scrollTop = 0;
+    carregar[secao]();
+  }
+  $$('nav button').forEach(b => b.addEventListener('click', () => abrir(b.dataset.p)));
+
+  // ----- estado (vitral, rodapé do menu) -----
+
+  let cfg = {};
+  const ESTADOS = {
+    esperando: 'Esperando', ouvindo: 'Ouvindo', pensando: 'Pensando', falando: 'Falando', jogo: 'Modo jogo',
+  };
+  let estado = 'esperando';
+
+  function dicaEsperando() {
+    const atalho = atalhoBonito(cfg['escuta.atalho'] || 'ctrl+alt+m');
+    if (cfg['escuta.modo'] === 'palavra') return 'Diga "Morrigan".';
+    if (cfg['escuta.modo'] === 'atalho') return `Aperte ${atalho}.`;
+    return `Diga "Morrigan" ou aperte ${atalho}.`;
+  }
+
+  function mostrarEstado(e) {
+    if (!ESTADOS[e]) return;
+    estado = e;
+    document.body.dataset.estado = e;
+    texto('#estado-mini', ESTADOS[e].toLowerCase());
+    texto('#estado-titulo', ESTADOS[e]);
+    texto('#estado-dica', {
+      esperando: dicaEsperando(), ouvindo: 'Pode falar.', pensando: 'Um instante.', falando: '',
+      jogo: 'A placa de vídeo está livre para o seu jogo.',
+    }[e]);
+  }
+
+  // eventos ao vivo: estado na hora; o resto recarrega a seção aberta (sem atropelar uma edição)
+  let recarga = null;
+  let eventosDeEstado = 0; // um resumo pedido antes de um evento não volta o estado para trás
+  function evento(e) {
+    if (!e || typeof e !== 'object') return;
+    if (e.evento === 'assistant.state_changed') { eventosDeEstado++; mostrarEstado(e.estado); return; }
+    if (['assistant.command_finished', 'assistant.game_mode_changed', 'assistant.error',
+      'assistant.not_understood'].includes(e.evento)) {
+      if (!['geral', 'memorias', 'conversas', 'lembretes', 'diag'].includes(atual)) return;
+      clearTimeout(recarga);
+      recarga = setTimeout(() => {
+        if (atual === 'memorias' && $('#m-lista .editando')) return;
+        carregar[atual]();
+      }, 400);
+    }
+  }
+
+  // ----- Visão geral -----
+
+  let pedindoResumo = false;
+  async function carregarGeral() {
+    if (pedindoResumo) return;
+    pedindoResumo = true;
+    const antes = eventosDeEstado;
+    const r = await pedir('resumo');
+    pedindoResumo = false;
+    if (!r.ok) { erro('geral', r.erro); return; }
+    erro('geral', '');
+    const d = r.dados;
+    texto('#g-modelo', d.modelo || '—');
+    const ol = $('#g-ollama');
+    ol.textContent = d.ollama ? 'rodando' : 'não responde';
+    ol.className = d.ollama ? 'on' : 'mal';
+    texto('#g-voz', d.voz || '—');
+    texto('#g-jogo', d.jogo ? 'ligado' : 'desligado');
+    texto('#g-microfone', d.microfone || '—');
+    texto('#g-saida', d.saida || '—');
+    texto('#g-corvo', d.corvo || '—');
+    texto('#g-acordou', d.acordou || '—');
+    $$('.fileira b').forEach(b => { b.title = b.textContent; });
+    preencher('#g-lembretes', d.lembretes, l => el('li', {}, el('span', {}, l.texto), el('time', {}, l.quando)),
+      'Nenhum lembrete.');
+    preencher('#g-feito', d.feito, f => el('li', {}, el('span', { class: f.ok ? null : 'mal' }, f.texto),
+      el('time', {}, f.hora)), 'Nada ainda.');
+    texto('#g-cpu', `${num(d.processador, 1)}%`);
+    texto('#g-mem', `${num(d.memoria_mb)} MB`);
+    texto('#g-resposta', d.ultima_resposta === null || d.ultima_resposta === undefined ? '—' : `${num(d.ultima_resposta, 1)} s`);
+    if (eventosDeEstado === antes) mostrarEstado(d.estado);
+  }
+
+  function preencher(sel, itens, fazer, vazio) {
+    const ul = $(sel);
+    ul.replaceChildren(...((itens && itens.length) ? itens.map(fazer) : [el('li', { class: 'vazio' }, vazio)]));
+  }
+
+  // a cada 5 s, só com a Visão geral aberta e a janela à vista
+  setInterval(() => { if (atual === 'geral' && !document.hidden) carregarGeral(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && atual === 'geral') carregarGeral(); });
+
+  // ----- Memórias -----
+
+  const ASSUNTO = { voce: 'Você', preferencias: 'Preferências', projetos: 'Projetos', pessoas: 'Pessoas', rotina: 'Rotina' };
+  let mem = { itens: [], contagem: {}, limite: 300, assuntos: Object.keys(ASSUNTO) };
+  let filtro = '';
+  let editando = null;
+
+  function quandoCurto(iso) {
+    const d = new Date(iso);
+    if (!iso || isNaN(d)) return '';
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const hoje = new Date();
+    const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+    if (d.toDateString() === hoje.toDateString()) return `hoje, ${hora}`;
+    if (d.toDateString() === ontem.toDateString()) return `ontem, ${hora}`;
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  }
+
+  async function carregarMemorias() {
+    const r = await pedir('memorias');
+    if (!r.ok) { erro('memorias', r.erro); return; }
+    erro('memorias', '');
+    mem = r.dados;
+    desenharMemorias();
+  }
+
+  function desenharMemorias() {
+    const total = mem.itens.length;
+    texto('#m-conta', `${total} de ${mem.limite} guardadas`);
+    $('#m-tudo').disabled = total === 0;
+    const chips = [el('button', { 'aria-pressed': String(filtro === ''), onclick: () => { filtro = ''; desenharMemorias(); } }, `Todas (${total})`)];
+    for (const a of mem.assuntos) {
+      chips.push(el('button', { 'aria-pressed': String(filtro === a), onclick: () => { filtro = a; desenharMemorias(); } },
+        `${ASSUNTO[a] || a} (${mem.contagem[a] || 0})`));
+    }
+    $('#m-filtro').replaceChildren(...chips);
+    const busca = semAcento($('#m-busca').value.trim());
+    const itens = mem.itens.filter(m => (!filtro || m.assunto === filtro) && (!busca || semAcento(m.texto).includes(busca))).reverse();
+    const ul = $('#m-lista');
+    if (!total) { ul.replaceChildren(el('li', { class: 'vazio' }, "Nenhuma memória ainda. Diga 'Morrigan, lembra que...'.")); return; }
+    if (!itens.length) { ul.replaceChildren(el('li', { class: 'vazio' }, 'Nada encontrado.')); return; }
+    ul.replaceChildren(...itens.map(m => m.texto === editando ? linhaEditando(m) : el('li', {},
+      el('span', {}, m.texto),
+      el('span', { class: 'etiqueta' }, ASSUNTO[m.assunto] || m.assunto || ''),
+      el('time', { class: 'fraco' }, quandoCurto(m.quando)),
+      el('span', { class: 'acoes' },
+        el('button', { onclick: () => { editando = m.texto; desenharMemorias(); $('#m-lista .editando input').focus(); } }, 'Editar'),
+        el('button', { onclick: () => esquecer(m.texto) }, 'Esquecer')))));
+  }
+
+  function linhaEditando(m) {
+    const campo = el('input', { type: 'text', 'aria-label': 'Editar memória', maxlength: '500' });
+    campo.value = m.texto;
+    const salvar = async () => {
+      const novo = campo.value.trim();
+      if (novo === m.texto) { editando = null; desenharMemorias(); return; }
+      const r = await pedir('memoria_editar', { antigo: m.texto, novo });
+      if (!r.ok) { erro('memorias', r.erro); return; }
+      editando = null;
+      carregarMemorias();
+    };
+    const cancelar = () => { editando = null; erro('memorias', ''); desenharMemorias(); };
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') salvar(); if (e.key === 'Escape') cancelar(); });
+    return el('li', { class: 'editando' }, campo, el('span', { class: 'acoes' },
+      el('button', { class: 'botao', onclick: salvar }, 'Salvar'),
+      el('button', { class: 'botao leve', onclick: cancelar }, 'Cancelar')));
+  }
+
+  async function esquecer(t) {
+    const r = await pedir('memoria_esquecer', { texto: t });
+    if (!r.ok) erro('memorias', r.erro);
+    carregarMemorias();
+  }
+
+  $('#m-busca').addEventListener('input', desenharMemorias);
+  $('#m-tudo').addEventListener('click', () => {
+    const n = mem.itens.length;
+    texto('#m-confirmar-texto', `Esquecer ${n === 1 ? 'a única memória' : `as ${n} memórias`}? Não tem volta.`);
+    $('#m-confirmar').hidden = false;
+    $('#m-tudo-nao').focus();
+  });
+  $('#m-tudo-nao').addEventListener('click', () => { $('#m-confirmar').hidden = true; });
+  $('#m-tudo-sim').addEventListener('click', async () => {
+    $('#m-confirmar').hidden = true;
+    const r = await pedir('memoria_esquecer_tudo');
+    if (!r.ok) erro('memorias', r.erro);
+    carregarMemorias();
+  });
+
+  // ----- Conversas -----
+
+  async function carregarConversas() {
+    const r = await pedir('conversas');
+    if (!r.ok) { erro('conversas', r.erro); return; }
+    erro('conversas', '');
+    const trocas = r.dados;
+    texto('#c-conta', trocas.length === 1 ? 'A troca mais recente' : trocas.length ? `As ${trocas.length} trocas mais recentes` : '');
+    const caixa = $('#c-lista');
+    if (!trocas.length) { caixa.replaceChildren(el('p', { class: 'vazio-texto' }, 'Nenhuma conversa nos últimos 30 minutos.')); return; }
+    caixa.replaceChildren(...trocas.flatMap(t => [
+      el('div', { class: 'fala voce' }, el('small', {}, `Você, ${t.hora}`), t.voce),
+      el('div', { class: 'fala ela' }, el('small', {}, 'Morrigan'), t.ela || '(sem resposta falada)',
+        t.acao ? el('br') : null, t.acao ? el('span', { class: 'cmd' }, `comando: ${t.acao.replace(/_/g, ' ')}`) : null),
+    ]));
+  }
+
+  // ----- configurações (valores, chips e chaves) -----
+
+  async function lerConfig() {
+    const r = await pedir('config');
+    if (!r.ok) return r;
+    cfg = r.dados;
+    marcar();
+    if (estado === 'esperando') mostrarEstado('esperando');
+    return r;
+  }
+
+  function marcar() {
+    $$('.opcoes[data-chave]').forEach(g => $$('button', g).forEach(b =>
+      b.setAttribute('aria-pressed', String(String(cfg[g.dataset.chave]) === b.dataset.v))));
+    $$('.chave[data-chave]').forEach(s => s.setAttribute('aria-checked', String(!!cfg[s.dataset.chave])));
+    $('#c-inicio').setAttribute('aria-checked', String(!!cfg.inicio_windows));
+    $$('.jeito').forEach(j => j.setAttribute('aria-checked', String(cfg['personalidade.intensidade'] === j.dataset.jeito)));
+  }
+
+  let precisaReiniciar = false;
+  function mostrarReiniciar() {
+    precisaReiniciar = true;
+    $$('.reiniciar').forEach(f => { f.hidden = false; });
+  }
+  $$('.reiniciar button').forEach(b => b.addEventListener('click', async () => {
+    $$('.reiniciar button').forEach(x => { x.disabled = true; });
+    const r = await pedir('reiniciar');
+    if (!r.ok) { erro(atual, r.erro); $$('.reiniciar button').forEach(x => { x.disabled = false; }); return; }
+    $$('.reiniciar span').forEach(s => { s.textContent = 'Reiniciando... o painel volta sozinho.'; });
+  }));
+
+  async function mudar(chave, valor) {
+    const r = await pedir('config_mudar', { chave, valor });
+    if (!r.ok) { erro(atual, r.erro); marcar(); return false; }
+    erro(atual, '');
+    cfg[chave] = valor;
+    marcar();
+    if (r.dados && r.dados.reiniciar) mostrarReiniciar();
+    if (chave === 'voz.motor') desenharVoz();
+    return true;
+  }
+
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('.opcoes[data-chave] button');
+    if (b) {
+      const grupo = b.parentElement;
+      const v = 'numero' in grupo.dataset ? Number(b.dataset.v) : b.dataset.v;
+      if (String(cfg[grupo.dataset.chave]) !== b.dataset.v) mudar(grupo.dataset.chave, v);
+      return;
+    }
+    const s = ev.target.closest('.chave[data-chave]');
+    if (s) mudar(s.dataset.chave, s.getAttribute('aria-checked') !== 'true');
+  });
+
+  // ----- Personalidade -----
+
+  async function carregarPersonalidade() {
+    const r = await lerConfig();
+    erro('personalidade', r.ok ? '' : r.erro);
+  }
+  $$('.jeito').forEach(j => j.addEventListener('click', () => {
+    if (cfg['personalidade.intensidade'] !== j.dataset.jeito) mudar('personalidade.intensidade', j.dataset.jeito);
+  }));
+  $('#p-ouvir').addEventListener('click', async () => {
+    const jeito = cfg['personalidade.intensidade'] || 'discreta';
+    const r = await pedir('personalidade_exemplo', { jeito });
+    if (!r.ok) { erro('personalidade', r.erro); return; }
+    erro('personalidade', '');
+    texto('#p-frase', `“${r.dados.frase}”`);
+  });
+
+  // ----- Voz e áudio -----
+
+  const KOKORO = { pf_dora: 'Dora (feminina)', pm_alex: 'Alex (masculina)', pm_santa: 'Santa (masculina)' };
+  let vozes = { piper: [], kokoro: [], windows: [] };
+  let dispositivos = { microfones: [] };
+
+  async function carregarVoz() {
+    const [c, v, d] = await Promise.all([lerConfig(), pedir('vozes'), pedir('dispositivos')]);
+    const falha = [c, v, d].find(r => !r.ok);
+    erro('voz', falha ? falha.erro : '');
+    if (v.ok) vozes = v.dados;
+    if (d.ok) dispositivos = d.dados;
+    if (precisaReiniciar) mostrarReiniciar();
+    desenharVoz();
+  }
+
+  function opcao(valor, rotulo, atual) {
+    const o = el('option', { value: valor }, rotulo);
+    o.selected = valor === atual;
+    return o;
+  }
+
+  function desenharVoz() {
+    const motor = cfg['voz.motor'] || 'piper';
+    const sel = $('#v-voz');
+    const vel = $('#v-vel');
+    if (motor === 'piper') {
+      const atualV = cfg['voz.piper_modelo'];
+      const lista = vozes.piper.includes(atualV) || !atualV ? vozes.piper : [atualV, ...vozes.piper];
+      sel.replaceChildren(...lista.map(p => opcao(p, (p.split('/').pop().split('-')[1] || p), atualV)));
+      vel.value = String(1 / (cfg['voz.piper_lentidao'] || 1));
+    } else if (motor === 'kokoro') {
+      sel.replaceChildren(...vozes.kokoro.map(k => opcao(k, KOKORO[k] || k, cfg['voz.kokoro_voz'])));
+      vel.value = String(cfg['voz.kokoro_velocidade'] || 1);
+    } else {
+      sel.replaceChildren(...(vozes.windows.length ? vozes.windows : ['padrão']).map(w => opcao(w, w, w)));
+      vel.value = '1';
+    }
+    sel.disabled = motor === 'windows';
+    vel.disabled = motor === 'windows';
+    texto('#v-vel-texto', motor === 'windows' ? 'A do Windows' : `${num(vel.value, 2)}×`);
+    const mic = cfg['ouvido.microfone'] || '';
+    const mics = dispositivos.microfones.includes(mic) || !mic ? dispositivos.microfones : [mic, ...dispositivos.microfones];
+    $('#v-mic').replaceChildren(opcao('', 'Padrão do Windows', mic), ...mics.map(m => opcao(m, m, mic)));
+    const limiar = cfg['escuta.limiar_fala'] || 0;
+    $('#v-sens').value = limiar ? 'manual' : 'auto';
+    $('#v-limiar').hidden = !limiar;
+    $('#v-limiar').value = String(limiar || 300);
+    const pausa = cfg['escuta.silencio_fim'] || 0.6;
+    $('#v-pausa').value = String(pausa);
+    texto('#v-pausa-texto', `${num(pausa, 1)} s; menor responde mais rápido`);
+  }
+
+  const lentidao = v => Math.min(2, Math.max(0.5, Math.round(100 / v) / 100));
+
+  $('#v-voz').addEventListener('change', e => {
+    const motor = cfg['voz.motor'];
+    if (motor === 'piper') mudar('voz.piper_modelo', e.target.value);
+    else if (motor === 'kokoro') mudar('voz.kokoro_voz', e.target.value);
+  });
+  $('#v-vel').addEventListener('input', e => texto('#v-vel-texto', `${num(e.target.value, 2)}×`));
+  $('#v-vel').addEventListener('change', e => {
+    const v = Number(e.target.value);
+    if (cfg['voz.motor'] === 'piper') mudar('voz.piper_lentidao', lentidao(v));
+    else if (cfg['voz.motor'] === 'kokoro') mudar('voz.kokoro_velocidade', Math.round(v * 100) / 100);
+  });
+  $('#v-ouvir').addEventListener('click', async () => {
+    const motor = cfg['voz.motor'] || 'piper';
+    const v = Number($('#v-vel').value);
+    const velocidade = motor === 'piper' ? lentidao(v) : motor === 'kokoro' ? Math.round(v * 100) / 100 : 1;
+    texto('#v-ouvir-texto', '');
+    const r = await pedir('voz_testar', { motor, voz: $('#v-voz').value || '', velocidade });
+    if (!r.ok) { erro('voz', r.erro); return; }
+    erro('voz', '');
+    if (r.dados && r.dados.carregando) {
+      texto('#v-ouvir-texto', 'Carregando a voz...');
+      setTimeout(() => texto('#v-ouvir-texto', ''), 8000);
+    }
+  });
+  $('#v-mic').addEventListener('change', e => mudar('ouvido.microfone', e.target.value));
+  $('#v-sens').addEventListener('change', e => {
+    const manual = e.target.value === 'manual';
+    $('#v-limiar').hidden = !manual;
+    if (manual) mudar('escuta.limiar_fala', Math.round(Number($('#v-limiar').value) || 300));
+    else mudar('escuta.limiar_fala', 0);
+  });
+  $('#v-limiar').addEventListener('change', e => {
+    const v = Math.round(Number(e.target.value));
+    if (v >= 1 && v <= 5000) mudar('escuta.limiar_fala', v);
+    else { erro('voz', 'Use um número de 1 a 5000.'); desenharVoz(); }
+  });
+  $('#v-pausa').addEventListener('input', e => texto('#v-pausa-texto', `${num(e.target.value, 1)} s; menor responde mais rápido`));
+  $('#v-pausa').addEventListener('change', e => mudar('escuta.silencio_fim', Math.round(Number(e.target.value) * 10) / 10));
+
+  // ----- Habilidades -----
+
+  async function carregarHabilidades() {
+    const r = await pedir('habilidades');
+    if (!r.ok) { erro('habilidades', r.erro); return; }
+    erro('habilidades', '');
+    texto('#h-conta', `${r.dados.length} ativas`);
+    $('#h-lista').replaceChildren(...r.dados.map(h => el('li', {}, el('b', {}, h.nome), el('span', {}, h.faz), el('q', {}, h.exemplo))));
+  }
+
+  // ----- Lembretes e rotinas -----
+
+  const TIPO = { timer: 'Timer', alarme: 'Alarme', lembrete: 'Lembrete' };
+
+  async function carregarLembretes() {
+    const [l, r] = await Promise.all([pedir('lembretes'), pedir('rotinas')]);
+    const falha = [l, r].find(x => !x.ok);
+    erro('lembretes', falha ? falha.erro : '');
+    if (l.ok) {
+      preencher('#l-lista', l.dados, i => el('li', {}, el('span', {}, i.texto || TIPO[i.tipo] || 'Lembrete'),
+        el('span', { class: 'direita' }, el('time', {}, i.quando),
+          el('button', { class: 'botao perigo', onclick: () => cancelar(i.item) }, 'Cancelar'))),
+      "Nenhum lembrete. Diga 'Morrigan, me lembra...' ou crie aqui.");
+    }
+    if (r.ok) {
+      preencher('#r-lista', r.dados, ro => {
+        const botao = el('button', { class: 'botao leve' }, 'Rodar');
+        botao.addEventListener('click', () => rodar(ro.nome, botao));
+        return el('li', {}, el('span', {}, el('b', {}, ro.nome), el('br'), el('span', { class: 'fraco' }, ro.passos.join(', '))), botao);
+      }, 'Nenhuma rotina no config.toml.');
+    }
+  }
+
+  async function cancelar(item) {
+    const r = await pedir('lembrete_cancelar', { item });
+    if (!r.ok) erro('lembretes', r.erro);
+    carregarLembretes();
+  }
+
+  async function rodar(nome, botao) {
+    botao.disabled = true;
+    botao.textContent = 'Rodando...';
+    const r = await pedir('rotina_rodar', { nome });
+    if (!r.ok) erro('lembretes', r.erro);
+    setTimeout(() => { botao.disabled = false; botao.textContent = 'Rodar'; }, 3000);
+  }
+
+  $('#l-novo').addEventListener('submit', async e => {
+    e.preventDefault();
+    const t = $('#l-texto').value.trim();
+    const quando = $('#l-quando').value.trim();
+    if (!t) { erro('lembretes', 'Escreva o que lembrar.'); $('#l-texto').focus(); return; }
+    if (!quando) { erro('lembretes', 'Escreva quando.'); $('#l-quando').focus(); return; }
+    const r = await pedir('lembrete_criar', { texto: t, quando });
+    if (!r.ok) { erro('lembretes', r.erro); return; }
+    $('#l-texto').value = '';
+    $('#l-quando').value = '';
+    carregarLembretes();
+  });
+
+  // ----- Configurações -----
+
+  async function carregarConfig() {
+    const r = await lerConfig();
+    erro('config', r.ok ? '' : r.erro);
+    if (precisaReiniciar) mostrarReiniciar();
+    $('#c-atalho').value = cfg['escuta.atalho'] || '';
+    $('#c-cidade').value = cfg['clima.cidade'] || '';
+    const modelo = cfg['cerebro.modelo'] || '';
+    const modelos = (cfg.modelos || []).includes(modelo) || !modelo ? (cfg.modelos || []) : [modelo, ...cfg.modelos];
+    $('#c-cerebro').replaceChildren(...modelos.map(m => opcao(m, m, modelo)));
+  }
+
+  $('#c-atalho').addEventListener('change', async e => {
+    const v = e.target.value.toLowerCase().replace(/\s+/g, '');
+    if (!(await mudar('escuta.atalho', v))) e.target.value = cfg['escuta.atalho'] || '';
+    else e.target.value = v;
+  });
+  $('#c-cidade').addEventListener('change', async e => {
+    if (!(await mudar('clima.cidade', e.target.value.trim()))) e.target.value = cfg['clima.cidade'] || '';
+  });
+  $('#c-cerebro').addEventListener('change', e => mudar('cerebro.modelo', e.target.value));
+  $('#c-inicio').addEventListener('click', async () => {
+    const ligar = $('#c-inicio').getAttribute('aria-checked') !== 'true';
+    const r = await pedir('inicio_windows', { ligar });
+    if (!r.ok) { erro('config', r.erro); return; }
+    erro('config', '');
+    cfg.inicio_windows = ligar;
+    marcar();
+  });
+
+  // ----- Diagnóstico -----
+
+  const SERVICO = {
+    ollama: 'Ollama', microfone: 'Microfone', saida: 'Saída de áudio', corvo: 'Corvo', morrigan: 'Morrigan',
+    reconhecimento: 'Reconhecimento',
+  };
+  let diag = null;
+
+  async function carregarDiag() {
+    const r = await pedir('diagnostico');
+    if (!r.ok) { erro('diag', r.erro); return; }
+    erro('diag', '');
+    diag = r.dados;
+    $('#d-servicos').replaceChildren(...Object.entries(SERVICO).map(([k, nome]) => {
+      const s = diag.servicos[k] || { ok: false, texto: '—' };
+      return el('div', {}, el('span', {}, nome), el('b', { class: s.ok ? 'on' : 'mal' }, s.texto));
+    }));
+    preencher('#d-erros', diag.erros, e => el('li', {}, el('span', { class: 'mal' }, e.texto), el('time', {}, e.hora)),
+      'Nenhum erro recente.');
+    const n = diag.nao_entendi;
+    texto('#d-nao-entendi', n ? `${n} ${n === 1 ? 'vez' : 'vezes'} hoje. Ouvi o nome, mas o pedido veio vazio ou sem sentido.`
+      : 'Nenhuma vez hoje.');
+    preencher('#d-comandos', diag.comandos, c => el('li', {}, el('span', {}, c.acao.replace(/_/g, ' ')),
+      el('span', { class: 'direita' }, el('span', { class: c.ok ? 'on' : 'mal' }, c.ok ? 'ok' : 'falhou'), el('time', {}, c.hora))),
+    'Nenhum comando ainda.');
+  }
+
+  function relatorio() {
+    const linhas = [`Relatório da Morrigan, ${new Date().toLocaleString('pt-BR')}`, '', 'Serviços:'];
+    for (const [k, nome] of Object.entries(SERVICO)) {
+      const s = diag.servicos[k];
+      if (s) linhas.push(`- ${nome}: ${s.texto}${s.ok ? '' : ' (problema)'}`);
+    }
+    linhas.push('', 'Erros recentes:', ...(diag.erros.length ? diag.erros.map(e => `- ${e.hora} ${e.texto}`) : ['- nenhum']));
+    linhas.push('', `Não entendi hoje: ${diag.nao_entendi}`, '', 'Últimos comandos:',
+      ...(diag.comandos.length ? diag.comandos.map(c => `- ${c.hora} ${c.acao} ${c.ok ? 'ok' : 'falhou'}`) : ['- nenhum']));
+    return linhas.join('\n');
+  }
+
+  $('#d-copiar').addEventListener('click', async () => {
+    if (!diag) await carregarDiag();
+    if (!diag) return;
+    const t = relatorio();
+    let foi = false;
+    try { await navigator.clipboard.writeText(t); foi = true; } catch (e) { foi = false; }
+    if (!foi) {
+      const area = el('textarea', { style: 'position:fixed;left:-9999px' });
+      area.value = t;
+      document.body.append(area);
+      area.select();
+      foi = document.execCommand('copy');
+      area.remove();
+    }
+    texto('#d-copiado', foi ? 'Copiado.' : 'Não consegui copiar.');
+    setTimeout(() => texto('#d-copiado', ''), 4000);
+  });
+
+  // ----- início -----
+
+  window.morrigan = { evento, abrir };
+  mostrarEstado('esperando');
+  lerConfig();
+  carregarGeral();
+})();
