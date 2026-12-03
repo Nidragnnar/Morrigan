@@ -41,3 +41,15 @@ def test_frases_do_guia():
     falhas = [f for f in frases if f not in CONTEXTO and interpretar(f) is None]
     assert falhas == []
     assert CONTEXTO <= set(frases)  # exceção velha não fica esquecida aqui
+
+
+def test_instalador_cuida_do_webview2():
+    import re
+    s = (RAIZ / "ferramentas" / "instalar.ps1").read_text(encoding="utf-8-sig")
+    for trecho in ("F3017226-FE2A-4295-8BDF-00C3A9A7E4C5", "LinkId=2124703", "/silent /install", "SemWebView2"):
+        assert trecho in s, trecho
+    assert [int(n) for n in re.findall(r"^Passo (\d+) ", s, re.M)] == list(range(1, 10))
+    assert "[$n/9]" in s
+    # o passo do WebView2 nunca derruba a instalação
+    bloco = s.split("Conferindo o WebView2", 1)[1].split("\nPasso ", 1)[0]
+    assert "Falha " not in bloco and "Aviso " in bloco
