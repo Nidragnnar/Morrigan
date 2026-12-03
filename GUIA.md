@@ -83,9 +83,9 @@ Quando é o modelo (e não um pedido direto seu) que decide fechar um programa o
 ou apertar teclas, ela pergunta antes ("Quer mesmo que eu feche o Chrome?"). Desligar e reiniciar
 o PC sempre pedem confirmação; responda "sim" — silêncio ou qualquer outra coisa cancela.
 
-O jeito dela de falar muda em `config.local.toml`, na parte `[personalidade]`:
-`intensidade = "sobria"` (frases fixas), `"discreta"` (padrão: curta, às vezes uma ironia leve)
-ou `"afiada"` (mais comentários). Depois de mudar, reinicie a Morrigan.
+O jeito dela de falar muda no painel, em **Personalidade** (vale na hora): sóbria (frases fixas),
+discreta (padrão: curta, às vezes uma ironia leve), afiada (mais comentários) ou o seu jeito em
+quatro barras, com instruções suas. Veja [O painel](#o-painel).
 
 Quando você conta algo seu numa conversa ("estou fazendo um jogo em Godot"), ela pode perguntar no
 fim: "Quer que eu guarde que está fazendo um jogo em Godot?". Só guarda com "sim". "Não" e ela não
@@ -195,7 +195,7 @@ No `config.local.toml` (crie se não existir, na pasta da Morrigan):
 "modo jogo" = ["fecha o Chrome", "abre o Steam", "volume em 60"]
 
 [comandos]
-"abre meu projeto" = "Z:\\NidraRealm"
+"abre meu projeto" = "C:\\Projetos\\MeuJogo"
 "abre o email" = "https://mail.google.com"
 ```
 
@@ -207,8 +207,8 @@ Depois de editar, use "Reiniciar" no menu do ícone.
 
 O `config.toml` traz os padrões. O que é só seu (cidade, rotinas, comandos, velocidade da voz)
 fica no `config.local.toml`, que vale por cima dele e não vai para o GitHub nem para o pacote
-dos amigos. Os ajustes falados ("fala mais devagar") são gravados lá automaticamente.
-
+dos amigos. Os ajustes falados ("fala mais devagar") e os do painel são gravados lá automaticamente.
+Quase tudo abaixo também muda pelo painel, sem abrir arquivo.
 
 - `[clima] cidade`: sua cidade, ex.: `cidade = "Curitiba"`.
 - `[escuta] modo`: `ambos`, `palavra` ou `atalho`.

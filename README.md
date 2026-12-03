@@ -44,7 +44,7 @@ A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 ## Privacidade
 
 Ficam no seu PC: o reconhecimento de fala (Whisper), a voz (Piper ou Kokoro), o cérebro (Ollama),
-a memória, os lembretes e o registro.
+a memória, os lembretes, o histórico de conversas e o registro.
 
 Vai para a internet **só quando você pede**:
 
@@ -60,6 +60,7 @@ Vai para a internet **só quando você pede**:
 - Windows 10 (1809) ou 11
 - Microfone (o do fone serve)
 - ~8 GB livres em disco
+- WebView2 da Microsoft, para o painel (já vem no Windows 11; o instalador instala se faltar)
 - Placa de vídeo ajuda muito no cérebro; sem ela funciona, porém mais devagar
 
 ## Instalação
@@ -69,7 +70,7 @@ Vai para a internet **só quando você pede**:
 1. Baixe o projeto (**Code → Download ZIP** ou o `Morrigan.zip` que alguém te mandou) e descompacte
    numa pasta fixa, por exemplo `Documentos\Morrigan`.
 2. Dois cliques em **`instalar.bat`**. Ele instala tudo sozinho: o uv (que já traz o Python),
-   o Ollama, o Visual C++ da Microsoft (se faltar; o Windows pede permissão), as vozes, o modelo
+   o Ollama, o WebView2 e o Visual C++ da Microsoft (se faltarem; o Windows pede permissão), as vozes, o modelo
    certo para a sua placa de vídeo e o reconhecimento de fala.
    No fim, cria um atalho **Morrigan** na área de trabalho.
    Testado num Windows 11 limpo (Windows Sandbox, sem placa de vídeo): ~16 minutos.
@@ -101,7 +102,7 @@ As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` 
 - **Bipes:** subindo = ouvindo · descendo = entendi · três bipes = timer ou lembrete.
 - **Ícone M** perto do relógio: a cor mostra o estado (azul esperando, verde ouvindo, amarelo pensando,
   roxo falando). O menu tem o painel, próximos lembretes, configuração, guia, registro, iniciar com
-  o Windows, reiniciar e sair.
+  o Windows, mostrar o corvo, reiniciar e sair.
 - **Painel:** clique no corvo, "Abrir o painel" no ícone ou "Morrigan, abre o painel"
   (veja o [GUIA.md](GUIA.md#o-painel)).
 - **Sair:** "tchau Morrigan" ou "Sair" no menu.
@@ -210,7 +211,11 @@ intensidade` no config:
 
 - `sobria`: sempre a frase de sempre;
 - `discreta` (padrão): quase sempre curta; às vezes um comentário com ironia leve;
-- `afiada`: o dobro de comentários.
+- `afiada`: o dobro de comentários;
+- `personalizada`: o seu jeito em quatro barras de 0 a 4 (`sarcasmo`, `formalidade`, `humor`,
+  `objetividade`) e `instrucoes` com as suas palavras (até 300 letras). Sarcasmo e humor mudam a
+  chance de comentário; objetividade 4 deixa só a frase de sempre; formalidade e instruções vão
+  para o cérebro. O painel muda tudo isso na hora.
 
 Regras fixas: sem comentário em avisos, erros e confirmações; de madrugada fica mais breve; pedido
 repetido 3 vezes em 10 minutos ganha um comentário (uma vez); a mesma frase não sai duas vezes
@@ -254,7 +259,7 @@ HABILIDADE = Habilidade("minha", ("cara_coroa",), (Regra(255, _regra),), executa
 ## Desenvolvimento
 
 ```powershell
-.venv\Scripts\python.exe -m pytest -q        # 402 testes, ~4 s, sem microfone nem som
+.venv\Scripts\python.exe -m pytest -q        # ~800 testes, ~30 s, sem microfone nem som
 ```
 
 Roteiros de teste com o PC de verdade (em `ferramentas\`):
@@ -277,7 +282,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
 | `montar_corvo.py` | junta os quadros do corvo (`amostras/corvo_morrigan/`) nas folhas de `morrigan/corvo/sprites/` e gera a prévia animada |
 | `teste_corvo.py` | corvo com a janela de verdade: estilos, clique atravessando, foco, CPU, memória, saída quando a Morrigan morre |
-| `teste_painel.py` | painel com a janela de verdade: abre, troca as seções com capturas, procura no histórico, mexe numa barra e desliga uma habilidade, mede memória, confere que fecha junto e não deixa processo para trás (faz cópia dos seus dados antes e devolve depois) |
+| `teste_painel.py` | painel com a janela de verdade: abre, troca as seções com capturas, procura no histórico, mexe numa barra, desliga uma habilidade e confere o "Copiar relatório" (devolve a sua área de transferência), mede memória, confere que fecha junto e não deixa processo para trás (faz cópia dos seus dados antes e devolve depois) |
 | `fontes_painel.py` | baixa de novo as fontes do painel (licença OFL) do repositório google/fonts |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
@@ -317,7 +322,7 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) ·
 [Ollama](https://ollama.com) e [Qwen3](https://huggingface.co/Qwen) · [pystray](https://github.com/moses-palmer/pystray) (LGPL-3.0) ·
 [pycaw](https://github.com/AndreMiras/pycaw), [keyboard](https://github.com/boppreh/keyboard), [sounddevice](https://github.com/spatialaudio/python-sounddevice) (MIT) ·
-[pywebview](https://pywebview.flowrl.com) (BSD-3) · fontes IM Fell English, Alegreya e Alegreya Sans
+[pywebview](https://pywebview.flowrl.com) (BSD-3) · o corvo é arte do autor (gerada por IA) · fontes IM Fell English, Alegreya e Alegreya Sans
 ([SIL Open Font License](https://openfontlicense.org), licenças em `morrigan/painel/web/fontes/`) ·
 [Open-Meteo](https://open-meteo.com), [AwesomeAPI](https://docs.awesomeapi.com.br) e o RSS do [g1](https://g1.globo.com).
 
