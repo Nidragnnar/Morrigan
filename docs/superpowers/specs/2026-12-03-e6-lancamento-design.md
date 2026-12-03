@@ -41,7 +41,7 @@ inclusive no painel.
    - as frases de exemplo do GUIA conferidas contra o `interpretar()` por um teste: cada frase
      entre aspas da tabela de exemplos tem que virar um comando;
    - nenhum "próxima versão" sobrando;
-   - nada de a sua cidade.
+   - nada da sua cidade de verdade.
 5. **Teste do instalador no Windows Sandbox** com o pacote novo (`ferramentas/sandbox`), mais uma
    rodada com `-SemWebView2`, para ver o aviso e a instalação terminando.
 6. **Release como rascunho:**
