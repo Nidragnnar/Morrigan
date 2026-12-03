@@ -92,6 +92,10 @@ class Morrigan:
         from .corvo_ponte import PonteCorvo
         self.corvo = PonteCorvo(cfg, self._pedido_corvo)
         eventos.canal.assinar(self.corvo.receber)
+        # Registro em memória para o painel (E5b): nunca vai para o disco.
+        from .registro import Registro
+        self.registro = Registro()
+        eventos.canal.assinar(self.registro.evento)
 
     # ----- estado e eventos -----
 
@@ -353,6 +357,7 @@ class Morrigan:
         if proprio is not None:
             log.info("personalizado: %r -> %s", frase, proprio)
             self._falar(proprio)
+            self._anotar(frase, proprio, "personalizado")
             return False
         cmd = interpretar(frase)
         resposta = ""
@@ -361,8 +366,10 @@ class Morrigan:
             if not self.tem_cerebro:
                 self.tem_cerebro = self.cerebro.disponivel()
             if not self.tem_cerebro:
-                self._falar(self.executor.persona.falar(Evento(
-                    "cerebro.ausente", "Não entendi, e o Ollama não está rodando para eu pensar.", direto=True)))
+                aviso = self.executor.persona.falar(Evento(
+                    "cerebro.ausente", "Não entendi, e o Ollama não está rodando para eu pensar.", direto=True))
+                self._falar(aviso)
+                self._anotar(frase, aviso)
                 return False
             self._estado("pensando")
             t0 = time.monotonic()
@@ -396,10 +403,21 @@ class Morrigan:
                 eventos.canal.publicar("assistant.error", tipo=type(e).__name__)
                 resposta = "Não consegui fazer isso."
         self._falar(resposta)
+        if not (cmd is not None and cmd.acao == "memoria_esquecer" and cmd.alvo == "ultima"):
+            self._anotar(frase, resposta or self.ultima_fala, cmd.acao if cmd is not None else "")
         return conversa
 
+    def _anotar(self, voce: str, ela: str, acao: str = "") -> None:
+        """Conversas recentes do painel: só na memória (o "esquece..." não entra)."""
+        registro = getattr(self, "registro", None)
+        if registro is not None:
+            registro.anotar_troca(voce, ela, acao)
+
     def _atender(self, frase: str) -> None:
+        t0 = time.monotonic()
         conversa = self.processar(frase) if frase else False
+        if frase and getattr(self, "registro", None) is not None:
+            self.registro.ultima_resposta = time.monotonic() - t0
         while True:
             dito = self._pegar_interrupcao()  # falou por cima dela: é o próximo pedido
             if dito == "":
@@ -498,6 +516,7 @@ class Morrigan:
             elif len(resto) >= 3:
                 self._chamou_com_pedido()  # "Morrigan, abre o Chrome" de uma vez
             if len(resto) < 3:  # sobra sem sentido ("com br")
+                eventos.canal.publicar("assistant.not_understood")
                 self._estado("esperando")
                 continue
             self._atender(resto)
