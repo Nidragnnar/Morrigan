@@ -86,8 +86,22 @@
   <section class="pagina" id="conversas">
     <div class="cabeca"><div class="lanceta"></div><h1>Conversas</h1><p id="c-conta"></p></div>
     <p class="erro" role="alert" hidden></p>
-    <p class="aviso">Por enquanto eu guardo só as 10 últimas trocas, só na memória do programa, e esqueço cada uma depois de 30 minutos. O histórico completo, com busca, vem numa próxima versão.</p>
+    <div class="busca">
+      <input type="search" id="c-busca" maxlength="100" placeholder="Procurar no que vocês falaram" aria-label="Procurar nas conversas">
+      <button class="botao leve" id="c-apagar">Apagar histórico</button>
+    </div>
+    <div class="confirmar" id="c-confirmar" hidden>
+      <span>Apagar todas as conversas guardadas? Não tem volta.</span>
+      <button class="botao perigo" id="c-apagar-sim">Apagar tudo</button>
+      <button class="botao leve" id="c-apagar-nao">Cancelar</button>
+    </div>
+    <div class="barra-conversas">
+      <div class="opcoes filtro" id="c-tipo"><button data-t="todos">Tudo</button><button data-t="comandos">Comandos</button><button data-t="conversas">Conversas</button></div>
+      <div class="gravar"><span>Gravar conversas<small>Desligar não apaga o que já foi gravado</small></span><button class="chave" role="switch" data-chave="historico.gravar" aria-label="Gravar conversas"></button></div>
+    </div>
     <div id="c-lista"></div>
+    <button class="botao leve" id="c-mais" hidden>Mais antigos</button>
+    <p class="fraco depois-pouco">Guardo 30 dias, só neste PC (historico.jsonl). "Esquece o que eu acabei de falar" tira a última troca.</p>
   </section>
 
   <!-- PERSONALIDADE -->
@@ -101,12 +115,16 @@
     </div>
     <button class="botao leve" id="p-ouvir">Ouvir um exemplo</button>
     <span class="fraco" id="p-frase" aria-live="polite"></span>
-    <h2 class="depois">Ajuste fino</h2>
-    <p class="aviso">Sarcasmo, formalidade, humor, objetividade e instruções suas vêm numa próxima versão.</p>
-    <div class="eixos" aria-hidden="true">
-      <div class="campo"><span>Sarcasmo</span><input type="range" disabled value="50"></div>
-      <div class="campo"><span>Formalidade</span><input type="range" disabled value="40"></div>
+    <h2 class="depois">Ajuste fino <span class="etiqueta" id="p-personalizada" hidden>personalizada</span></h2>
+    <p class="fraco">Mexer numa barra cria o seu jeito. Sarcasmo e humor mudam o quanto ela comenta; objetividade no máximo deixa só a frase curta. Formalidade e instruções valem nas conversas.</p>
+    <div class="eixos duas">
+      <div class="campo"><label for="p-sarcasmo">Sarcasmo<small id="p-sarcasmo-nivel"></small></label><input id="p-sarcasmo" type="range" min="0" max="4" step="1" data-eixo="sarcasmo"></div>
+      <div class="campo"><label for="p-formalidade">Formalidade<small id="p-formalidade-nivel"></small></label><input id="p-formalidade" type="range" min="0" max="4" step="1" data-eixo="formalidade"></div>
+      <div class="campo"><label for="p-humor">Humor<small id="p-humor-nivel"></small></label><input id="p-humor" type="range" min="0" max="4" step="1" data-eixo="humor"></div>
+      <div class="campo"><label for="p-objetividade">Objetividade<small id="p-objetividade-nivel"></small></label><input id="p-objetividade" type="range" min="0" max="4" step="1" data-eixo="objetividade"></div>
     </div>
+    <div class="campo coluna"><label for="p-instrucoes">Instruções suas<small id="p-instrucoes-conta">Ex.: me chame de chefe; não use gírias</small></label>
+      <textarea id="p-instrucoes" maxlength="300" rows="3" spellcheck="true"></textarea></div>
   </section>
 
   <!-- VOZ E ÁUDIO -->
@@ -121,6 +139,7 @@
           <div class="opcoes" data-chave="voz.motor"><button data-v="piper">Piper</button><button data-v="kokoro">Kokoro</button><button data-v="windows">Windows</button></div></div>
         <div class="campo"><label for="v-voz">Voz</label><select id="v-voz"></select></div>
         <div class="campo"><label for="v-vel">Velocidade<small id="v-vel-texto"></small></label><input id="v-vel" type="range" min="0.5" max="2" step="0.05"></div>
+        <div class="campo"><label for="v-volume">Volume da voz<small id="v-volume-texto"></small></label><input id="v-volume" type="range" min="0.25" max="2" step="0.05" data-chave="voz.volume"></div>
         <div class="campo"><span>Testar<small>Ouve antes de trocar</small></span><div><button class="botao" id="v-ouvir">Ouvir a voz</button> <span class="fraco" id="v-ouvir-texto" aria-live="polite"></span></div></div>
       </section>
       <section>
@@ -140,8 +159,9 @@
   <section class="pagina" id="habilidades">
     <div class="cabeca"><div class="lanceta"></div><h1>Habilidades</h1><p id="h-conta"></p></div>
     <p class="erro" role="alert" hidden></p>
+    <div class="reiniciar" hidden><span>Reiniciar a Morrigan para aplicar.</span><button class="botao">Reiniciar agora</button></div>
+    <p class="fraco">Desligada, ela recusa os pedidos de voz daquela habilidade. O que já está marcado (lembretes, timers) continua.</p>
     <ul class="hab" id="h-lista"></ul>
-    <p class="aviso depois">Ligar, desligar e ajustar cada habilidade vem numa próxima versão.</p>
   </section>
 
   <!-- LEMBRETES -->
@@ -180,8 +200,6 @@
           <div class="opcoes" data-chave="escuta.modo"><button data-v="ambos">Nome e atalho</button><button data-v="palavra">Só o nome</button><button data-v="atalho">Só o atalho</button></div></div>
         <div class="campo"><label for="c-atalho">Atalho<small>Ex.: ctrl+alt+m</small></label><input id="c-atalho" type="text" maxlength="40" spellcheck="false"></div>
         <div class="campo"><label for="c-cerebro">Cérebro<small>Modelos instalados no Ollama</small></label><select id="c-cerebro"></select></div>
-        <div class="campo"><label for="c-cidade">Cidade do clima</label><input id="c-cidade" type="text" maxlength="60"></div>
-        <div class="campo"><span>Modo jogo automático<small>Libera a placa quando você joga</small></span><button class="chave" role="switch" data-chave="jogo.automatico" aria-label="Modo jogo automático"></button></div>
         <div class="campo"><span>Abrir com o Windows</span><button class="chave" role="switch" id="c-inicio" aria-label="Abrir com o Windows"></button></div>
       </section>
       <section>
