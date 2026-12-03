@@ -55,9 +55,19 @@ def test_instalador_cuida_do_webview2():
     assert "Falha " not in bloco and "Aviso " in bloco
 
 
+def _cidade_local() -> str:
+    """A sua cidade de verdade fica só no config.local.toml (fora do git): ela nunca vai para os documentos."""
+    import tomllib
+    try:
+        return tomllib.loads((RAIZ / "config.local.toml").read_text(encoding="utf-8"))["clima"]["cidade"].strip()
+    except (OSError, KeyError, ValueError, AttributeError):
+        return ""
+
+
 def test_textos_proibidos():
+    proibidos = ["próxima versão", "proxima versao"] + ([_cidade_local().lower()] if _cidade_local() else [])
     for nome in ("README.md", "GUIA.md", "LEIA-ME.txt", "config.toml"):
         texto = (RAIZ / nome).read_text(encoding="utf-8")
         assert "TODO" not in texto, nome  # maiúsculo: "todo dia" é português
-        for proibido in ("próxima versão", "proxima versao", ""):
-            assert proibido not in texto.lower(), (nome, proibido)
+        for proibido in proibidos:
+            assert proibido not in texto.lower(), (nome, "texto proibido")  # sem repetir a cidade no erro
