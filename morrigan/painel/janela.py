@@ -157,9 +157,19 @@ class Api:
         """'Copiar relatório': a página não copia sozinha (CSP), então copia daqui."""
         if not isinstance(texto, str):
             return False
-        dados = (texto[:MAXIMO_COPIAR] + "\0").encode("utf-16-le")
+        h = None
         try:
+            dados = (texto[:MAXIMO_COPIAR] + "\0").encode("utf-16-le")  # texto quebrado cai no except
             u32, k32 = _cb()
+            # Prepara a memória antes: se falhar, o que você tinha copiado continua lá.
+            h = k32.GlobalAlloc(GMEM_MOVEABLE, len(dados))
+            if not h:
+                return False
+            ptr = k32.GlobalLock(h)
+            if not ptr:
+                return False
+            ctypes.memmove(ptr, dados, len(dados))
+            k32.GlobalUnlock(h)
             for _ in range(10):  # outro programa (histórico do Windows, Ditto) pode estar com ela
                 if u32.OpenClipboard(None):
                     break
@@ -168,21 +178,18 @@ class Api:
                 return False
             try:
                 u32.EmptyClipboard()
-                h = k32.GlobalAlloc(GMEM_MOVEABLE, len(dados))
-                if not h:
-                    return False
-                ptr = k32.GlobalLock(h)
-                ctypes.memmove(ptr, dados, len(dados))
-                k32.GlobalUnlock(h)
-                if not u32.SetClipboardData(CF_UNICODETEXT, h):
-                    k32.GlobalFree(h)  # o Windows não ficou com ela
-                    return False
-                return True
+                if u32.SetClipboardData(CF_UNICODETEXT, h):
+                    h = None  # agora é do Windows
+                    return True
+                return False
             finally:
                 u32.CloseClipboard()
         except Exception:
             log.warning("copiar falhou", exc_info=True)
             return False
+        finally:
+            if h:
+                k32.GlobalFree(h)  # o Windows não ficou com ela
 
     def registrar_erro(self, texto) -> None:
         """Erro de script na página: só vai para o painel.log (nunca para a Morrigan)."""

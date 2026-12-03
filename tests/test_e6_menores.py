@@ -251,3 +251,36 @@ def test_instalador_nao_espera_filhos_do_webview2():
     s = (Path(janela.__file__).parents[2] / "ferramentas" / "instalar.ps1").read_text(encoding="utf-8-sig")
     bloco = s.split("Conferindo o WebView2", 1)[1].split("\nPasso ", 1)[0]
     assert "-Wait" not in bloco and "WaitForExit(" in bloco
+
+
+# ----- menores depois da 0.4.0 -----
+
+def test_copiar_sem_memoria_nao_apaga_o_que_voce_tinha(monkeypatch):
+    c = _Clip()
+    vazias, liberadas = [], []
+    c.EmptyClipboard = lambda: vazias.append(1) or 1
+    c.GlobalLock = lambda h: 0  # o Windows não deu a memória
+    c.GlobalFree = lambda h: liberadas.append(h) or 0
+    monkeypatch.setattr(janela, "_cb", lambda: (c, c))
+    assert janela.Api(None).copiar("relatório") is False
+    assert vazias == [] and len(liberadas) == 1 and not c.aberta
+
+
+def test_copiar_texto_quebrado_da_pagina_nao_estoura():
+    assert janela.Api(None).copiar("abc\ud800def") is False  # surrogate solto
+
+
+def test_erro_ao_reiniciar_pelo_painel_vai_para_o_registro(tmp_path, caplog):
+    import logging
+    m = montar_morrigan(Config(), tmp_path)
+    feito = threading.Event()
+
+    def reiniciar(abrir_painel=False):
+        feito.set()
+        raise OSError("não achei o python")
+    m.reiniciar = reiniciar
+    with caplog.at_level(logging.ERROR):
+        Atendente(m).atender({"pedido": "reiniciar", "id": 1})
+        feito.wait(2)
+        time.sleep(0.2)
+    assert any("reiniciar" in r.getMessage() and r.exc_info for r in caplog.records)
