@@ -59,7 +59,8 @@ def definir_inicio_com_windows(ligar: bool) -> None:
 
 class Bandeja:
     def __init__(self, sair: Callable[[], None], reiniciar: Callable[[], None] | None = None,
-                 proximos: Callable[[], list[str]] | None = None) -> None:
+                 proximos: Callable[[], list[str]] | None = None,
+                 corvo: tuple[Callable[[], bool], Callable[[bool], None]] | None = None) -> None:
         import pystray
         from pystray import Menu, MenuItem as Item
 
@@ -91,6 +92,8 @@ class Bandeja:
             Item("Abrir guia", lambda: os.startfile(RAIZ / "GUIA.md")),
             Item("Abrir registro", lambda: os.startfile(RAIZ / "morrigan.log")),
             Item("Iniciar com o Windows", alternar_inicio, checked=lambda _: inicia_com_windows()),
+            Item("Mostrar o corvo", lambda: corvo and corvo[1](not corvo[0]()),
+                 checked=lambda _: bool(corvo and corvo[0]()), visible=corvo is not None),
             Menu.SEPARATOR,
             Item("Reiniciar (aplica a configuração)", lambda: reiniciar() if reiniciar else None,
                  visible=reiniciar is not None),

@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from . import pc
+from . import eventos, pc
 from .comandos import Comando, remover_ativacao
 from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
@@ -49,7 +49,9 @@ class Morrigan:
         self.bandeja = None
         try:
             from .bandeja import Bandeja
-            self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes)
+            self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes,
+                                   corvo=(lambda: self.cfg.corvo_mostrar, self._mostrar_corvo))
+            self._ligar_bandeja()
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
         # Carrega em paralelo: reconhecimento e lista de programas enquanto a voz carrega.
@@ -86,14 +88,32 @@ class Morrigan:
         self.vigia = Vigia(self.mic, self.cortador, self.voz.falando, self._vigia_ligada, self.voz.parar,
                            trava=self.voz.trava)
         self.vigia.iniciar()
+        # Corvo no desktop (E5a): outro processo, alimentado pelo canal de eventos.
+        from .corvo_ponte import PonteCorvo
+        self.corvo = PonteCorvo(cfg, self._pedido_corvo)
+        eventos.canal.assinar(self.corvo.receber)
 
     # ----- estado e eventos -----
+
+    _ESPECIFICO = {"ouvindo": "assistant.listening", "pensando": "assistant.thinking",
+                   "falando": "assistant.speaking"}
 
     def _estado(self, nome: str) -> None:
         if nome == "esperando" and getattr(self, "jogo", None) and self.jogo.ativo:
             nome = "jogo"
-        if self.bandeja:
-            self.bandeja.estado(nome)
+        if nome == getattr(self, "_estado_atual", None):
+            return
+        self._estado_atual = nome
+        eventos.canal.publicar("assistant.state_changed", estado=nome)
+        if nome in self._ESPECIFICO:
+            eventos.canal.publicar(self._ESPECIFICO[nome])
+
+    def _ligar_bandeja(self) -> None:
+        eventos.canal.assinar(self._evento_bandeja)
+
+    def _evento_bandeja(self, e: dict) -> None:
+        if e["evento"] == "assistant.state_changed" and self.bandeja:
+            self.bandeja.estado(e["estado"])
 
     def _falar(self, texto: str, guardar: bool = True) -> None:
         if texto:
@@ -198,6 +218,19 @@ class Morrigan:
             self.bandeja.notificar(frase)  # aparece na tela mesmo sem som
         self.avisos.put(frase)
         self.acordar.set()
+
+    def _pedido_corvo(self, pedido: str) -> None:
+        """Os dois pedidos do corvo: clique = ouvir (como o atalho); menu = esconder."""
+        if pedido == "ouvir":
+            self._atalho()
+        elif pedido == "esconder":
+            self._mostrar_corvo(False)
+
+    def _mostrar_corvo(self, ligar: bool) -> None:
+        if getattr(self, "corvo", None):
+            self.corvo.mostrar(ligar)
+        else:
+            self.cfg.corvo_mostrar = ligar
 
     def _atalho(self) -> None:
         if self.voz.falando.is_set():
@@ -338,6 +371,7 @@ class Morrigan:
                 cmd, resposta, ja_falou = self._pensar_falando(frase)
             except Exception as e:
                 log.warning("cérebro falhou: %s", e)
+                eventos.canal.publicar("assistant.error", tipo=type(e).__name__)
                 cmd, resposta = None, "Tive um problema para pensar nisso. Tente de novo."
             log.info("cérebro (%.1fs): %s | %s", time.monotonic() - t0, cmd, resposta)
             conversa = cmd is None
@@ -357,8 +391,9 @@ class Morrigan:
                 resposta = self.executor.executar(cmd)
             except Encerrar:
                 raise
-            except Exception:
+            except Exception as e:
                 log.exception("comando falhou: %s", cmd)
+                eventos.canal.publicar("assistant.error", tipo=type(e).__name__)
                 resposta = "Não consegui fazer isso."
         self._falar(resposta)
         return conversa
@@ -427,6 +462,9 @@ class Morrigan:
         from . import __version__
         log.info("pronta (versão %s, modo=%s, modelo=%s, voz=%s)", __version__, modo,
                  self.cfg.ollama_modelo, self.cfg.motor_voz)
+        if getattr(self, "corvo", None):
+            self.corvo.iniciar()
+        eventos.canal.publicar("assistant.started")
         nome = self.executor.memoria.nome()
         self._falar(self.executor.persona.falar(Evento(
             "morrigan.pronta", f"Oi, {nome}. Morrigan pronta." if nome else "Morrigan pronta.")))
@@ -458,10 +496,17 @@ class Morrigan:
             if not resto:  # só chamou o nome: espera o pedido
                 resto = self._ouvir_pedido()
             elif len(resto) >= 3:
-                self._bipe_entendi()  # "Morrigan, abre o Chrome" de uma vez
+                self._chamou_com_pedido()  # "Morrigan, abre o Chrome" de uma vez
             if len(resto) < 3:  # sobra sem sentido ("com br")
+                self._estado("esperando")
                 continue
             self._atender(resto)
+            self._estado("esperando")  # nenhum estado fica preso depois do pedido
+
+    def _chamou_com_pedido(self) -> None:
+        """Nome e pedido numa frase só: avisa que ouviu (o corvo ergue a cabeça) e dá o bipe."""
+        self._estado("ouvindo")
+        self._bipe_entendi()
 
 
 def configurar_log() -> None:
@@ -512,6 +557,9 @@ def main() -> None:
     except (Encerrar, KeyboardInterrupt):
         m.voz.falar("Até mais.")
     finally:
+        eventos.canal.publicar("assistant.stopped")
+        if getattr(m, "corvo", None):
+            m.corvo.parar()  # fim da entrada: o corvo vai embora junto
         if m.bandeja:
             m.bandeja.parar()
         log.info("encerrada")

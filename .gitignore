@@ -11,6 +11,7 @@ config.local.toml
 lembretes.json*
 memoria.json*
 conversa.json*
+corvo.json*
 # Gravações pela metade (memória, conversa): nunca vão para o git nem para o pacote.
 *.tmp
 install-log*.txt
@@ -19,3 +20,4 @@ dist/
 amostras/
 morrigan.ico
 .pytest_cache/
+.claude/

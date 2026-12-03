@@ -242,6 +242,14 @@ dose = "rara"
 base = ["Modo jogo desligado. O cérebro completo está voltando."]
 comentario = ["Modo jogo desligado. Ganhou, espero."]
 
+[corvo.escondido]
+base = ["Pronto, escondi o corvo.", "O corvo foi descansar."]
+comentario = ["Escondi o corvo. Ele não gostou, mas foi."]
+
+[corvo.mostrado]
+base = ["Pronto, o corvo voltou.", "O corvo está de volta."]
+comentario = ["O corvo voltou. Ele sentiu sua falta."]
+
 [silencio.ligado]
 dose = "nunca"
 
