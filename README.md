@@ -7,7 +7,19 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.3.0**
+Versão atual: **0.4.0**
+
+## Novidades da 0.4.0
+
+- **O corvo:** um corvo em pixel art fica no canto da tela e mostra o que ela está fazendo (ouvindo, pensando, falando). Dá para mudar o tamanho ou esconder.
+- **O painel:** clique no corvo (ou diga "abre o painel") e veja tudo numa janela só: memórias, lembretes, voz, configurações e diagnóstico, sem precisar mexer em arquivos.
+- **Personalidade por barras:** sarcasmo, formalidade, humor e objetividade, cada um de 0 a 4, e um campo para dizer com suas palavras como ela deve ser.
+- **Memória que você controla:** veja, corrija e apague o que ela lembra de você. Dá para pausar as sugestões.
+- **Conversa contínua:** fale por cima dela para interromper (ela cala na hora), e depois de uma conversa ela escuta mais 5 segundos sem precisar dizer "Morrigan" de novo.
+- **Histórico de 30 dias:** as conversas ficam guardadas no seu PC, com busca. Apaga sozinho depois de 30 dias, e você pode desligar ou apagar tudo.
+- **Habilidades que ligam e desligam:** não quer que ela mexa no volume ou nas janelas? Desligue no painel.
+- **Volume da voz** ajustável no painel.
+- **Instalação mais segura:** o instalador confere e instala o WebView2, que o painel precisa.
 
 ---
 
