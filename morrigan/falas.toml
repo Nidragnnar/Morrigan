@@ -250,6 +250,10 @@ comentario = ["Escondi o corvo. Ele não gostou, mas foi."]
 base = ["Pronto, o corvo voltou.", "O corvo está de volta."]
 comentario = ["O corvo voltou. Ele sentiu sua falta."]
 
+[painel.aberto]
+base = ["Abri o painel.", "Pronto, o painel está aberto."]
+comentario = ["Abri o painel. Fique à vontade."]
+
 [silencio.ligado]
 dose = "nunca"
 

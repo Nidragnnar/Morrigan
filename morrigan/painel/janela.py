@@ -1,0 +1,176 @@
+"""Janela do painel (pywebview + WebView2) e a ponte com a Morrigan pelas linhas JSON.
+
+A página só fala com o Python pela Api (js_api): cada pedido é conferido antes de sair.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import logging
+import threading
+from pathlib import Path
+from typing import Callable, TextIO
+
+from .mensagens import SECOES, validar_do_nucleo, validar_pedido
+
+log = logging.getLogger(__name__)
+
+PAGINA = Path(__file__).with_name("web") / "index.html"
+SEM_RESPOSTA = {"ok": False, "erro": "A Morrigan não respondeu."}
+
+
+class Ponte:
+    """Lê eventos e respostas da Morrigan numa thread; pedidos esperam a resposta pelo id."""
+
+    def __init__(self, entrada: TextIO, saida: TextIO, ao_evento: Callable[[dict], None],
+                 ao_fim: Callable[[], None] = lambda: None) -> None:
+        self.entrada, self.saida = entrada, saida
+        self.ao_evento, self.ao_fim = ao_evento, ao_fim
+        self._ids = itertools.count(1)
+        self._esperando: dict[int, tuple[threading.Event, list]] = {}
+        self._trava = threading.Lock()
+        self._acabou = threading.Event()
+
+    def iniciar(self) -> None:
+        threading.Thread(target=self._ler, daemon=True).start()
+
+    def _ler(self) -> None:
+        try:
+            for linha in self.entrada:
+                try:
+                    d = validar_do_nucleo(linha.strip())
+                    if d is None:
+                        continue
+                    if "resposta" in d:
+                        with self._trava:
+                            espera = self._esperando.pop(d["resposta"], None)
+                        if espera:
+                            espera[1].append(d["dados"])
+                            espera[0].set()
+                    else:
+                        self.ao_evento(d)
+                except Exception:  # uma linha ruim não para a leitura
+                    log.exception("linha da Morrigan")
+        except (OSError, ValueError):
+            pass
+        finally:
+            self._acabou.set()
+            with self._trava:
+                pendentes, self._esperando = list(self._esperando.values()), {}
+            for ev, _ in pendentes:  # ninguém fica esperando uma Morrigan que já foi
+                ev.set()
+            self.ao_fim()
+
+    def pedir(self, nome: str, campos: dict, espera: float = 5.0) -> dict:
+        if self._acabou.is_set():
+            return SEM_RESPOSTA
+        id_ = next(self._ids)
+        ev, caixa = threading.Event(), []
+        with self._trava:
+            self._esperando[id_] = (ev, caixa)
+            try:
+                self.saida.write(json.dumps({"pedido": nome, "id": id_, **campos}, ensure_ascii=False) + "\n")
+                self.saida.flush()
+            except (OSError, ValueError):
+                self._esperando.pop(id_, None)
+                return SEM_RESPOSTA
+        ev.wait(espera)
+        with self._trava:
+            self._esperando.pop(id_, None)
+        return caixa[0] if caixa else SEM_RESPOSTA
+
+
+class Api:
+    """O que a página enxerga (window.pywebview.api)."""
+
+    def __init__(self, ponte: Ponte) -> None:
+        self._ponte = ponte
+
+    def pedir(self, nome: str, campos: dict | None = None) -> dict:
+        campos = campos if isinstance(campos, dict) else {}
+        pedido = {"pedido": nome, "id": 1, **campos}
+        try:
+            linha = json.dumps(pedido, ensure_ascii=False)
+        except (TypeError, ValueError):
+            linha = ""
+        if validar_pedido(linha) is None:
+            return {"ok": False, "erro": "Pedido recusado."}
+        return self._ponte.pedir(nome, campos, espera=8.0 if nome == "diagnostico" else 5.0)
+
+    def registrar_erro(self, texto) -> None:
+        """Erro de script na página: só vai para o painel.log (nunca para a Morrigan)."""
+        log.warning("erro na página: %s", str(texto)[:300])
+
+
+def _ler_posicao(arquivo: Path) -> dict:
+    try:
+        d = json.loads(arquivo.read_text(encoding="utf-8"))
+        if all(isinstance(d.get(k), int) for k in ("x", "y", "largura", "altura")):
+            return d
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {}
+
+
+def abrir(entrada: TextIO, saida: TextIO, secao: str | None, posicao: Path) -> None:
+    """Cria a janela e só volta quando ela fecha (fechada por você ou pelo fim da entrada)."""
+    import webview
+
+    pos = _ler_posicao(posicao)
+    janela = None
+    pronta = threading.Event()
+    fila: list[str] = []  # eventos que chegam antes da página carregar
+
+    def rodar_js(codigo: str) -> None:
+        if not pronta.is_set():
+            fila.append(codigo)
+            return
+        try:
+            janela.evaluate_js(codigo)
+        except Exception:
+            log.debug("evaluate_js falhou", exc_info=True)
+
+    def ao_evento(e: dict) -> None:
+        if e["evento"] == "painel.frente":
+            try:
+                janela.restore()
+                janela.on_top = True  # traz para frente sem ficar sempre por cima
+                janela.on_top = False
+            except Exception:
+                pass
+            if e.get("secao") in SECOES:
+                rodar_js(f"morrigan.abrir({json.dumps(e['secao'])})")
+            return
+        rodar_js(f"morrigan.evento({json.dumps(e, ensure_ascii=False)})")
+
+    def ao_fim() -> None:
+        try:
+            janela.destroy()
+        except Exception:
+            pass
+
+    ponte = Ponte(entrada, saida, ao_evento, ao_fim)
+    janela = webview.create_window(
+        "Morrigan", PAGINA.as_uri(), js_api=Api(ponte),
+        width=pos.get("largura", 1120), height=pos.get("altura", 700), x=pos.get("x"), y=pos.get("y"),
+        min_size=(960, 620), background_color="#070509")
+
+    def carregou() -> None:
+        pronta.set()
+        if secao in SECOES:
+            fila.append(f"morrigan.abrir({json.dumps(secao)})")
+        while fila:
+            rodar_js(fila.pop(0))
+
+    def fechando() -> None:
+        try:
+            posicao.write_text(json.dumps({"x": janela.x, "y": janela.y, "largura": janela.width,
+                                           "altura": janela.height}), encoding="utf-8")
+        except Exception:
+            pass
+
+    janela.events.loaded += carregou
+    janela.events.closing += fechando
+    ponte.iniciar()
+    webview.start(private_mode=True)
