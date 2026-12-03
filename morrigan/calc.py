@@ -44,7 +44,8 @@ def extrair(frase: str) -> str | None:
                      r"|\bconta\s+\d", s)
     tem_pct = re.search(r"\d+(?:[.,]\d+)?\s*(?:%|por cento) de\b", s)
     # Sem o "quanto é": só a frase inteira de raiz ou potência ("raiz de 144", "2 elevado a 10").
-    num = r"\d+(?:[.,]\d+)?"
+    # número em algarismos ou uma palavra só ("nove", "dezesseis")
+    num = r"(?:\d+(?:[.,]\d+)?|" + "|".join(_PALAVRAS) + ")"
     so_conta = re.fullmatch(rf"raiz (?:quadrada )?de {num}|{num} (?:elevado (?:a|ao|na) {num}|ao quadrado|ao cubo)", s)
     if not (pede or tem_pct or so_conta):
         return None

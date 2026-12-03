@@ -392,7 +392,10 @@ class Atendente:
 
     def _reiniciar(self) -> dict:
         def depois():
-            self.n.reiniciar(abrir_painel=True)  # um erro aqui não pode reiniciar de novo
+            try:
+                self.n.reiniciar(abrir_painel=True)  # um erro aqui não pode reiniciar de novo
+            except Exception:
+                log.exception("reiniciar pelo painel")  # sem isso o erro some (pythonw não tem console)
         threading.Timer(0.3, depois).start()  # dá tempo da resposta chegar ao painel
         return {}
 

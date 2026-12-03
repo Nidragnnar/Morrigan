@@ -48,6 +48,10 @@ def test_calculadora_mal_ouvida(frase, resposta):
     ("raiz quadrada de 81", "Dá 9."),
     ("2 elevado a 10", "Dá 1024."),
     ("7 ao quadrado", "Dá 49."),
+    ("raiz de nove", "Dá 3."),  # números por extenso (o Whisper às vezes escreve assim)
+    ("dois elevado a dez", "Dá 1024."),
+    ("três ao quadrado", "Dá 9."),
+    ("raiz quadrada de dezesseis", "Dá 4."),
 ])
 def test_conta_sem_quanto_e(frase, resposta):
     c = interpretar(frase)
