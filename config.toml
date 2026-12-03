@@ -56,6 +56,16 @@ modelo_leve = "qwen3:1.7b"
 # Melhor pôr no config.local.toml.
 processos = []
 
+[corvo]
+# O corvo que vive no desktop e acompanha o que ela está fazendo (ouvindo, pensando, falando).
+# Clique nele = ela ouve. Arraste = ele fica onde você soltar. Botão direito = menu.
+# Também pela voz: "esconde o corvo" / "mostra o corvo", e no ícone perto do relógio.
+mostrar = true
+tamanho = 2              # 1 pequeno, 2 médio, 3 grande
+velocidade = "normal"    # "devagar", "normal" ou "rapido"
+frequencia = "calmo"     # quanto ele troca de lugar sozinho: "calmo", "normal" ou "agitado"
+no_jogo = "canto"        # no modo jogo: "canto" (fica quieto no canto) ou "esconder"
+
 [personalidade]
 # Jeito de falar: "sobria" (frases fixas, sem comentários), "discreta" (quase sempre curta,
 # às vezes um comentário com ironia leve) ou "afiada" (mais comentários). As falas ficam em

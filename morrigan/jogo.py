@@ -17,6 +17,8 @@ from pathlib import Path
 
 import psutil
 
+from . import eventos
+
 log = logging.getLogger(__name__)
 
 # ---------- Tela cheia ----------
@@ -283,6 +285,7 @@ class ControladorJogo:
             modelo = self.cerebro.modo_jogo(ligar, self.cfg.jogo_modelo_leve)
         log.info("modo jogo %s%s -> cérebro: %s", "ligado" if ligar else "desligado",
                  f" ({motivo})" if motivo else "", modelo)
+        eventos.canal.publicar("assistant.game_mode_changed", ligado=ligar)
         self.ao_mudar(ligar, modelo)
         if not ligar and self.pode_aquecer():
             self._em_fundo(self.cerebro.aquecer)  # pronto para a próxima conversa
