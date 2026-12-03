@@ -65,7 +65,12 @@ def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | Non
     if not texto.strip() and caminho.name == "config.local.toml":
         texto = ("# Suas configurações pessoais. Valem por cima do config.toml e ficam só no seu PC\n"
                  "# (não vão para o GitHub nem para o pacote dos amigos).\n")
-    linha = f'{chave} = {valor!r}' if isinstance(valor, float) else f'{chave} = "{valor}"'
+    if isinstance(valor, bool):  # antes do resto: bool vira true/false do TOML, não texto
+        linha = f"{chave} = {'true' if valor else 'false'}"
+    elif isinstance(valor, float):
+        linha = f'{chave} = {valor!r}'
+    else:
+        linha = f'{chave} = "{valor}"'
     linha = linha.replace("'", '"')
     m = re.search(rf"(?m)^\[{re.escape(secao)}\]\s*$", texto)
     if not m:
@@ -110,6 +115,13 @@ def _intensidade(valor: str) -> str:
         logging.getLogger("morrigan.config").warning("personalidade desconhecida %r: usando discreta", valor)
         return "discreta"
     return v
+
+
+def _sim(valor) -> bool:
+    """true/false do TOML, ou o texto "False" que versões antigas gravavam."""
+    if isinstance(valor, str):
+        return valor.strip().lower() in ("true", "sim", "1")
+    return bool(valor)
 
 
 def _opcao(secao: str, chave: str, valor, validos, padrao):
@@ -161,7 +173,7 @@ def carregar(caminho: Path | None = None) -> Config:
     c.jogo_processos = [str(p) for p in j.get("processos", c.jogo_processos)]
     k = d.get("corvo", {})
     k = k if isinstance(k, dict) else {}
-    c.corvo_mostrar = bool(k.get("mostrar", c.corvo_mostrar))
+    c.corvo_mostrar = _sim(k.get("mostrar", c.corvo_mostrar))
     c.corvo_tamanho = _opcao("corvo", "tamanho", k.get("tamanho", c.corvo_tamanho), (1, 2, 3), 2)
     c.corvo_velocidade = _opcao("corvo", "velocidade", k.get("velocidade", c.corvo_velocidade),
                                 ("devagar", "normal", "rapido"), "normal")

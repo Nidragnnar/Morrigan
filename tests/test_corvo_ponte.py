@@ -65,6 +65,7 @@ def test_ponte_envia_linhas_json():
     cmd, proc = abertos[0]
     assert cmd[1:3] == ["-m", "morrigan.corvo"] and "--tamanho" in cmd
     p.receber({"evento": "assistant.state_changed", "estado": "ouvindo"})
+    p.esperar_escrita(1)
     assert proc.linhas() == [{"evento": "assistant.state_changed", "estado": "ouvindo"}]
 
 
@@ -102,6 +103,7 @@ def test_ponte_reabre_e_repete_o_estado():
     p, _, _ = _ponte(procs=[morto, novo])
     p.iniciar()
     p.receber({"evento": "assistant.game_mode_changed", "ligado": True})  # morto: reabre
+    p.esperar_escrita(1)
     assert {"evento": "assistant.game_mode_changed", "ligado": True} in novo.linhas()
 
 

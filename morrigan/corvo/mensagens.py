@@ -7,10 +7,11 @@ import json
 from ..eventos import NOMES
 
 MAXIMO = 1024
+OBRIGATORIOS = {"assistant.state_changed": "estado", "assistant.game_mode_changed": "ligado"}
 ESTADOS = frozenset({"esperando", "ouvindo", "pensando", "falando", "jogo"})
 # campo -> conferência do valor
 CAMPOS = {
-    "estado": lambda v: v in ESTADOS,
+    "estado": lambda v: isinstance(v, str) and v in ESTADOS,
     "ligado": lambda v: isinstance(v, bool),
     "ok": lambda v: isinstance(v, bool),
     "acao": lambda v: isinstance(v, str) and len(v) <= 64,
@@ -26,7 +27,7 @@ def validar(linha: str) -> dict | None:
         dado = json.loads(linha)
     except ValueError:
         return None
-    if not isinstance(dado, dict) or dado.get("evento") not in NOMES:
+    if not isinstance(dado, dict) or not isinstance(dado.get("evento"), str) or dado["evento"] not in NOMES:
         return None
     limpo = {"evento": dado["evento"]}
     for campo, ok in CAMPOS.items():
@@ -34,6 +35,6 @@ def validar(linha: str) -> dict | None:
             if not ok(dado[campo]):
                 return None
             limpo[campo] = dado[campo]
-    if limpo["evento"] == "assistant.state_changed" and "estado" not in limpo:
+    if OBRIGATORIOS.get(limpo["evento"], "evento") not in limpo:
         return None
     return limpo
