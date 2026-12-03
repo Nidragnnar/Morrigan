@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import threading
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
@@ -41,17 +42,23 @@ ERROS = {
     "FileNotFoundError": "Não achei um programa ou arquivo", "PermissionError": "O Windows negou permissão",
 }
 HABILIDADES = [
-    {"nome": "Janelas e programas", "faz": "Abre, fecha e alterna programas", "exemplo": "Abre o Chrome"},
-    {"nome": "Mídia", "faz": "Música e volume", "exemplo": "Pausa a música"},
-    {"nome": "Navegação", "faz": "Sites e pesquisas", "exemplo": "Pesquisa receita de pão"},
-    {"nome": "Tempo", "faz": "Hora, data, lembretes, timers e clima", "exemplo": "Me lembra às 9 de pagar a luz"},
-    {"nome": "Informações", "faz": "Perguntas rápidas", "exemplo": "Quem é você?"},
-    {"nome": "Memória", "faz": "Lembrar e esquecer coisas suas", "exemplo": "Lembra que eu treino terça"},
-    {"nome": "Contas", "faz": "Calcular e converter", "exemplo": "Quanto é 15% de 80?"},
-    {"nome": "Escrita", "faz": "Ditar texto", "exemplo": "Escreve bom dia"},
-    {"nome": "Sistema", "faz": "Desligar, bloquear, modo jogo", "exemplo": "Bloqueia o PC"},
-    {"nome": "Morrigan", "faz": "Ela mesma: silêncio, corvo, personalidade", "exemplo": "Esconde o corvo"},
+    {"modulo": "navegacao", "nome": "Programas e sites", "faz": "Abre e fecha programas, sites, pastas e pesquisas",
+     "exemplo": "Abre o Chrome"},
+    {"modulo": "janelas", "nome": "Janelas", "faz": "Traz uma janela para a frente e alterna entre elas",
+     "exemplo": "Vai para o Discord"},
+    {"modulo": "midia", "nome": "Mídia", "faz": "Música e volume do Windows", "exemplo": "Pausa a música"},
+    {"modulo": "tempo", "nome": "Tempo", "faz": "Hora, data, lembretes, alarmes e timers",
+     "exemplo": "Me lembra às 9 de pagar a luz"},
+    {"modulo": "informacoes", "nome": "Informações", "faz": "Clima, cotações, notícias e o resumo do dia",
+     "exemplo": "Como está o tempo?"},
+    {"modulo": "memoria", "nome": "Memória", "faz": "Lembrar e esquecer coisas suas", "exemplo": "Lembra que eu treino terça"},
+    {"modulo": "contas", "nome": "Contas", "faz": "Calcular e converter", "exemplo": "Quanto é 15% de 80?"},
+    {"modulo": "escrita", "nome": "Escrita", "faz": "Ditar, ler, traduzir e resumir texto", "exemplo": "Escreve bom dia"},
+    {"modulo": "sistema", "nome": "Sistema", "faz": "Print, bloquear, desligar e reiniciar o PC", "exemplo": "Bloqueia o PC"},
+    {"modulo": "morrigan", "nome": "Morrigan", "faz": "Ela mesma: silêncio, voz, corvo, painel e modo jogo",
+     "exemplo": "Esconde o corvo"},
 ]
+TITULO_DIA = {0: "Hoje", 1: "Ontem"}
 VOZES_KOKORO = ["pf_dora", "pm_alex", "pm_santa"]
 
 
@@ -83,6 +90,7 @@ class Atendente:
         self.voz_teste = voz_teste or _falar_com
         self.cpu = consumo.Processador()
         self._carregando = threading.Lock()  # uma voz temporária por vez
+        self.relogio: Callable[[], datetime] = datetime.now  # "Hoje" e "Ontem" no histórico
 
     # ----- entrada única -----
 
@@ -228,7 +236,34 @@ class Atendente:
         return {"piper": piper, "kokoro": VOZES_KOKORO, "windows": [self.cfg.windows_voz]}
 
     def _habilidades(self) -> list[dict]:
-        return HABILIDADES
+        desligadas = self.cfg.habilidades_desligadas
+        lista = [{**h, "ligada": h["modulo"] not in desligadas, "desligavel": h["modulo"] != "morrigan"}
+                 for h in HABILIDADES]
+        for h in lista:
+            if h["modulo"] == "memoria":
+                h["pausada"] = self.n.executor.memoria.pausada()
+        return lista
+
+    def _historico(self, busca: str, tipo: str, antes: str) -> dict:
+        from datetime import date
+        r = self.n.historico.buscar(busca, tipo, date.fromisoformat(antes) if antes else None)
+        hoje = self.relogio().date()
+
+        def titulo(dia: date) -> str:
+            return TITULO_DIA.get((hoje - dia).days, dia.strftime("%d/%m"))
+        return {"dias": [{"dia": d["dia"], "titulo": titulo(date.fromisoformat(d["dia"])), "cortado": d["cortado"],
+                          "trocas": [{"hora": t.hora.strftime("%H:%M"), "voce": t.voce, "ela": t.ela, "acao": t.acao}
+                                     for t in d["trocas"]]} for d in r["dias"]],
+                "mais": r["mais"], "gravando": self.cfg.historico_gravar}
+
+    def _historico_apagar(self) -> dict:
+        self.n.historico.apagar()
+        self.n.registro.limpar_trocas()  # as recentes da Visão geral também
+        return {}
+
+    def _memoria_pausar(self, ligar: bool) -> dict:
+        self.n.executor.memoria.pausar(1 if ligar else 0)  # 1 = até amanhã
+        return {}
 
     def _diagnostico(self) -> dict:
         corvo, pid = self._corvo()
@@ -280,7 +315,7 @@ class Atendente:
         cmd = interpretar(f"me lembra {quando.strip()} de {texto}")
         if cmd is None or cmd.acao not in ("agendar", "lembrete"):
             raise Recusa("Não entendi quando.")
-        self.n.executor.executar(replace(cmd, alvo=texto), falar=False)  # mesmo caminho da voz
+        self.n.executor.executar(replace(cmd, alvo=texto), falar=False, voz=False)  # mesmo caminho da voz
         return {}
 
     def _lembrete_cancelar(self, item: int) -> dict:
@@ -315,6 +350,8 @@ class Atendente:
             setattr(self.cfg, o.atributo, valor)
             if o.secao == "corvo" and getattr(self.n, "corvo", None) is not None:
                 self.n.corvo.reabrir()  # o corvo lê as opções ao abrir
+        if chave == "voz.volume" and getattr(self.n.voz, "_sapi", None):
+            return {"reiniciar": True}  # a voz do Windows (COM) só pega o volume ao recarregar
         return {"reiniciar": not o.na_hora}
 
     def _voz_testar(self, motor: str, voz: str, velocidade: float) -> dict:

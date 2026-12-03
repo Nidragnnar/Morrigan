@@ -130,6 +130,12 @@ body[data-estado="jogo"] .arco { filter: saturate(.3) brightness(.85); }
 .fala small { display: block; color: var(--apagado); font-size: 13px; margin-bottom: 3px; font-family: "Alegreya Sans", sans-serif; white-space: normal; }
 .fala .cmd { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--ouro); border: 1px solid #5a4a2a; padding: 1px 8px; border-radius: 2px; font-family: "Alegreya Sans", sans-serif; white-space: normal; }
 .vazio-texto { color: var(--apagado); font-style: italic; }
+.barra-conversas { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.barra-conversas .filtro { margin-bottom: 0; }
+.gravar { display: flex; align-items: center; gap: 12px; }
+.gravar small { display: block; color: var(--apagado); font-size: 13px; }
+h2.dia { margin: 22px 0 10px; }
+#c-mais { margin-top: 6px; }
 
 /* Personalidade */
 .jeitos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
@@ -139,11 +145,20 @@ body[data-estado="jogo"] .arco { filter: saturate(.3) brightness(.85); }
 .jeito h3 { font-family: "IM Fell English", serif; font-weight: 400; font-size: 22px; margin: 0 0 6px; color: var(--forte); }
 .jeito p { margin: 0 0 10px; color: var(--apagado); font-size: 14.5px; }
 .jeito q { display: block; font-family: "Alegreya", serif; font-style: italic; color: #d9cfe3; quotes: "“" "”"; }
-.eixos { opacity: .5; }
+.eixos { margin-top: 10px; }
+.eixos input[type="range"] { width: 100%; }
+.campo.coluna { display: block; margin-top: 14px; }
+.campo.coluna textarea { display: block; width: 100%; margin-top: 8px; resize: vertical; font: inherit; color: inherit;
+  background: #120e17; border: 1px solid var(--linha); padding: 8px 10px; box-sizing: border-box; }
+.campo.coluna textarea:focus-visible { outline: 1px solid var(--violeta); }
 #p-frase { margin-left: 12px; font-family: "Alegreya", serif; font-style: italic; }
 
 /* Habilidades */
-.hab li { display: grid; grid-template-columns: 170px 1fr 230px; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--linha-fraca); align-items: baseline; }
+.hab li { display: grid; grid-template-columns: 220px 1fr 230px; gap: 4px 16px; padding: 11px 0; border-bottom: 1px solid var(--linha-fraca); align-items: center; }
+.hab-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hab li > .campo { grid-column: 1 / -1; padding: 6px 0 6px 18px; border-bottom: 0; border-left: 1px solid var(--linha); }
+.hab li.desligada > span, .hab li.desligada > q, .hab li.desligada b { opacity: .5; }
+.hab .chave[disabled] { opacity: .45; cursor: not-allowed; }
 .hab b { font-weight: 500; color: var(--forte); }
 .hab q { font-family: "Alegreya", serif; font-style: italic; color: var(--apagado); font-size: 14.5px; }
 

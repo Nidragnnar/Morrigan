@@ -25,7 +25,7 @@ Versão atual: **0.3.0**
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
 | Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando) |
-| Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias, conversas recentes, personalidade, voz, lembretes, configurações e diagnóstico, sem abrir o `config.toml` |
+| Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias, histórico de 30 dias com busca, personalidade por barras, habilidades que ligam e desligam, voz, lembretes, configurações e diagnóstico, sem abrir o `config.toml` |
 
 A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 
@@ -119,7 +119,7 @@ Depois de editar, use **Reiniciar** no menu do ícone ou diga "Morrigan, reinici
 ### Seus dados (fora do git e do pacote dos amigos)
 
 `config.local.toml`, `lembretes.json`, `memoria.json`, `conversa.json`, `corvo.json` (onde você deixou o corvo),
-`painel.json` (lugar da janela do painel), `morrigan.log` (até 1 MB + 3 antigos), `corvo.log` e `painel.log`.
+`painel.json` (lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `morrigan.log` (até 1 MB + 3 antigos), `corvo.log` e `painel.log`.
 
 ## Como funciona
 
@@ -160,6 +160,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `painel_atendente.py` | o lado da Morrigan que lê e muda o que o painel pede, pelas mesmas funções da voz (memória, agenda, `salvar_valor`); o painel nunca abre os arquivos de dados |
 | `painel/` | o painel, em outro processo: janela pywebview + WebView2 com a página de `painel/web/` (HTML, CSS e JS sem nada da internet, fontes embutidas). `opcoes.py` é a lista branca do que dá para mudar e como conferir cada valor. Uma instância só; fecha sozinho quando a Morrigan fecha |
 | `registro.py` | o que o painel mostra de "agora": as últimas 10 conversas (só na memória, 30 min), ações, erros e "não entendi"; nunca vai para o disco |
+| `historico.py` | o histórico de 30 dias em `historico.jsonl` (uma linha JSON por troca): gravar, procurar de 7 em 7 dias, tirar a última, apagar e limpar o que passou de 30 dias; linha quebrada é pulada |
 | `consumo.py` | processador e memória de um processo (Visão geral e Diagnóstico) |
 | `config.py` | leitura de `config.toml` + `config.local.toml` |
 
@@ -264,7 +265,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
 | `montar_corvo.py` | junta os quadros do corvo (`amostras/corvo_morrigan/`) nas folhas de `morrigan/corvo/sprites/` e gera a prévia animada |
 | `teste_corvo.py` | corvo com a janela de verdade: estilos, clique atravessando, foco, CPU, memória, saída quando a Morrigan morre |
-| `teste_painel.py` | painel com a janela de verdade: abre, troca as seções com capturas, mede memória, confere que fecha junto e não deixa processo para trás (faz cópia dos seus dados antes e devolve depois) |
+| `teste_painel.py` | painel com a janela de verdade: abre, troca as seções com capturas, procura no histórico, mexe numa barra e desliga uma habilidade, mede memória, confere que fecha junto e não deixa processo para trás (faz cópia dos seus dados antes e devolve depois) |
 | `fontes_painel.py` | baixa de novo as fontes do painel (licença OFL) do repositório google/fonts |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |

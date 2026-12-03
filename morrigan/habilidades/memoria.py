@@ -100,6 +100,9 @@ def _esquecer_ultima(ctx: Contexto) -> Evento:
     registro = getattr(ctx.nucleo, "registro", None)
     if registro is not None:
         registro.limpar_trocas()  # e das conversas do painel
+    historico = getattr(ctx.nucleo, "historico", None)
+    if historico is not None and getattr(ctx.cfg, "historico_gravar", True):  # sem gravar, a última linha é outra troca
+        historico.esquecer_ultima()  # e a última troca do histórico (se tiver menos de 30 min)
     if ultima:
         return Evento("memoria.esqueceu_ultima", f"Esqueci: {ultima}.", conteudo=True)
     if cerebro is not None:

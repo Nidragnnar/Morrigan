@@ -50,6 +50,17 @@ def carregar_falas(arquivo: Path) -> dict[str, dict]:
     return planas
 
 
+def multiplicador(cfg) -> float | None:
+    """Quanto a personalizada comenta: (sarcasmo + humor) / 3; objetividade 3 corta pela metade,
+    4 zera. None = um atalho (sóbria, discreta, afiada), que segue as regras de sempre."""
+    if getattr(cfg, "personalidade", "discreta") != "personalizada":
+        return None
+    if cfg.objetividade >= 4:
+        return 0
+    m = (cfg.sarcasmo + cfg.humor) / 3
+    return m / 2 if cfg.objetividade == 3 else m
+
+
 def _campos(molde: str) -> set[str]:
     try:
         return {c for _, c, _, _ in string.Formatter().parse(molde) if c}
@@ -128,7 +139,8 @@ class Persona:
     def _escolher(self, ev: Evento, registrar: bool) -> str:
         intensidade = getattr(self.cfg, "personalidade", "discreta")
         regras = self.falas.get(ev.chave)
-        if intensidade == "sobria" or not regras:
+        mult = multiplicador(self.cfg)
+        if intensidade == "sobria" or mult == 0 and self.cfg.objetividade >= 4 or not regras:
             return ev.padrao
         agora_dt = self.relogio()
         if self._dia != agora_dt.date():
@@ -165,7 +177,11 @@ class Persona:
                 return com_base(self._sortear(variantes))
         chance = CHANCE.get(regras.get("dose", "normal"), CHANCE["normal"])
         comentarios = self._opcoes(regras.get("comentario"), dados)
-        if intensidade == "afiada":
+        if mult is not None:  # personalizada: pelos eixos
+            chance = min(0.5, chance * mult)
+            if self.cfg.sarcasmo >= 3:
+                comentarios += self._opcoes(regras.get("afiada"), dados)
+        elif intensidade == "afiada":
             chance = min(0.5, chance * 2)
             comentarios += self._opcoes(regras.get("afiada"), dados)
         comentarios = [c for c in comentarios if c not in self._comentarios_hoje]

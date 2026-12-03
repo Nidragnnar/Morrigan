@@ -22,6 +22,9 @@ from .falas import DIAS, MESES, data_falada, duracao_falada, hora_falada  # noqa
 
 log = logging.getLogger("morrigan.executor")
 
+FRASE_DESLIGADA = "Essa habilidade está desligada no painel."
+SEMPRE_PERMITIDO = frozenset({"encerrar", "cancelar_desligar"})
+
 SIM = {"sim", "pode", "confirmo", "confirma", "isso", "claro", "manda", "pode sim", "sim pode", "com certeza"}
 
 
@@ -74,7 +77,8 @@ class Executor:
                             falhas.append(passo)
                             continue
                         try:
-                            self.executar(cmd, falar=False)
+                            if self.executar(cmd, falar=False) == FRASE_DESLIGADA:
+                                falhas.append(passo)
                         except Exception as e:
                             log.warning("rotina %s, passo %r: %s", nome, passo, e)
                             falhas.append(passo)
@@ -110,9 +114,23 @@ class Executor:
         from .habilidades.tempo import descrever
         return descrever(item, self.relogio())
 
-    def executar(self, c: Comando, falar: bool = True) -> str:
-        """falar=False: o resultado não é dito (passo de rotina) e não entra no histórico da persona."""
+    def _desligada(self, c: Comando, donos: dict) -> bool:
+        """Módulo desligado no painel (E5c): só pedidos de voz; o que já está marcado continua."""
+        dono = donos.get(c.acao)
+        if dono is None or dono.nome not in getattr(self.cfg, "habilidades_desligadas", ()):
+            return False
+        if c.acao in SEMPRE_PERMITIDO or (c.acao == "memoria_esquecer" and c.alvo == "ultima"):
+            return False  # fechar, cancelar desligamento e o "esquece..." nunca ficam presos
+        return True
+
+    def executar(self, c: Comando, falar: bool = True, voz: bool = True) -> str:
+        """falar=False: o resultado não é dito (passo de rotina) e não entra no histórico da persona.
+        voz=False: pedido do painel, que não obedece às habilidades desligadas (só a voz obedece)."""
         donos = habilidades.por_acao()
+        if voz and self._desligada(c, donos):
+            log.info("habilidade desligada: %s", c)
+            eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=False)
+            return FRASE_DESLIGADA
         risco = seguranca.avaliar(c, set(donos))
         if risco is seguranca.Risco.BLOQUEADO:
             log.info("bloqueado: %s", c)

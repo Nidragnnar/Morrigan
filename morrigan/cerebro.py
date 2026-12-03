@@ -52,10 +52,45 @@ PERSONALIDADE_LEVE = {
 }
 
 
-def montar_sistema(intensidade: str, so_conversa: bool) -> str:
-    """Prompt do cérebro com o jeito da intensidade (sóbria = o de sempre). Grande ainda tem {acoes}."""
+# Personalizada (E5c): uma frase por eixo e nível; o nível 2 é o neutro (não acrescenta nada).
+JEITO_BASE = ("Seu jeito: inteligente, elegante e leal; nunca grosseira nem ofensiva. Fala de si no feminino "
+              "e não finge ser humana.")
+JEITO_BASE_LEVE = 'Seu jeito: elegante e leal, nunca grosseira; não chame de "meu amigo".'
+JEITO_EIXOS: dict[str, dict[int, str]] = {
+    "sarcasmo": {0: "Sem ironia nem sarcasmo.", 1: "Ironia leve e rara.", 2: "",
+                 3: "Ironia frequente e afiada.", 4: "Sarcasmo afiado quase sempre, sem ofender."},
+    "formalidade": {0: "Fale de forma bem descontraída, como amiga próxima.", 1: "Tom informal e leve.", 2: "",
+                    3: "Tom educado e formal.", 4: "Trate o usuário por 'senhor' e evite gírias."},
+    "humor": {0: "Séria, sem piadas.", 1: "Humor raro.", 2: "",
+              3: "Bem-humorada, com tiradas ocasionais.", 4: "Muito bem-humorada; faça graça sempre que couber."},
+    "objetividade": {0: "Pode se alongar um pouco e comentar.", 1: "Respostas com algum comentário.", 2: "",
+                     3: "Seja direta, sem rodeios.", 4: "Responda em uma frase, só o essencial."},
+}
+
+
+def _jeito_eixos(cfg, leve: bool) -> str:
+    frases = [JEITO_EIXOS[nome][getattr(cfg, nome)] for nome in JEITO_EIXOS]
+    return " ".join([JEITO_BASE_LEVE if leve else JEITO_BASE, *(f for f in frases if f)])
+
+
+def linha_instrucoes(cfg) -> str:
+    """Pedidos seus sobre o jeito dela; entram depois do .format (chaves no texto não quebram nada)."""
+    texto = getattr(cfg, "instrucoes", "")
+    return f"\nPedidos do usuário sobre o seu jeito: {texto}" if texto else ""
+
+
+def montar_sistema(cfg_ou_intensidade: Config | str, so_conversa: bool) -> str:
+    """Prompt do cérebro com o jeito (sóbria = o de sempre; personalizada = pelos eixos). Grande ainda tem {acoes}."""
     base = SISTEMA_SO_CONVERSA if so_conversa else SISTEMA
-    jeito = (PERSONALIDADE_LEVE if so_conversa else PERSONALIDADE).get(intensidade, "")
+    if isinstance(cfg_ou_intensidade, str):
+        intensidade, cfg = cfg_ou_intensidade, None
+    else:
+        cfg = cfg_ou_intensidade
+        intensidade = getattr(cfg, "personalidade", "sobria")
+    if intensidade == "personalizada" and cfg is not None:
+        jeito = _jeito_eixos(cfg, so_conversa)
+    else:
+        jeito = (PERSONALIDADE_LEVE if so_conversa else PERSONALIDADE).get(intensidade, "")
     if not jeito:
         return base
     primeira, _, resto = base.partition("\n")
@@ -285,9 +320,10 @@ class Cerebro:
         return op
 
     def _pedido(self, frase: str, fatos: list[str] | None, fluxo: bool) -> dict:
-        sistema = montar_sistema(getattr(self.cfg, "personalidade", "sobria"), self.so_conversa)
+        sistema = montar_sistema(self.cfg, self.so_conversa)
         if not self.so_conversa:
             sistema = sistema.format(acoes=",".join(ACOES)) + LEMBRAR
+        sistema += linha_instrucoes(self.cfg)
         if fatos:
             sistema += "\nO que o usuário te contou (fala dele, em 1ª pessoa): " + " | ".join(fatos)
         msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": frase}]

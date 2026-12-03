@@ -3,11 +3,12 @@
 Confere: a janela abre (WebView2), as 9 seções aparecem com dados (capturas), a página não teve
 erro de script, cinco pedidos seguidos dão uma janela só, um segundo painel recusa abrir, memória e
 processador com a janela parada, e que ao fechar a entrada não sobra nenhum processo (nem o WebView2).
+E5c: histórico com busca, barra da personalidade gravando no config e habilidade desligada recusando.
 
 Uso: uv run python ferramentas/teste_painel.py
 Capturas e relatório em amostras/painel_teste/. A Morrigan do teste usa dados inventados numa pasta
-temporária; mesmo assim os seus arquivos (memória, lembretes, conversa, config.local.toml, painel.json e
-painel.log) são copiados para .cache/backup/ antes e devolvidos no fim.
+temporária; mesmo assim os seus arquivos (memória, lembretes, conversa, config.local.toml, painel.json,
+painel.log e historico.jsonl) são copiados para .cache/backup/ antes e devolvidos no fim.
 """
 
 import ctypes
@@ -17,7 +18,7 @@ import sys
 import tempfile
 import time
 from ctypes import wintypes
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import psutil
@@ -28,7 +29,11 @@ sys.path.insert(0, str(RAIZ))
 sys.path.insert(0, str(RAIZ / "tests"))
 from falsos import montar_morrigan  # noqa: E402
 
-from morrigan import eventos  # noqa: E402
+from morrigan import config, eventos  # noqa: E402
+from morrigan import pc as pc_mod  # noqa: E402
+from morrigan.comandos import Comando  # noqa: E402
+from morrigan.executor import FRASE_DESLIGADA  # noqa: E402
+from morrigan.historico import Historico  # noqa: E402
 from morrigan.config import Config  # noqa: E402
 from morrigan.corvo import win  # noqa: E402
 from morrigan.painel.mensagens import SECOES  # noqa: E402
@@ -36,7 +41,8 @@ from morrigan.painel_atendente import Atendente  # noqa: E402
 from morrigan.painel_ponte import PontePainel, _python  # noqa: E402
 
 SAIDA = RAIZ / "amostras" / "painel_teste"
-SEUS = ("memoria.json", "lembretes.json", "conversa.json", "config.local.toml", "painel.json", "painel.log")
+SEUS = ("memoria.json", "lembretes.json", "conversa.json", "config.local.toml", "painel.json", "painel.log",
+        "historico.jsonl")
 ORDEM = ("geral", "memorias", "conversas", "personalidade", "voz", "habilidades", "lembretes", "config", "diag")
 u = ctypes.windll.user32
 resultado: list[str] = []
@@ -61,7 +67,7 @@ def devolver(pasta: Path) -> None:
     for nome in SEUS:
         if (pasta / nome).exists():
             shutil.copy2(pasta / nome, RAIZ / nome)
-        elif nome in ("painel.json", "painel.log"):
+        elif nome in ("painel.json", "painel.log", "historico.jsonl"):
             (RAIZ / nome).unlink(missing_ok=True)  # não existiam antes do teste
 
 
@@ -146,6 +152,14 @@ def morrigan_de_teste(pasta: Path):
     for acao, ok in (("abrir", True), ("clima", True), ("abrir", False)):
         m.registro.evento({"evento": "assistant.command_finished", "acao": acao, "ok": ok})
     m.registro.evento({"evento": "assistant.error", "tipo": "ReadTimeout"})
+    # histórico inventado em 3 dias (E5c)
+    agora = datetime.now()
+    for dias, voce, ela, acao in ((2, "abre o bloco de notas", "Abrindo o Bloco de Notas.", "abrir"),
+                                  (1, "como está o tempo", "Sol e 27 graus em Toledo.", "clima"),
+                                  (1, "me conta uma curiosidade", "Corvos reconhecem rostos humanos.", ""),
+                                  (0, "que horas são", "São 21 horas e 58 minutos.", "hora"),
+                                  (0, "quem foi Napoleão", "Um general francês, baixo só na lenda.", "")):
+        Historico(m.historico.arquivo, relogio=lambda d=dias: agora - timedelta(days=d)).anotar(voce, ela, acao)
     return m, a
 
 
@@ -155,6 +169,8 @@ def main():
     backup = guardar()
     anotar(None, f"cópia dos seus dados em {backup.relative_to(RAIZ)}")
     tmp = Path(tempfile.mkdtemp(prefix="painel_teste_"))
+    config.RAIZ = tmp  # o que o painel gravar vai para o config.local.toml da pasta de teste
+    pc_mod.volume_definir = lambda v: v  # nada de mexer no volume do seu PC
     ponte = None
     try:
         m, atendente = morrigan_de_teste(tmp)
@@ -200,6 +216,20 @@ def main():
             r = retangulo(h)
             ImageGrab.grab(bbox=r, all_screens=True).save(SAIDA / f"secao-{secao}.png")
         anotar(None, f"capturas das 9 seções; janela {r[2] - r[0]}x{r[3] - r[1]} em ({r[0]},{r[1]})")
+
+        # E5c: busca no histórico, barra da personalidade e habilidade desligada
+        r = atendente.atender({"pedido": "historico", "id": 1, "busca": "napoleao", "tipo": "todos", "antes": ""})
+        achadas = [t["voce"] for d in r["dados"]["dias"] for t in d["trocas"]] if r["ok"] else []
+        anotar(achadas == ["quem foi Napoleão"], f"busca \"napoleao\" no histórico achou {achadas}")
+        r = atendente.atender({"pedido": "config_mudar", "id": 2, "chave": "personalidade.sarcasmo", "valor": 4})
+        local = (tmp / "config.local.toml").read_text(encoding="utf-8") if (tmp / "config.local.toml").exists() else ""
+        anotar(r["ok"] and "sarcasmo = 4" in local and m.cfg.sarcasmo == 4, "barra do sarcasmo gravou no config de teste")
+        atendente.atender({"pedido": "config_mudar", "id": 3, "chave": "habilidades.desligadas", "valor": ["midia"]})
+        resposta = m.executor.executar(Comando("volume_definir", valor=30))
+        anotar(resposta == FRASE_DESLIGADA, f"Mídia desligada: \"volume 30\" respondeu \"{resposta}\"")
+        ponte.abrir("habilidades")
+        time.sleep(1.4)
+        ImageGrab.grab(bbox=retangulo(h), all_screens=True).save(SAIDA / "secao-habilidades-midia-desligada.png")
 
         ponte.abrir("geral")
         time.sleep(3)
