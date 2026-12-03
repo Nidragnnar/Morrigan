@@ -97,6 +97,8 @@ class Morrigan:
         # Registro em memória para o painel (E5b): nunca vai para o disco.
         from .registro import Registro
         self.registro = Registro()
+        from .historico import Historico
+        self.historico = Historico(RAIZ / "historico.jsonl")  # 30 dias, só no seu PC
         eventos.canal.assinar(self.registro.evento)
         # Painel (E5b): outro processo; lê e muda os dados só pelo Atendente.
         from .painel_atendente import Atendente
@@ -432,10 +434,26 @@ class Morrigan:
         return conversa
 
     def _anotar(self, voce: str, ela: str, acao: str = "") -> None:
-        """Conversas recentes do painel: só na memória (o "esquece..." não entra)."""
+        """Conversas recentes do painel (memória) e o histórico de 30 dias (o "esquece..." não entra)."""
         registro = getattr(self, "registro", None)
         if registro is not None:
             registro.anotar_troca(voce, ela, acao)
+        historico = getattr(self, "historico", None)
+        if historico is not None and self.cfg.historico_gravar:
+            historico.anotar(voce, ela, acao)
+
+    def _limpar_historico(self, repetir: bool = True) -> None:
+        """Tira o que passou de 30 dias; de novo a cada 24 h (em fundo, nunca atrasa a fala)."""
+        try:
+            n = self.historico.limpar_velhos()
+            if n:
+                log.info("histórico: %d trocas com mais de 30 dias apagadas", n)
+        except Exception:
+            log.exception("limpeza do histórico")
+        if repetir:
+            t = threading.Timer(24 * 3600, self._limpar_historico)
+            t.daemon = True
+            t.start()
 
     def _atender(self, frase: str) -> None:
         t0 = time.monotonic()
@@ -506,6 +524,7 @@ class Morrigan:
                  self.cfg.ollama_modelo, self.cfg.motor_voz)
         if getattr(self, "corvo", None):
             self.corvo.iniciar()
+        threading.Thread(target=self._limpar_historico, daemon=True).start()
         if getattr(self, "painel_ao_iniciar", False):
             self.abrir_painel("config")  # voltou de um "Reiniciar" do painel
         eventos.canal.publicar("assistant.started")
