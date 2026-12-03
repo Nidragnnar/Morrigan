@@ -54,7 +54,9 @@ try {
 # 2. Instalador (automático, modelo pequeno, sem atalho)
 $ti = Get-Date
 try {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File "$morrigan\ferramentas\instalar.ps1" -Automatico -SemAtalho -Modelo "qwen3:1.7b" *>&1 |
+    $extra = @()
+    if (Test-Path "$pacote\sem-webview2.txt") { $extra = @('-SemWebView2') }  # rodada do aviso do WebView2
+    & powershell -NoProfile -ExecutionPolicy Bypass -File "$morrigan\ferramentas\instalar.ps1" -Automatico -SemAtalho -Modelo "qwen3:1.7b" @extra *>&1 |
         Tee-Object -FilePath "$res\instalador.txt" | Out-Null
     $ok = $LASTEXITCODE -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe")
     Marca "instalador" $ok ("{0:N0} s, codigo {1}" -f ((Get-Date) - $ti).TotalSeconds, $LASTEXITCODE)
