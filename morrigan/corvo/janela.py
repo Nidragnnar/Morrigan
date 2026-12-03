@@ -129,6 +129,7 @@ class Corvo:
         self._visual = Visual.IDLE
         self._fez = False            # já voou por este "pensando"/"executando"
         self._escondido_no_jogo = False
+        self._pousando_perto = False
         self._apertado: tuple | None = None
         self._arrastou = False
         self.proximo_voo = agora + self.plan.espera_ocio()
@@ -150,12 +151,19 @@ class Corvo:
     def _ler(self, entrada: TextIO) -> None:
         try:
             for linha in entrada:
-                msg = validar(linha.strip())
+                try:
+                    msg = validar(linha.strip())
+                except Exception as e:  # uma linha estranha não pode parar a leitura
+                    log.warning("mensagem ignorada: %s", type(e).__name__)
+                    continue
                 if msg:
                     self.fila.put(msg)
+                else:
+                    log.info("mensagem inválida ignorada (%d bytes)", len(linha))
         except (OSError, ValueError):
             pass
-        self.fila.put(None)  # fim da entrada: a Morrigan fechou (ou morreu)
+        finally:
+            self.fila.put(None)  # fim da entrada: a Morrigan fechou (ou morreu)
 
     def _drenar(self, agora: float) -> None:
         while True:
@@ -165,23 +173,32 @@ class Corvo:
                 return
             if msg is None:
                 self.maq.esconder()
-            else:
+                continue
+            try:
                 self.maq.receber(msg, agora)
+            except Exception as e:
+                log.warning("evento ignorado: %s", type(e).__name__)
 
     def _vigiar_fila(self) -> None:
         # a cada 100 ms: reage logo a "ouvindo"/"falando" mesmo pousado a 2 quadros/s
-        if not self.fila.empty():
-            agora = self.relogio()
-            self._drenar(agora)
-            if self.maq.atual(agora) is not self._visual and self._tique_id:
-                self.raiz.after_cancel(self._tique_id)
-                self._tique()
+        try:
+            if not self.fila.empty():
+                agora = self.relogio()
+                self._drenar(agora)
+                if self.maq.atual(agora) is not self._visual and self._tique_id:
+                    self.raiz.after_cancel(self._tique_id)
+                    self._tique()
+        except tk.TclError:
+            return  # janela fechada
+        except Exception:
+            log.exception("vigiar fila")
         self.raiz.after(100, self._vigiar_fila)
 
     def _reler_monitores(self) -> None:
         try:
             self.plan.monitores = self._monitores()
             if not self.fase:
+                self._escalar_mantendo_pes()
                 self.pos = self.plan.dentro(self.pos, self.w, self.pe)
         except Exception as e:
             log.warning("monitores: %s", e)
@@ -196,6 +213,13 @@ class Corvo:
             self.w = round(sprites.LARGURA * f)
             self.h = round(sprites.ALTURA * f)
             self.pe = round(sprites.PE * f)
+
+    def _escalar_mantendo_pes(self) -> None:
+        """Mudou de monitor (outra escala): o corvo muda de tamanho com os pés no mesmo lugar."""
+        antigo = self.pe
+        self._escalar(self.pos)
+        if self.pe != antigo:
+            self.pos = self.plan.dentro((self.pos[0], self.pos[1] + antigo - self.pe), self.w, self.pe)
 
     def _quadros(self, nome: str) -> list[tk.PhotoImage]:
         chave = (nome, self.f, not self.direita)
@@ -226,9 +250,17 @@ class Corvo:
             self._desenhar()
         except tk.TclError:
             return
+        except Exception:
+            log.exception("tique")  # um erro não pode congelar o corvo
         self._tique_id = self.raiz.after(1000 // self._ritmo(), self._tique)
 
     def _passo(self, vis: Visual, agora: float) -> bool:
+        if self.fase == "voando" and vis in (Visual.LISTENING, Visual.SPEAKING) and not self._pousando_perto:
+            # chamaram no meio do voo: desce ali mesmo, em vez de terminar o caminho
+            self._pousando_perto = True
+            base = self.plan._monitor_de(self.pos).area[3]
+            alvo = self.plan.dentro((self.pos[0], base - self.pe), self.w, self.pe)
+            self.trajeto = self.plan.trajeto(self.pos, alvo, self.w, self.pe)[1:]
         if self.fase:
             return self._voar_passo()
         if vis is Visual.DISABLED:
@@ -320,7 +352,8 @@ class Corvo:
                 self.fase, self.anim, self.q = "pousando", "pousando", 0
         elif self.fase == "pousando" and self.q >= sprites.ANIMACOES["pousando"]:
             self.fase, self.anim, self.q = None, "parado", 0
-            self._escalar(self.pos)
+            self._pousando_perto = False
+            self._escalar_mantendo_pes()
         return True
 
     def _sair(self) -> None:

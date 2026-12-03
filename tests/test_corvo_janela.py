@@ -146,3 +146,41 @@ def test_nao_usa_topmost_do_tk():
 
     from morrigan.corvo import janela
     assert '"-topmost"' not in inspect.getsource(janela)
+
+
+# ----- correções da revisão final -----
+
+DOIS = [Monitor(0, 0, 1920, 1080, area=(0, 0, 1920, 1040), escala=1.5, principal=True),
+        Monitor(1920, 0, 1920, 1080, area=(1920, 0, 3840, 1040), escala=1.0)]
+
+
+def test_evento_quebrado_nao_para_o_laco(raiz, tmp_path):
+    c, _ = _corvo(raiz, tmp_path)
+    c.fila.put({"evento": "assistant.game_mode_changed"})  # sem "ligado" (passou da validação)
+    c._vigiar_fila()
+    c.fila.put({"evento": "assistant.game_mode_changed"})
+    c._tique()
+    assert c._tique_id is not None  # reagendou
+
+
+def test_pouso_em_monitor_de_outra_escala_mantem_os_pes(raiz, tmp_path):
+    op = Opcoes(posicao=tmp_path / "corvo.json")
+    c = Corvo(raiz, io.StringIO(""), io.StringIO(), op, monitores=lambda: DOIS, mostrar=False)
+    pe_antigo = c.pe
+    c.pos = (2500, 1040 - pe_antigo)  # chegou ao monitor de 100% com os pés do de 150%
+    c._escalar_mantendo_pes()
+    assert c.pe != pe_antigo and c.pos[1] + c.pe == 1040
+
+
+def test_ouvir_no_meio_do_voo_pousa_perto(raiz, tmp_path):
+    from morrigan.corvo.estados import Visual
+    c, _ = _corvo(raiz, tmp_path)
+    c.pos = (200, 1040 - c.pe)
+    c._voar_para((1700, 1040 - c.pe))
+    c.fase, c.anim = "voando", "voando"
+    for _ in range(5):
+        c._voar_passo()
+    longe = len(c.trajeto)
+    c._passo(Visual.LISTENING, time.monotonic())
+    assert len(c.trajeto) < longe
+    assert c.trajeto[-1][1] + c.pe == 1040 and abs(c.trajeto[-1][0] - c.pos[0]) < 200

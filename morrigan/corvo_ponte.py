@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import queue
 import subprocess
 import sys
 import threading
@@ -24,6 +25,60 @@ QUEDAS, JANELA = 3, 300.0
 LEMBRAR = ("assistant.state_changed", "assistant.game_mode_changed")  # repetidos ao reabrir
 
 
+class _Entrada:
+    """Escreve no corvo numa thread própria: um corvo pendurado nunca segura quem publica
+    (laço principal, executor, modo jogo)."""
+
+    LIMITE = 100
+
+    def __init__(self, p) -> None:
+        self.p = p
+        self.fila: queue.Queue = queue.Queue(maxsize=self.LIMITE)
+        self.falhou = threading.Event()
+        self._t = threading.Thread(target=self._escrever, daemon=True)
+        self._t.start()
+
+    def mandar(self, evento: dict) -> None:
+        try:
+            self.fila.put_nowait(evento)
+        except queue.Full:
+            pass  # o corvo não está lendo: descarta (o próximo estado chega de novo)
+
+    def _escrever(self) -> None:
+        while True:
+            ev = self.fila.get()
+            try:
+                if ev is None:
+                    self.p.stdin.close()  # fim da entrada: o corvo voa para fora e termina
+                    return
+                self.p.stdin.write((json.dumps(ev, ensure_ascii=False) + "\n").encode("utf-8"))
+                self.p.stdin.flush()
+            except (OSError, ValueError):
+                self.falhou.set()
+                if ev is None:
+                    return
+            finally:
+                self.fila.task_done()
+
+    def fechar(self, espera: float = 0.5) -> None:
+        while True:
+            try:
+                self.fila.put_nowait(None)
+                break
+            except queue.Full:  # abre espaço para o aviso de fim
+                try:
+                    self.fila.get_nowait()
+                    self.fila.task_done()
+                except queue.Empty:
+                    pass
+        self._t.join(espera)
+
+    def esperar(self, timeout: float) -> None:
+        fim = time.monotonic() + timeout
+        while self.fila.unfinished_tasks and time.monotonic() < fim:
+            time.sleep(0.01)
+
+
 def _python() -> str:
     """pythonw ao lado do python atual: o corvo abre sem janela de console."""
     w = Path(sys.executable).with_name("pythonw.exe")
@@ -37,6 +92,7 @@ class PonteCorvo:
         self.cfg, self.ao_pedido = cfg, ao_pedido
         self._abrir_fn, self._relogio = abrir, relogio
         self._proc = None
+        self._entrada: _Entrada | None = None
         self._quedas: list[float] = []
         self._ultimos: dict[str, dict] = {}
         self._trava = threading.RLock()
@@ -59,8 +115,9 @@ class PonteCorvo:
         t = threading.Thread(target=self._ouvir, args=(p,), daemon=True)
         t.start()
         self._leitores.append(t)
-        for ev in self._ultimos.values():  # o corvo novo já nasce no estado certo
-            self._escrever(p, ev)
+        self._entrada = _Entrada(p)
+        for ev in list(self._ultimos.values()):  # o corvo novo já nasce no estado certo
+            self._entrada.mandar(ev)
         log.info("corvo aberto")
         return p
 
@@ -70,32 +127,25 @@ class PonteCorvo:
                 self._quedas = []
                 self._proc = self._abrir()
 
-    @staticmethod
-    def _escrever(p, evento: dict) -> bool:
-        try:
-            p.stdin.write((json.dumps(evento, ensure_ascii=False) + "\n").encode("utf-8"))
-            p.stdin.flush()
-            return True
-        except (OSError, ValueError):
-            return False
-
     def receber(self, evento: dict) -> None:
-        """Assinante do canal de eventos."""
-        if evento.get("evento") in LEMBRAR:
-            self._ultimos[evento["evento"]] = evento
+        """Assinante do canal de eventos. Nunca espera o corvo: só põe na fila da escrita."""
         with self._trava:
+            if evento.get("evento") in LEMBRAR:
+                self._ultimos[evento["evento"]] = evento
             p = self._proc
             if p is None:
                 return
-            if p.poll() is not None or not self._escrever(p, evento):
-                self._caiu()
+            if p.poll() is not None or (self._entrada and self._entrada.falhou.is_set()):
+                self._caiu()  # o novo recebe o estado lembrado ao abrir
+                return
+            self._entrada.mandar(evento)
 
     def _caiu(self) -> None:
         agora = self._relogio()
         self._quedas = [t for t in self._quedas if agora - t < JANELA] + [agora]
         if len(self._quedas) > QUEDAS:
             log.warning("o corvo caiu %d vezes em 5 minutos: desisti do corvo", len(self._quedas))
-            self._proc = None
+            self._proc, self._entrada = None, None
             return
         log.warning("o corvo caiu; abrindo de novo")
         self._proc = self._abrir()  # o novo recebe o estado atual ao abrir
@@ -107,15 +157,20 @@ class PonteCorvo:
                     continue
                 try:
                     d = json.loads(linha)
+                    pedido = d.get("pedido") if isinstance(d, dict) and set(d) == {"pedido"} else None
+                    if isinstance(pedido, str) and pedido in PEDIDOS:
+                        self.ao_pedido(pedido)
                 except ValueError:
                     continue
-                if isinstance(d, dict) and set(d) == {"pedido"} and d["pedido"] in PEDIDOS:
-                    try:
-                        self.ao_pedido(d["pedido"])
-                    except Exception:
-                        log.exception("pedido do corvo")
+                except Exception:  # uma linha estranha não pode parar a escuta dos cliques
+                    log.exception("pedido do corvo")
         except (OSError, ValueError):
             pass
+
+    def esperar_escrita(self, timeout: float) -> None:
+        """Para os testes: espera a fila de escrita esvaziar."""
+        if self._entrada:
+            self._entrada.esperar(timeout)
 
     def esperar_leitura(self, timeout: float) -> None:
         """Para os testes: espera as threads de leitura terminarem."""
@@ -123,12 +178,9 @@ class PonteCorvo:
             t.join(timeout)
 
     def _fechar(self) -> None:
-        p, self._proc = self._proc, None
-        if p is not None:
-            try:
-                p.stdin.close()  # fim da entrada: o corvo voa para fora e termina
-            except (OSError, ValueError):
-                pass
+        e, self._proc, self._entrada = self._entrada, None, None
+        if e is not None:
+            e.fechar()  # fim da entrada: o corvo voa para fora e termina
 
     def mostrar(self, ligar: bool) -> None:
         """Bandeja, voz ou o menu do corvo: grava a escolha e abre/fecha o corvo."""
