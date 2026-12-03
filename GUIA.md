@@ -126,15 +126,50 @@ Um corvo pousa em cima da barra de tarefas e acompanha a Morrigan:
 | fazendo algo demorado | voa para outro lugar |
 | no modo jogo | vai para o canto de baixo à direita e fica quieto |
 
-- **Clique nele**: ela ouve (como o Ctrl+Alt+M). Clicar enquanto ela fala a cala.
+- **Clique nele**: abre o painel (abaixo).
 - **Arraste**: ele fica onde você soltar, quieto, até você mandar voar. Ao abrir, ele volta para lá.
-- **Botão direito**: "Esconder o corvo", "Ficar quieto aqui" e "Voar".
+- **Botão direito**: "Ouvir" (como o Ctrl+Alt+M; enquanto ela fala, a cala), "Esconder o corvo",
+  "Ficar quieto aqui" e "Voar".
 - **Pela voz**: "esconde o corvo" / "mostra o corvo". No ícone perto do relógio: "Mostrar o corvo".
 - O corvo nunca rouba o foco da janela em que você está e o clique passa pelo espaço vazio em volta dele.
 
 Ajustes em `[corvo]`: `tamanho` (1 pequeno, 2 médio, 3 grande), `velocidade` (`devagar`, `normal`,
 `rapido`), `frequencia` (quanto troca de lugar: `calmo`, `normal`, `agitado`) e `no_jogo`
 (`canto` ou `esconder`). Esconder ou mostrar pela voz, menu ou ícone fica gravado.
+Também dá para mudar tudo isso no painel, em Configurações, sem reiniciar.
+
+## O painel
+
+Uma janela da Morrigan onde você vê o que ela está fazendo e ajusta as coisas sem abrir o
+`config.toml`. Para abrir: **clique no corvo**, **"Abrir o painel"** no menu do ícone perto do
+relógio (ou um clique no ícone), ou diga **"Morrigan, abre o painel"**. Se já estiver aberto, ele só
+vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
+
+| Seção | O que tem |
+|---|---|
+| Visão geral | o vitral com o corvo e o estado dela ao vivo; cérebro, Ollama, voz, modo jogo, microfone, saída, corvo, desde quando está acordada; próximos lembretes; o que ela fez há pouco; quanto ela gasta do PC |
+| Memórias | o que ela sabe de você: procurar, filtrar por assunto, editar, esquecer uma ou todas (pede confirmação) |
+| Conversas | as últimas trocas, com a hora e o comando que ela usou |
+| Personalidade | sóbria, discreta ou afiada, com um exemplo de cada e "Ouvir um exemplo"; vale na hora |
+| Voz e áudio | motor, voz, velocidade e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir |
+| Habilidades | as 10 habilidades, com uma frase de exemplo de cada (só leitura) |
+| Lembretes e rotinas | cancelar lembretes, alarmes e timers; criar um lembrete ("amanhã às 9", "daqui a 20 minutos", "todo dia às 15"); rodar suas rotinas |
+| Configurações | como chamar, atalho, cérebro, cidade do clima, modo jogo automático, abrir com o Windows e as opções do corvo |
+| Diagnóstico | como estão Ollama, microfone, saída, corvo e a própria Morrigan; erros recentes; quantas vezes ela não entendeu hoje; últimos comandos; "Copiar relatório" para mandar a quem te ajuda |
+
+- O que muda na hora vale na hora. Como chamar, atalho, cérebro, voz e microfone só valem depois
+  de reiniciar: o painel mostra **"Reiniciar a Morrigan para aplicar"** com o botão, e volta aberto
+  em Configurações.
+- O painel grava pela própria Morrigan, nos mesmos arquivos e do mesmo jeito que a voz: não tem
+  perigo de mexer no painel e falar com ela ao mesmo tempo. Tudo vai para o `config.local.toml`;
+  o `config.toml` fica como está.
+- **Conversas ficam só na memória do programa**: as últimas 10 trocas, cada uma some depois de 30
+  minutos, tudo some ao fechar ou reiniciar, e "esquece o que eu acabei de falar" apaga de lá também.
+  Nada disso vai para o disco.
+- O Diagnóstico mostra só nomes de ações e tipos de erro, nunca o que você falou.
+- O painel usa o **WebView2**, que já vem no Windows 11. Se ele faltar, o painel não abre (fica
+  anotado no `painel.log`) e a Morrigan segue normal.
+- Fechado, o painel não gasta nada: ele é um programa à parte que só existe com a janela aberta.
 
 ## Rotinas e comandos seus
 
@@ -185,7 +220,8 @@ O registro guarda até 1 MB e mais 3 arquivos antigos (`morrigan.log.1` a `.3`).
 
 Ficam só no seu PC, na pasta da Morrigan, e não vão para o GitHub nem para o pacote dos amigos:
 `lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você), `conversa.json` (a conversa
-recente, apagada depois de 30 min sem falar), `corvo.json` (onde você deixou o corvo) e `morrigan.log` (registro).
+recente, apagada depois de 30 min sem falar), `corvo.json` (onde você deixou o corvo), `painel.json` (tamanho e
+lugar da janela do painel), `morrigan.log` e `painel.log` (registros).
 A memória entra nas conversas com o cérebro, que também roda no seu PC.
 
 ## Mandar para amigos

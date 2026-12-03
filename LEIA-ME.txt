@@ -28,6 +28,8 @@ COMO USAR
 - Espere ela dizer "Morrigan pronta". Aparece um ícone "M" perto do relógio.
 - Fale: "Morrigan, que horas são?"
 - Ou aperte Ctrl+Alt+M, espere o bipe e fale o pedido.
+- Clique no corvo (ou diga "Morrigan, abre o painel") para abrir o painel:
+  lá você vê e muda memórias, lembretes, voz e configurações.
 - Para sair: "tchau Morrigan", ou clique com o botão direito no "M" > Sair.
 
 O QUE ELA SABE FAZER: veja o arquivo GUIA.md (abre no Bloco de Notas).

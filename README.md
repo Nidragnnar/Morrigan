@@ -24,7 +24,8 @@ Versão atual: **0.3.0**
 | Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("modo trabalho"), comandos seus |
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
-| Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando); clique nele e ela ouve |
+| Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando) |
+| Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias, conversas recentes, personalidade, voz, lembretes, configurações e diagnóstico, sem abrir o `config.toml` |
 
 A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 
@@ -87,8 +88,10 @@ As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` 
   com caixa de som (sem fone), use `[ouvido] interromper_com_voz = false`.
 - **Bipes:** subindo = ouvindo · descendo = entendi · três bipes = timer ou lembrete.
 - **Ícone M** perto do relógio: a cor mostra o estado (azul esperando, verde ouvindo, amarelo pensando,
-  roxo falando). O menu tem próximos lembretes, configuração, guia, registro, iniciar com o Windows,
-  reiniciar e sair.
+  roxo falando). O menu tem o painel, próximos lembretes, configuração, guia, registro, iniciar com
+  o Windows, reiniciar e sair.
+- **Painel:** clique no corvo, "Abrir o painel" no ícone ou "Morrigan, abre o painel"
+  (veja o [GUIA.md](GUIA.md#o-painel)).
 - **Sair:** "tchau Morrigan" ou "Sair" no menu.
 
 ## Configuração
@@ -116,7 +119,7 @@ Depois de editar, use **Reiniciar** no menu do ícone ou diga "Morrigan, reinici
 ### Seus dados (fora do git e do pacote dos amigos)
 
 `config.local.toml`, `lembretes.json`, `memoria.json`, `conversa.json`, `corvo.json` (onde você deixou o corvo),
-`morrigan.log` (até 1 MB + 3 antigos) e `corvo.log`.
+`painel.json` (lugar da janela do painel), `morrigan.log` (até 1 MB + 3 antigos), `corvo.log` e `painel.log`.
 
 ## Como funciona
 
@@ -151,8 +154,13 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `clima.py`, `info.py`, `musica.py` | clima, cotações, notícias, mídia tocando |
 | `bandeja.py` | ícone, menu e notificações (segue o canal de eventos) |
 | `eventos.py` | canal de eventos do núcleo: `assistant.state_changed`, `listening`, `thinking`, `speaking`, `command_started/finished`, `game_mode_changed`, `error`, `started/stopped`. Só estados e nomes de ação, nunca o que você disse |
-| `corvo_ponte.py` | abre o corvo (`pythonw -m morrigan.corvo`), manda os eventos em linhas JSON e aceita só dois pedidos de volta: `ouvir` e `esconder`; reabre até 3 vezes em 5 min se ele cair |
+| `corvo_ponte.py` | abre o corvo (`pythonw -m morrigan.corvo`), manda os eventos em linhas JSON e aceita só três pedidos de volta: `painel` (clique), `ouvir` e `esconder` (menu); reabre até 3 vezes em 5 min se ele cair |
 | `corvo/` | o corvo, em outro processo: janela Tkinter transparente (cor-chave, o clique passa pelo vazio), fora da barra de tarefas, sem roubar o foco, ciente do DPI de cada monitor. `mensagens.py` confere o que chega, `estados.py` escolhe a animação, `voo.py` escolhe poleiro e trajeto, `sprites.py` reduz os quadros. Sai sozinho quando a entrada fecha (a Morrigan fechou ou morreu) |
+| `painel_ponte.py` | abre o painel (`pythonw -m morrigan.painel`) quando você pede; se já está aberto, só traz para a frente. Repassa os eventos e atende os pedidos da página, cada um conferido contra a lista de `painel/mensagens.py` |
+| `painel_atendente.py` | o lado da Morrigan que lê e muda o que o painel pede, pelas mesmas funções da voz (memória, agenda, `salvar_valor`); o painel nunca abre os arquivos de dados |
+| `painel/` | o painel, em outro processo: janela pywebview + WebView2 com a página de `painel/web/` (HTML, CSS e JS sem nada da internet, fontes embutidas). `opcoes.py` é a lista branca do que dá para mudar e como conferir cada valor. Uma instância só; fecha sozinho quando a Morrigan fecha |
+| `registro.py` | o que o painel mostra de "agora": as últimas 10 conversas (só na memória, 30 min), ações, erros e "não entendi"; nunca vai para o disco |
+| `consumo.py` | processador e memória de um processo (Visão geral e Diagnóstico) |
 | `config.py` | leitura de `config.toml` + `config.local.toml` |
 
 Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoes`, `memoria`,
@@ -256,6 +264,8 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
 | `montar_corvo.py` | junta os quadros do corvo (`amostras/corvo_morrigan/`) nas folhas de `morrigan/corvo/sprites/` e gera a prévia animada |
 | `teste_corvo.py` | corvo com a janela de verdade: estilos, clique atravessando, foco, CPU, memória, saída quando a Morrigan morre |
+| `teste_painel.py` | painel com a janela de verdade: abre, troca as seções com capturas, mede memória, confere que fecha junto e não deixa processo para trás (faz cópia dos seus dados antes e devolve depois) |
+| `fontes_painel.py` | baixa de novo as fontes do painel (licença OFL) do repositório google/fonts |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
 | `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas |
@@ -285,6 +295,7 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 - Interromper pela voz foi medido com voz sintetizada; com caixa de som (sem fone) ela pode se ouvir.
 - O corvo só foi testado com um monitor (100%); dois monitores e escalas diferentes estão cobertos por testes sem tela.
 - Com a barra de tarefas em "ocultar automaticamente", o corvo pousa na altura dela mesmo quando ela está escondida.
+- O painel precisa do WebView2 (já vem no Windows 11; no 10 pode faltar). Sem ele, o painel não abre e a Morrigan segue normal.
 - Feito e testado só no Windows 11.
 
 ## Créditos
@@ -293,6 +304,8 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) ·
 [Ollama](https://ollama.com) e [Qwen3](https://huggingface.co/Qwen) · [pystray](https://github.com/moses-palmer/pystray) (LGPL-3.0) ·
 [pycaw](https://github.com/AndreMiras/pycaw), [keyboard](https://github.com/boppreh/keyboard), [sounddevice](https://github.com/spatialaudio/python-sounddevice) (MIT) ·
+[pywebview](https://pywebview.flowrl.com) (BSD-3) · fontes IM Fell English, Alegreya e Alegreya Sans
+([SIL Open Font License](https://openfontlicense.org), licenças em `morrigan/painel/web/fontes/`) ·
 [Open-Meteo](https://open-meteo.com), [AwesomeAPI](https://docs.awesomeapi.com.br) e o RSS do [g1](https://g1.globo.com).
 
 ## Licença
