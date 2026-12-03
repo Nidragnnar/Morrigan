@@ -205,7 +205,7 @@ def test_voz_testar_recusa_enquanto_fala(m):
 def test_voz_testar_mesma_voz_usa_a_dela(m):
     _pede(_at(m, voz_teste=lambda c, f: pytest.fail("não devia criar outra voz")),
           "voz_testar", motor="piper", voz="vozes/pt_BR-faber-medium.onnx", velocidade=0.95)
-    _espera(lambda: m.voz.falas)
+    m._dar_avisos()  # o laço principal fala
     assert m.voz.falas
 
 
@@ -222,7 +222,7 @@ def test_voz_testar_outra_voz_usa_motor_temporario(m):
 def test_personalidade_exemplo_fala(m):
     r = _pede(_at(m), "personalidade_exemplo", jeito="sobria")
     assert r["ok"] and r["dados"]["frase"]
-    _espera(lambda: m.voz.falas)
+    m._dar_avisos()
     assert m.voz.falas == [r["dados"]["frase"]]
 
 
