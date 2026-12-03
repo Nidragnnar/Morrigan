@@ -177,3 +177,23 @@ def test_app_pedido_esconder(tmp_path):
     m._mostrar_corvo = chamadas.append
     m._pedido_corvo("esconder")
     assert chamadas == [False]
+
+
+def test_reabrir_fecha_o_antigo_e_abre_com_as_opcoes_novas():
+    # painel mudou o tamanho: o corvo é reaberto e já recebe o estado lembrado
+    cfg = Config()
+    p, abertos, _ = _ponte(cfg)
+    p.iniciar()
+    p.receber({"evento": "assistant.state_changed", "estado": "pensando"})
+    cfg.corvo_tamanho = 3
+    p.reabrir()
+    p.esperar_escrita(1)
+    assert len(abertos) == 2 and abertos[0][1].fechado
+    assert abertos[1][0][abertos[1][0].index("--tamanho") + 1] == "3"
+    assert {"evento": "assistant.state_changed", "estado": "pensando"} in abertos[1][1].linhas()
+
+
+def test_reabrir_sem_corvo_nao_abre():
+    p, abertos, _ = _ponte(Config())
+    p.reabrir()
+    assert abertos == []

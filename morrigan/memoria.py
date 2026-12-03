@@ -151,6 +151,21 @@ class Memoria:
             self._salvar()
             return [x["texto"] for x in fora]
 
+    def esquecer_exato(self, texto: str) -> bool:
+        """Apaga só o fato com exatamente este texto (painel). False se não havia."""
+        with self._trava:
+            fora = [x for x in self.fatos if x["texto"] == texto]
+            if not fora:
+                return False
+            self.fatos = [x for x in self.fatos if x not in fora]
+            self._salvar()
+            return True
+
+    def listar(self) -> list[dict]:
+        """Cópia dos fatos (texto, assunto, quando), na ordem em que foram guardados."""
+        with self._trava:
+            return [dict(f) for f in self.fatos]
+
     def esquecer_ultima(self, minutos: int = 10) -> str | None:
         """Apaga a lembrança guardada nos últimos minutos (None se não houver)."""
         limite = (self.relogio() - timedelta(minutes=minutos)).isoformat(timespec="seconds")
