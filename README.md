@@ -293,7 +293,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `fontes_painel.py` | baixa de novo as fontes do painel (licença OFL) do repositório google/fonts |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
-| `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas |
+| `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas. `-SemWebView2` simula a falta do WebView2; `-Anterior X.zip` testa a atualização: instala a versão do zip, cria memória, lembrete, histórico e ajustes, põe a nova por cima e confere que nada se perdeu |
 
 ### Desempenho medido
 

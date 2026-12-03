@@ -98,7 +98,9 @@ def _():
     from morrigan.roteador import interpretar
     from morrigan.config import Config
     from morrigan.executor import Executor
-    ex = Executor(Config(), [], perguntar=lambda p: "")
+    cfg = Config()
+    cfg.personalidade = "sobria"  # sem comentário sorteado ("Fácil. Dá 391.")
+    ex = Executor(cfg, [], perguntar=lambda p: "")
     ex.agenda.parar()
     conta = ex.executar(interpretar("quanto é 17 vezes 23"))
     assert conta == "Dá 391.", conta
