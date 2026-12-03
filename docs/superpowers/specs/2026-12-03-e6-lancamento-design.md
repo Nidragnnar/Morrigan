@@ -54,7 +54,7 @@ inclusive no painel.
 - Instalador `.exe` (Inno Setup e afins). Continua o `instalar.bat`.
 - Problemas menores que só aparecem por dentro: threads ociosas, "última resposta" contando a
   fala, corrida rara do "esquecer tudo" com a voz, o atendente rechecando `PEDIDOS`.
-- Trocar o GIF do corvo. Depende da sua resposta sobre a origem e a licença.
+- Trocar o GIF do corvo: não precisa, ele é seu (gerado por IA).
 
 ## Restrições
 
@@ -63,7 +63,6 @@ inclusive no painel.
 - Backup dos seus dados antes de qualquer teste que grave neles.
 - Nada é publicado (Release, push da tag) sem o seu ok.
 
-## Risco aberto
+## GIF do corvo (resolvido)
 
-- **GIF do corvo:** a origem e a licença ainda não foram confirmadas. Ele já está no repositório
-  desde a E5a; a Release o espalha mais. Fica registrado na lista do que falta antes de publicar.
+- Você confirmou em 03/12: o corvo é seu, gerado por IA. Não bloqueia mais a Release.
