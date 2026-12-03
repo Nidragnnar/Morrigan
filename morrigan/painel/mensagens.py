@@ -54,8 +54,8 @@ _LEITURAS = ("resumo", "memorias", "conversas", "lembretes", "rotinas", "config"
 # pedido -> campo -> conferência (todo pedido tem também "id")
 PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     **{nome: {} for nome in _LEITURAS},
-    "memoria_editar": {"antigo": _texto(500), "novo": _texto(500)},
-    "memoria_esquecer": {"texto": _texto(500)},
+    "memoria_editar": {"antigo": _texto(1500), "novo": _texto(1500)},
+    "memoria_esquecer": {"texto": _texto(1500)},
     "memoria_esquecer_tudo": {},
     "lembrete_criar": {"texto": _texto(200), "quando": _texto(60)},
     "lembrete_cancelar": {"item": _inteiro_positivo},

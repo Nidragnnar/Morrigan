@@ -25,7 +25,7 @@ TIPOS = ("todos", "comandos", "conversas")
 def _troca(linha: str) -> Troca | None:
     try:
         d = json.loads(linha)
-        return Troca(datetime.fromisoformat(d["hora"]), str(d["voce"]), str(d["ela"]), str(d.get("acao", "")))
+        return Troca(datetime.fromisoformat(d["hora"]).replace(tzinfo=None), str(d["voce"]), str(d["ela"]), str(d.get("acao", "")))
     except (ValueError, KeyError, TypeError):
         return None
 

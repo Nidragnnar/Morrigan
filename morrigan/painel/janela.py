@@ -5,6 +5,7 @@ A página só fala com o Python pela Api (js_api): cada pedido é conferido ante
 
 from __future__ import annotations
 
+import ctypes
 import itertools
 import json
 import logging
@@ -18,6 +19,25 @@ log = logging.getLogger(__name__)
 
 PAGINA = Path(__file__).with_name("web") / "index.html"
 SEM_RESPOSTA = {"ok": False, "erro": "A Morrigan não respondeu."}
+MAXIMO_COPIAR = 20_000  # caracteres
+CF_UNICODETEXT, GMEM_MOVEABLE = 13, 0x0002
+
+
+def _cb():
+    """user32 e kernel32 com os tipos certos (ponteiros de 64 bits)."""
+    from ctypes import wintypes
+    u32, k32 = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+    u32.OpenClipboard.argtypes = [wintypes.HWND]
+    u32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+    u32.SetClipboardData.restype = wintypes.HANDLE
+    k32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+    k32.GlobalAlloc.restype = wintypes.HGLOBAL
+    k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    k32.GlobalLock.restype = ctypes.c_void_p
+    k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    k32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+    k32.GlobalFree.restype = wintypes.HGLOBAL
+    return u32, k32
 
 
 class Ponte:
@@ -97,6 +117,33 @@ class Api:
         if validar_pedido(linha) is None:
             return {"ok": False, "erro": "Pedido recusado."}
         return self._ponte.pedir(nome, campos, espera=8.0 if nome == "diagnostico" else 5.0)
+
+    def copiar(self, texto) -> bool:
+        """'Copiar relatório': a página não copia sozinha (CSP), então copia daqui."""
+        if not isinstance(texto, str):
+            return False
+        dados = (texto[:MAXIMO_COPIAR] + "\0").encode("utf-16-le")
+        try:
+            u32, k32 = _cb()
+            if not u32.OpenClipboard(None):
+                return False
+            try:
+                u32.EmptyClipboard()
+                h = k32.GlobalAlloc(GMEM_MOVEABLE, len(dados))
+                if not h:
+                    return False
+                ptr = k32.GlobalLock(h)
+                ctypes.memmove(ptr, dados, len(dados))
+                k32.GlobalUnlock(h)
+                if not u32.SetClipboardData(CF_UNICODETEXT, h):
+                    k32.GlobalFree(h)  # o Windows não ficou com ela
+                    return False
+                return True
+            finally:
+                u32.CloseClipboard()
+        except Exception:
+            log.warning("copiar falhou", exc_info=True)
+            return False
 
     def registrar_erro(self, texto) -> None:
         """Erro de script na página: só vai para o painel.log (nunca para a Morrigan)."""

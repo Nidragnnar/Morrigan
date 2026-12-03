@@ -103,7 +103,7 @@ class Morrigan:
         # Painel (E5b): outro processo; lê e muda os dados só pelo Atendente.
         from .painel_atendente import Atendente
         from .painel_ponte import PontePainel
-        self.painel = PontePainel(cfg, Atendente(self))
+        self.painel = PontePainel(cfg, Atendente(self), avisar=self._avisar)
         eventos.canal.assinar(self.painel.receber)
         self.painel_ao_iniciar = False  # --abrir-painel: reiniciada pelo painel
 
