@@ -17,7 +17,7 @@ from typing import Any, Callable
 
 from .config import RAIZ, Config
 from .corvo_ponte import _Entrada, _python
-from .painel.mensagens import MAXIMO, MAXIMO_RESPOSTA, SECOES, validar_pedido
+from .painel.mensagens import CODIGO_SEM_WEBVIEW2, MAXIMO, MAXIMO_RESPOSTA, SECOES, validar_pedido
 
 log = logging.getLogger(__name__)
 
@@ -95,8 +95,14 @@ class PontePainel:
                     log.exception("pedido do painel")
         except (OSError, ValueError):
             pass
-        # Morreu logo sem pedir nada (a página nem carregou): quase sempre falta o WebView2.
-        if not respondeu and not self._parando and self._relogio() - inicio < MORTE_RAPIDA:
+        # Avisa se faltou o WebView2 (o painel diz pelo código de saída) ou se ele quebrou logo,
+        # sem a página pedir nada. Saída 0 (você fechou, ou já havia um painel) nunca avisa.
+        try:
+            codigo = p.wait(timeout=5)
+        except Exception:
+            codigo = None
+        quebrou = codigo not in (0, None) and not respondeu and self._relogio() - inicio < MORTE_RAPIDA
+        if not self._parando and (codigo == CODIGO_SEM_WEBVIEW2 or quebrou):
             log.warning("o painel fechou sem abrir a página")
             if self._avisar is not None:
                 try:

@@ -12,6 +12,7 @@ import logging
 import sys
 
 from ..config import RAIZ
+from .mensagens import CODIGO_SEM_WEBVIEW2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,10 +33,14 @@ def main(argv: list[str] | None = None) -> int:
                if sys.stdin else io.StringIO(""))
     saida = (io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", line_buffering=True)
              if sys.stdout else io.StringIO())
+    from .janela import SemWebView2, abrir
     try:
-        from .janela import abrir
         log.info("painel abrindo")
         abrir(entrada, saida, a.secao, RAIZ / "painel.json")
+    except SemWebView2:
+        log.warning("o painel não abriu: falta o WebView2 Runtime da Microsoft; "
+                    "para instalar: https://go.microsoft.com/fwlink/p/?LinkId=2124703")
+        return CODIGO_SEM_WEBVIEW2
     except Exception:
         log.exception("o painel não abriu. Ele precisa do WebView2 Runtime da Microsoft (já vem no Windows 11); "
                       "para instalar: https://go.microsoft.com/fwlink/p/?LinkId=2124703")

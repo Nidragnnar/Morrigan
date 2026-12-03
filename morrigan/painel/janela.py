@@ -10,6 +10,7 @@ import itertools
 import json
 import logging
 import threading
+import time
 from pathlib import Path
 from typing import Callable, TextIO
 
@@ -21,6 +22,40 @@ PAGINA = Path(__file__).with_name("web") / "index.html"
 SEM_RESPOSTA = {"ok": False, "erro": "A Morrigan não respondeu."}
 MAXIMO_COPIAR = 20_000  # caracteres
 CF_UNICODETEXT, GMEM_MOVEABLE = 13, 0x0002
+
+
+class SemWebView2(RuntimeError):
+    """Falta o WebView2: sem ele o pywebview cai no motor do Internet Explorer e a página quebra."""
+
+
+_CHAVES_WEBVIEW2 = (
+    ("HKEY_LOCAL_MACHINE", r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"),
+    ("HKEY_LOCAL_MACHINE", r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"),
+    ("HKEY_CURRENT_USER", r"Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"),
+)
+
+
+def _ler_pv() -> list[str | None]:
+    """Versão ('pv') do WebView2 em cada chave do registro; None onde não existe."""
+    import winreg
+    valores: list[str | None] = []
+    for raiz, caminho in _CHAVES_WEBVIEW2:
+        try:
+            with winreg.OpenKey(getattr(winreg, raiz), caminho) as k:
+                valores.append(str(winreg.QueryValueEx(k, "pv")[0]))
+        except OSError:
+            valores.append(None)
+    return valores
+
+
+def tem_webview2(ler: Callable[[], list] = _ler_pv) -> bool:
+    """Mesma conferência do instalador: alguma versão que não seja vazia nem 0.0.0.0."""
+    return any(v and v != "0.0.0.0" for v in ler())
+
+
+def _criar_janela(*a, **k):
+    import webview
+    return webview.create_window(*a, **k)
 
 
 def _cb():
@@ -125,7 +160,11 @@ class Api:
         dados = (texto[:MAXIMO_COPIAR] + "\0").encode("utf-16-le")
         try:
             u32, k32 = _cb()
-            if not u32.OpenClipboard(None):
+            for _ in range(10):  # outro programa (histórico do Windows, Ditto) pode estar com ela
+                if u32.OpenClipboard(None):
+                    break
+                time.sleep(0.05)
+            else:
                 return False
             try:
                 u32.EmptyClipboard()
@@ -162,6 +201,8 @@ def _ler_posicao(arquivo: Path) -> dict:
 
 def abrir(entrada: TextIO, saida: TextIO, secao: str | None, posicao: Path) -> None:
     """Cria a janela e só volta quando ela fecha (fechada por você ou pelo fim da entrada)."""
+    if not tem_webview2():
+        raise SemWebView2("falta o WebView2 Runtime")
     import webview
 
     pos = _ler_posicao(posicao)
@@ -198,7 +239,7 @@ def abrir(entrada: TextIO, saida: TextIO, secao: str | None, posicao: Path) -> N
             pass
 
     ponte = Ponte(entrada, saida, ao_evento, ao_fim)
-    janela = webview.create_window(
+    janela = _criar_janela(
         "Morrigan", PAGINA.as_uri(), js_api=Api(ponte),
         width=pos.get("largura", 1120), height=pos.get("altura", 700), x=pos.get("x"), y=pos.get("y"),
         min_size=(960, 620), background_color="#070509")
