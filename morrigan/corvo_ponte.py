@@ -197,6 +197,15 @@ class PonteCorvo:
             else:
                 self._fechar()
 
+    def reabrir(self) -> None:
+        """Opções do corvo mudaram (painel): fecha e abre de novo, que ele lê as opções ao abrir."""
+        with self._trava:
+            if self._proc is None:
+                return
+            self._fechar()
+            self._quedas = []
+            self._proc = self._abrir()  # o novo espera a trava do antigo (--espera)
+
     def parar(self) -> None:
         with self._trava:
             p = self._proc

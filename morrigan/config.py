@@ -67,7 +67,7 @@ def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | Non
                  "# (não vão para o GitHub nem para o pacote dos amigos).\n")
     if isinstance(valor, bool):  # antes do resto: bool vira true/false do TOML, não texto
         linha = f"{chave} = {'true' if valor else 'false'}"
-    elif isinstance(valor, float):
+    elif isinstance(valor, (int, float)):  # número fica número (tamanho = 2, não "2")
         linha = f'{chave} = {valor!r}'
     else:
         linha = f'{chave} = "{valor}"'
