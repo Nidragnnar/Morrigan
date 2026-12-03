@@ -6,6 +6,7 @@ Painel -> Morrigan: pedidos de uma lista fechada. Morrigan -> painel: eventos do
 from __future__ import annotations
 
 import json
+from datetime import date
 from typing import Any, Callable
 
 from ..eventos import NOMES
@@ -29,7 +30,19 @@ def _uma_de(*validos) -> Callable[[Any], bool]:
 
 
 def _simples(v: Any) -> bool:
-    return isinstance(v, (bool, int, float)) or (isinstance(v, str) and len(v) <= 200)
+    """Valor de config_mudar: número, sim/não, texto até 300 (instruções) ou lista curta de textos."""
+    if isinstance(v, list):
+        return len(v) <= 30 and all(isinstance(x, str) and len(x) <= 80 for x in v)
+    return isinstance(v, (bool, int, float)) or (isinstance(v, str) and len(v) <= 300)
+
+
+def _data_ou_vazio(v: Any) -> bool:
+    if v == "":
+        return True
+    try:
+        return isinstance(v, str) and len(v) == 10 and bool(date.fromisoformat(v))
+    except ValueError:
+        return False
 
 
 def _velocidade(v: Any) -> bool:
@@ -49,7 +62,10 @@ PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "rotina_rodar": {"nome": _texto(80)},
     "config_mudar": {"chave": _texto(40), "valor": _simples},
     "voz_testar": {"motor": _uma_de("piper", "kokoro", "windows"), "voz": _texto(120), "velocidade": _velocidade},
-    "personalidade_exemplo": {"jeito": _uma_de("sobria", "discreta", "afiada")},
+    "personalidade_exemplo": {"jeito": _uma_de("sobria", "discreta", "afiada", "personalizada")},
+    "historico": {"busca": _texto(100), "tipo": _uma_de("todos", "comandos", "conversas"), "antes": _data_ou_vazio},
+    "historico_apagar": {},
+    "memoria_pausar": {"ligar": lambda v: isinstance(v, bool)},
     "reiniciar": {},
     "inicio_windows": {"ligar": lambda v: isinstance(v, bool)},
 }

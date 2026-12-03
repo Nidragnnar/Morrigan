@@ -43,6 +43,22 @@ def _voz_piper(v: Any) -> bool:
     return texto_seguro(v, 120) and bool(re.fullmatch(r"vozes/[\w.-]+\.onnx", v)) and "kokoro" not in v
 
 
+def _instrucoes(v: Any) -> bool:
+    # aspas e barras podem (salvar_valor escapa); quebra de linha e controle não
+    return isinstance(v, str) and len(v) <= 300 and not re.search(r"[\x00-\x1f\x7f]", v)
+
+
+def _desligadas(v: Any) -> bool:
+    from ..config import DESLIGAVEIS
+    return isinstance(v, list) and len(v) == len(set(v)) and all(isinstance(m, str) and m in DESLIGAVEIS for m in v)
+
+
+def _jogos(v: Any) -> bool:
+    # só nomes de programa .exe, sem pasta (o vigia compara com os processos abertos)
+    return isinstance(v, list) and len(v) <= 30 and all(
+        isinstance(p, str) and re.fullmatch(r"[\w .()-]{1,60}\.exe", p, re.IGNORECASE) for p in v)
+
+
 @dataclass(frozen=True)
 class Opcao:
     secao: str
@@ -73,7 +89,17 @@ OPCOES: dict[str, Opcao] = dict([
     _o("cerebro.modelo", "ollama_modelo", _modelo, False),
     _o("clima.cidade", "cidade", lambda v: texto_seguro(v, 60), True),
     _o("jogo.automatico", "jogo_automatico", _sim_ou_nao, True),
-    _o("personalidade.intensidade", "personalidade", _uma_de("sobria", "discreta", "afiada"), True),
+    _o("jogo.modelo_leve", "jogo_modelo_leve", _modelo, False),
+    _o("jogo.processos", "jogo_processos", _jogos, True),
+    _o("personalidade.intensidade", "personalidade", _uma_de("sobria", "discreta", "afiada", "personalizada"), True),
+    _o("personalidade.sarcasmo", "sarcasmo", _numero(0, 4, inteiro=True), True),
+    _o("personalidade.formalidade", "formalidade", _numero(0, 4, inteiro=True), True),
+    _o("personalidade.humor", "humor", _numero(0, 4, inteiro=True), True),
+    _o("personalidade.objetividade", "objetividade", _numero(0, 4, inteiro=True), True),
+    _o("personalidade.instrucoes", "instrucoes", _instrucoes, True),
+    _o("habilidades.desligadas", "habilidades_desligadas", _desligadas, True),
+    _o("historico.gravar", "historico_gravar", _sim_ou_nao, True),
+    _o("voz.volume", "voz_volume", _numero(0.25, 2.0), True),
     _o("corvo.mostrar", "corvo_mostrar", _sim_ou_nao, True),
     _o("corvo.tamanho", "corvo_tamanho", _numero(1, 3, inteiro=True), True),
     _o("corvo.velocidade", "corvo_velocidade", _uma_de("devagar", "normal", "rapido"), True),
