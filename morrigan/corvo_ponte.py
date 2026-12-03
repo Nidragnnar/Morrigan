@@ -1,4 +1,4 @@
-"""Ponte com o corvo: abre o processo dele, manda os eventos e ouve os dois pedidos que ele pode fazer.
+"""Ponte com o corvo: abre o processo dele, manda os eventos e ouve os três pedidos que ele pode fazer.
 
 O corvo vive em outro processo (pythonw -m morrigan.corvo). Se ele cair, a Morrigan segue
 normal e reabre até 3 vezes em 5 minutos; depois desiste até você mandar mostrar de novo.
@@ -20,7 +20,7 @@ from .config import RAIZ, Config, salvar_valor
 
 log = logging.getLogger(__name__)
 
-PEDIDOS = frozenset({"ouvir", "esconder"})  # único caminho do corvo até a Morrigan
+PEDIDOS = frozenset({"ouvir", "esconder", "painel"})  # único caminho do corvo até a Morrigan
 QUEDAS, JANELA = 3, 300.0
 LEMBRAR = ("assistant.state_changed", "assistant.game_mode_changed")  # repetidos ao reabrir
 

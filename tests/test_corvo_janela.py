@@ -65,10 +65,17 @@ class Clique:
         self.x_root, self.y_root = x, y
 
 
-def test_clique_esquerdo_pede_ouvir(raiz, tmp_path):
+def test_clique_pede_painel(raiz, tmp_path):
     c, saida = _corvo(raiz, tmp_path)
     c._apertar(Clique(500, 900))
     c._soltar(Clique(501, 900))
+    assert json.loads(saida.getvalue()) == {"pedido": "painel"}
+
+
+def test_menu_tem_ouvir_primeiro(raiz, tmp_path):
+    c, saida = _corvo(raiz, tmp_path)
+    assert c.menu.entrycget(0, "label") == "Ouvir"
+    c.menu.invoke(0)
     assert json.loads(saida.getvalue()) == {"pedido": "ouvir"}
 
 
