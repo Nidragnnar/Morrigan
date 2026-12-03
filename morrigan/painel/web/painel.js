@@ -712,15 +712,7 @@
     if (!diag) return;
     const t = relatorio();
     let foi = false;
-    try { await navigator.clipboard.writeText(t); foi = true; } catch (e) { foi = false; }
-    if (!foi) {
-      const area = el('textarea', { style: 'position:fixed;left:-9999px' });
-      area.value = t;
-      document.body.append(area);
-      area.select();
-      foi = document.execCommand('copy');
-      area.remove();
-    }
+    try { foi = await window.pywebview.api.copiar(t); } catch (e) { foi = false; }  // copia pelo Python (a CSP barra a página)
     texto('#d-copiado', foi ? 'Copiado.' : 'Não consegui copiar.');
     setTimeout(() => texto('#d-copiado', ''), 4000);
   });

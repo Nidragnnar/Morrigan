@@ -11,6 +11,7 @@ import json
 import logging
 import subprocess
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
@@ -21,12 +22,18 @@ from .painel.mensagens import MAXIMO, MAXIMO_RESPOSTA, SECOES, validar_pedido
 log = logging.getLogger(__name__)
 
 ERRO = {"ok": False, "erro": "Não consegui fazer isso agora."}
+AVISO_SEM_PAINEL = "O painel não abriu. Veja no GUIA o que fazer (WebView2)."
+MORTE_RAPIDA = 10.0  # segundos: saiu antes disso sem pedir nada = não abriu
 
 
 class PontePainel:
-    def __init__(self, cfg: Config, atendente, abrir: Callable[..., Any] = subprocess.Popen) -> None:
+    def __init__(self, cfg: Config, atendente, abrir: Callable[..., Any] = subprocess.Popen,
+                 avisar: Callable[[str], None] | None = None,
+                 relogio: Callable[[], float] = time.monotonic) -> None:
         self.cfg, self.atendente = cfg, atendente
         self._abrir_fn = abrir
+        self._avisar, self._relogio = avisar, relogio
+        self._parando = False
         self._proc = None
         self._entrada: _Entrada | None = None
         self._trava = threading.Lock()
@@ -57,7 +64,7 @@ class PontePainel:
                 log.warning("o painel não abriu: %s", e)
                 return
             self._proc, self._entrada = p, _Entrada(p)
-            threading.Thread(target=self._ouvir, args=(p, self._entrada), daemon=True).start()
+            threading.Thread(target=self._ouvir, args=(p, self._entrada, self._relogio()), daemon=True).start()
             log.info("painel aberto")
 
     def receber(self, evento: dict) -> None:
@@ -73,7 +80,8 @@ class PontePainel:
         finally:
             self._trava.release()
 
-    def _ouvir(self, p, entrada: _Entrada) -> None:
+    def _ouvir(self, p, entrada: _Entrada, inicio: float) -> None:
+        respondeu = False
         try:
             for linha in p.stdout:
                 if len(linha) > MAXIMO:
@@ -81,11 +89,20 @@ class PontePainel:
                 try:
                     pedido = validar_pedido(linha.decode("utf-8", "replace").strip())
                     if pedido is not None:
+                        respondeu = True
                         self._fila.submit(self._responder, entrada, pedido)
                 except Exception:  # uma linha estranha não para a escuta dos pedidos
                     log.exception("pedido do painel")
         except (OSError, ValueError):
             pass
+        # Morreu logo sem pedir nada (a página nem carregou): quase sempre falta o WebView2.
+        if not respondeu and not self._parando and self._relogio() - inicio < MORTE_RAPIDA:
+            log.warning("o painel fechou sem abrir a página")
+            if self._avisar is not None:
+                try:
+                    self._avisar(AVISO_SEM_PAINEL)
+                except Exception:
+                    log.exception("aviso do painel")
 
     def _responder(self, entrada: _Entrada, pedido: dict) -> None:
         try:
@@ -106,6 +123,7 @@ class PontePainel:
     def parar(self) -> None:
         """Fecha a entrada: o painel fecha a janela e termina sozinho."""
         with self._trava:
+            self._parando = True  # a Morrigan saindo fecha o painel: não é "não abriu"
             e, self._proc, self._entrada = self._entrada, None, None
         if e is not None:
             e.fechar()

@@ -163,6 +163,43 @@ def morrigan_de_teste(pasta: Path):
     return m, a
 
 
+def _ler_area() -> str | None:
+    """Texto da área de transferência; None se tiver outra coisa (imagem, arquivos)."""
+    import ctypes
+    u32, k32 = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
+    u32.GetClipboardData.restype = ctypes.c_void_p
+    k32.GlobalLock.argtypes = [ctypes.c_void_p]
+    k32.GlobalLock.restype = ctypes.c_wchar_p
+    k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    if not u32.OpenClipboard(None):
+        return None
+    try:
+        if u32.CountClipboardFormats() == 0:
+            return ""
+        if not u32.IsClipboardFormatAvailable(13) or u32.IsClipboardFormatAvailable(2)                 or u32.IsClipboardFormatAvailable(15):  # imagem ou arquivos: não mexe
+            return None
+        h = u32.GetClipboardData(13)
+        texto = k32.GlobalLock(h) or ""
+        k32.GlobalUnlock(h)
+        return texto
+    finally:
+        u32.CloseClipboard()
+
+
+def conferir_copiar() -> tuple[bool | None, str]:
+    from morrigan.painel.janela import Api
+    antes = _ler_area()
+    if antes is None:
+        return None, "copiar: pulado (sua área de transferência tem imagem ou arquivos)"
+    try:
+        amostra = "Relatório da Morrigan — ação ✓ " + "ã" * 3000
+        foi = Api(None).copiar(amostra)
+        lido = _ler_area()
+        return foi and lido == amostra, f"copiar relatório: {len(amostra)} caracteres com acento chegaram iguais"
+    finally:
+        Api(None).copiar(antes)  # devolve o seu texto
+
+
 def main():
     SAIDA.mkdir(parents=True, exist_ok=True)
     win.per_monitor_dpi()
@@ -230,6 +267,9 @@ def main():
         ponte.abrir("habilidades")
         time.sleep(1.4)
         ImageGrab.grab(bbox=retangulo(h), all_screens=True).save(SAIDA / "secao-habilidades-midia-desligada.png")
+
+        # E6: "Copiar relatório" copia pela área de transferência do Windows (a sua é guardada e devolvida)
+        anotar(*conferir_copiar())
 
         ponte.abrir("geral")
         time.sleep(3)
