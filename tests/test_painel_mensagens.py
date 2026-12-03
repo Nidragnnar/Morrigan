@@ -92,6 +92,10 @@ def test_opcoes_cobrem_a_maquete():
         "voz.motor", "voz.piper_modelo", "voz.kokoro_voz", "voz.piper_lentidao", "voz.kokoro_velocidade",
         "cerebro.modelo", "clima.cidade", "jogo.automatico", "personalidade.intensidade",
         "corvo.mostrar", "corvo.tamanho", "corvo.velocidade", "corvo.frequencia", "corvo.no_jogo",
+        # E5c
+        "jogo.modelo_leve", "jogo.processos", "personalidade.sarcasmo", "personalidade.formalidade",
+        "personalidade.humor", "personalidade.objetividade", "personalidade.instrucoes",
+        "habilidades.desligadas", "historico.gravar", "voz.volume",
     }
 
 
