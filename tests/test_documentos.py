@@ -71,3 +71,20 @@ def test_textos_proibidos():
         assert "TODO" not in texto, nome  # maiúsculo: "todo dia" é português
         for proibido in proibidos:
             assert proibido not in texto.lower(), (nome, "texto proibido")  # sem repetir a cidade no erro
+
+
+def test_licenca_gpl3():
+    import tomllib
+    texto = (RAIZ / "LICENSE").read_text(encoding="utf-8")
+    assert "GNU GENERAL PUBLIC LICENSE" in texto and "Version 3, 29 June 2007" in texto
+    proj = tomllib.loads((RAIZ / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert proj["license"] == "GPL-3.0-or-later"
+    leia = (RAIZ / "README.md").read_text(encoding="utf-8")
+    assert "Ainda não definida" not in leia and "GPL-3.0" in leia.split("## Licença", 1)[1]
+
+
+def test_versao_do_pyproject_igual_a_do_programa():
+    import tomllib
+    from morrigan import __version__
+    proj = tomllib.loads((RAIZ / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert proj["version"] == __version__

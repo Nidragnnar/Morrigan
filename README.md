@@ -328,5 +328,9 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 
 ## Licença
 
-Ainda não definida. Atenção ao escolher: a Morrigan depende da **piper-tts, que é GPL-3.0**,
-então a licença escolhida precisa ser compatível com a GPL-3.0 para distribuir o conjunto.
+**GPL-3.0 ou posterior** (texto completo em [LICENSE](LICENSE)). Você pode usar, estudar, mudar e
+repassar a Morrigan, inclusive modificada, desde que repasse também o código e mantenha a mesma
+licença. A escolha segue a da piper-tts (GPL-3.0), que a Morrigan usa para falar.
+
+As fontes do painel seguem a SIL Open Font License (licenças em `morrigan/painel/web/fontes/`), e o
+corvo é arte do autor, distribuída junto com o projeto.
