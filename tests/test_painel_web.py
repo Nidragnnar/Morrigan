@@ -72,3 +72,8 @@ def test_corvo_png():
     from PIL import Image
     im = Image.open(WEB / "corvo.png")
     assert im.size == (380, 438) and im.mode == "RGBA"
+
+
+def test_pagina_avisa_erros_de_script():
+    js = _textos()["painel.js"]
+    assert "registrar_erro" in js and "'error'" in js and "unhandledrejection" in js

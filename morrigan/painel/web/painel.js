@@ -29,6 +29,11 @@
   if (window.pywebview && window.pywebview.api) liberar();
   window.addEventListener('pywebviewready', () => liberar());
 
+  // erro de script vai para o painel.log (o roteiro de teste confere)
+  const avisarErro = t => pronta.then(() => window.pywebview.api.registrar_erro(String(t).slice(0, 300))).catch(() => {});
+  window.addEventListener('error', e => avisarErro(`${e.message} (${e.filename}:${e.lineno})`));
+  window.addEventListener('unhandledrejection', e => avisarErro(e.reason));
+
   async function pedir(nome, campos) {
     await pronta;
     try {

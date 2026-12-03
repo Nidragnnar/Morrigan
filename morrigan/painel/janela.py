@@ -98,6 +98,10 @@ class Api:
             return {"ok": False, "erro": "Pedido recusado."}
         return self._ponte.pedir(nome, campos, espera=8.0 if nome == "diagnostico" else 5.0)
 
+    def registrar_erro(self, texto) -> None:
+        """Erro de script na página: só vai para o painel.log (nunca para a Morrigan)."""
+        log.warning("erro na página: %s", str(texto)[:300])
+
 
 def _ler_posicao(arquivo: Path) -> dict:
     try:

@@ -116,3 +116,14 @@ def test_api_manda_pedido_valido():
     cano.linha({"resposta": d["id"], "dados": {"ok": True, "dados": {}}})
     t.join(2)
     assert resposta == {"ok": True, "dados": {}}
+
+
+def test_erro_da_pagina_so_vai_para_o_registro(caplog):
+    import logging
+    caplog.set_level(logging.INFO)
+    p, _, saida = _ponte()
+    assert Api(p).registrar_erro("x" * 5000) is None
+    assert Api(p).registrar_erro({"não": "texto"}) is None
+    assert saida.getvalue() == ""  # nada vai para a Morrigan
+    linhas = [r.getMessage() for r in caplog.records if "erro na página" in r.getMessage()]
+    assert len(linhas) == 2 and all(len(x) < 400 for x in linhas)
