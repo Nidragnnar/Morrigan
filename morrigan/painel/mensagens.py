@@ -13,6 +13,7 @@ from ..eventos import NOMES
 
 MAXIMO = 8192               # bytes por pedido do painel
 MAXIMO_RESPOSTA = 1 << 20   # respostas trazem listas (memórias, lembretes)
+CODIGO_SEM_WEBVIEW2 = 3     # o processo do painel sai com isto quando falta o WebView2
 SECOES = frozenset({"geral", "memorias", "conversas", "personalidade", "voz", "habilidades",
                     "lembretes", "config", "diag"})
 

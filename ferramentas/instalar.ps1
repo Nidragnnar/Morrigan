@@ -73,12 +73,16 @@ if (Tem-WebView2) {
         $url = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
         if ($SemWebView2) { $url = 'https://invalido.morrigan.test/MicrosoftEdgeWebview2Setup.exe' }  # teste: download falha
         Invoke-WebRequest -Uri $url -OutFile $wv -UseBasicParsing -TimeoutSec 120
-        $p = Start-Process -FilePath $wv -ArgumentList '/silent /install' -PassThru -Wait
+        # Espera só o instalador: no PowerShell 5.1 o Start-Process com espera aguarda também os filhos
+        # (o atualizador da Microsoft fica rodando) e o passo parecia travado.
+        $p = Start-Process -FilePath $wv -ArgumentList '/silent /install' -PassThru
+        $terminou = $p.WaitForExit(300000)  # até 5 minutos
         Remove-Item $wv -ErrorAction SilentlyContinue
         if (Tem-WebView2) { Ok "WebView2 instalado." }
+        elseif (-not $terminou) { Aviso "O WebView2 demorou demais para instalar. $aviso" }
         else { Aviso "O WebView2 não ficou instalado (código $($p.ExitCode)). $aviso" }
     } catch {
-        Aviso "Não consegui baixar o WebView2. $aviso"
+        Aviso "Não consegui instalar o WebView2. $aviso"
     }
 }
 

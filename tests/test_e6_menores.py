@@ -119,7 +119,7 @@ def _espera(cond, s=2.0):
 
 def test_aviso_quando_painel_morre_sem_responder():
     avisos, agora = [], [100.0]
-    p = _ponte_com(ProcFalso(vivo=False, saida=b""), avisos, agora)
+    p = _ponte_com(ProcComCodigo(1), avisos, agora)  # quebrou (saída diferente de 0)
     p.abrir()
     _espera(lambda: avisos)
     assert avisos == [AVISO_SEM_PAINEL]
@@ -170,3 +170,84 @@ def test_pagina_copia_pelo_python():
     js = (Path(janela.__file__).with_name("web") / "painel.js").read_text(encoding="utf-8")
     assert "pywebview.api.copiar(" in js
     assert "navigator.clipboard" not in js and "execCommand" not in js
+
+
+# ----- revisão final -----
+
+class ProcComCodigo(ProcFalso):
+    def __init__(self, codigo, saida=b""):
+        super().__init__(vivo=False, saida=saida)
+        self.codigo = codigo
+
+    def wait(self, timeout=None):
+        return self.codigo
+
+    def poll(self):
+        return self.codigo
+
+
+def test_aviso_quando_painel_sai_sem_webview2_mesmo_depois_de_muito_tempo():
+    from morrigan.painel.mensagens import CODIGO_SEM_WEBVIEW2
+    avisos, agora = [], [100.0]
+    proc = ProcComCodigo(CODIGO_SEM_WEBVIEW2)
+    original = proc.stdout
+
+    class Devagar:
+        def __iter__(self):
+            agora[0] += 60  # a pessoa olhou a janela um minuto
+            return iter(original)
+    proc.stdout = Devagar()
+    _ponte_com(proc, avisos, agora).abrir()
+    _espera(lambda: avisos)
+    assert avisos == [AVISO_SEM_PAINEL]
+
+
+def test_sem_aviso_quando_painel_sai_bem_sem_pedir_nada():
+    # fechou antes da página pedir, ou "já tem um painel aberto": saída 0 nunca avisa
+    avisos, agora = [], [100.0]
+    _ponte_com(ProcComCodigo(0), avisos, agora).abrir()
+    time.sleep(0.3)
+    assert avisos == []
+
+
+def test_aviso_quando_painel_quebra_logo():
+    avisos, agora = [], [100.0]
+    _ponte_com(ProcComCodigo(1), avisos, agora).abrir()
+    _espera(lambda: avisos)
+    assert avisos == [AVISO_SEM_PAINEL]
+
+
+def test_tem_webview2_pela_chave_pv():
+    assert janela.tem_webview2(lambda: ["120.0.2210.91"]) is True
+    assert janela.tem_webview2(lambda: [None, "0.0.0.0"]) is False
+    assert janela.tem_webview2(lambda: [None, None]) is False
+    assert janela.tem_webview2(lambda: [None, "121.0.1"]) is True
+
+
+def test_processo_do_painel_sem_webview2_sai_com_o_codigo(tmp_path, monkeypatch):
+    import morrigan.painel.__main__ as principal
+    from morrigan.painel.mensagens import CODIGO_SEM_WEBVIEW2
+    monkeypatch.setattr(principal, "RAIZ", tmp_path)  # painel.log de teste
+    monkeypatch.setattr(principal.sys, "stdin", None)  # não embrulha a entrada e a saída do pytest
+    monkeypatch.setattr(principal.sys, "stdout", None)
+    monkeypatch.setattr(janela, "tem_webview2", lambda *a: False)
+    criou = []
+    monkeypatch.setattr(janela, "_criar_janela", lambda *a, **k: criou.append(1))
+    codigo = principal.main(["--trava", f"Local\\MorriganPainelTeste{time.time_ns()}", "--espera", "0"])
+    assert codigo == CODIGO_SEM_WEBVIEW2 and criou == []
+
+
+def test_copiar_tenta_de_novo_se_a_area_estiver_ocupada(monkeypatch):
+    c = _Clip()
+    tentativas = []
+    c.OpenClipboard = lambda _: tentativas.append(1) or (1 if len(tentativas) >= 3 else 0)
+    monkeypatch.setattr(janela, "_cb", lambda: (c, c))
+    monkeypatch.setattr(janela.time, "sleep", lambda s: None)
+    assert janela.Api(None).copiar("oi") is True and len(tentativas) == 3
+
+
+def test_instalador_nao_espera_filhos_do_webview2():
+    from pathlib import Path
+    s = (Path(janela.__file__).parents[2] / "ferramentas" / "instalar.ps1").read_text(encoding="utf-8-sig")
+    bloco = s.split("Conferindo o WebView2", 1)[1].split("\nPasso ", 1)[0]
+    assert "-Wait" not in bloco and "WaitForExit(" in bloco
