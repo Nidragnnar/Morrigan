@@ -113,6 +113,29 @@ Desliga sozinho quando o cérebro grande cabe de novo na placa (conferido duas v
 No modo jogo, falar por cima **não** a interrompe (você pode estar conversando com amigos):
 só o Ctrl+Alt+M a cala.
 
+## O corvo
+
+Um corvo pousa em cima da barra de tarefas e acompanha a Morrigan:
+
+| Ela está... | O corvo |
+|---|---|
+| esperando | fica pousado, respira, pisca, vira a cabeça; de vez em quando troca de lugar |
+| ouvindo | ergue a cabeça, atento |
+| pensando | dá uma volta curta no ar e pousa de novo |
+| falando | mexe o bico |
+| fazendo algo demorado | voa para outro lugar |
+| no modo jogo | vai para o canto de baixo à direita e fica quieto |
+
+- **Clique nele**: ela ouve (como o Ctrl+Alt+M). Clicar enquanto ela fala a cala.
+- **Arraste**: ele fica onde você soltar, quieto, até você mandar voar. Ao abrir, ele volta para lá.
+- **Botão direito**: "Esconder o corvo", "Ficar quieto aqui" e "Voar".
+- **Pela voz**: "esconde o corvo" / "mostra o corvo". No ícone perto do relógio: "Mostrar o corvo".
+- O corvo nunca rouba o foco da janela em que você está e o clique passa pelo espaço vazio em volta dele.
+
+Ajustes em `[corvo]`: `tamanho` (1 pequeno, 2 médio, 3 grande), `velocidade` (`devagar`, `normal`,
+`rapido`), `frequencia` (quanto troca de lugar: `calmo`, `normal`, `agitado`) e `no_jogo`
+(`canto` ou `esconder`). Esconder ou mostrar pela voz, menu ou ícone fica gravado.
+
 ## Rotinas e comandos seus
 
 No `config.local.toml` (crie se não existir, na pasta da Morrigan):
@@ -162,7 +185,7 @@ O registro guarda até 1 MB e mais 3 arquivos antigos (`morrigan.log.1` a `.3`).
 
 Ficam só no seu PC, na pasta da Morrigan, e não vão para o GitHub nem para o pacote dos amigos:
 `lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você), `conversa.json` (a conversa
-recente, apagada depois de 30 min sem falar) e `morrigan.log` (registro).
+recente, apagada depois de 30 min sem falar), `corvo.json` (onde você deixou o corvo) e `morrigan.log` (registro).
 A memória entra nas conversas com o cérebro, que também roda no seu PC.
 
 ## Mandar para amigos

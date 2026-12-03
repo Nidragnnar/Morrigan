@@ -24,6 +24,7 @@ Versão atual: **0.3.0**
 | Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("modo trabalho"), comandos seus |
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
+| Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando); clique nele e ela ouve |
 
 A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 
@@ -114,7 +115,8 @@ Depois de editar, use **Reiniciar** no menu do ícone ou diga "Morrigan, reinici
 
 ### Seus dados (fora do git e do pacote dos amigos)
 
-`config.local.toml`, `lembretes.json`, `memoria.json`, `conversa.json` e `morrigan.log` (até 1 MB + 3 antigos).
+`config.local.toml`, `lembretes.json`, `memoria.json`, `conversa.json`, `corvo.json` (onde você deixou o corvo),
+`morrigan.log` (até 1 MB + 3 antigos) e `corvo.log`.
 
 ## Como funciona
 
@@ -147,7 +149,10 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `memoria.py` | lembranças com assunto (você, preferências, projetos, pessoas, rotina); só as relevantes vão para o cérebro |
 | `calc.py`, `conversao.py` | contas e conversões exatas |
 | `clima.py`, `info.py`, `musica.py` | clima, cotações, notícias, mídia tocando |
-| `bandeja.py` | ícone, menu e notificações |
+| `bandeja.py` | ícone, menu e notificações (segue o canal de eventos) |
+| `eventos.py` | canal de eventos do núcleo: `assistant.state_changed`, `listening`, `thinking`, `speaking`, `command_started/finished`, `game_mode_changed`, `error`, `started/stopped`. Só estados e nomes de ação, nunca o que você disse |
+| `corvo_ponte.py` | abre o corvo (`pythonw -m morrigan.corvo`), manda os eventos em linhas JSON e aceita só dois pedidos de volta: `ouvir` e `esconder`; reabre até 3 vezes em 5 min se ele cair |
+| `corvo/` | o corvo, em outro processo: janela Tkinter transparente (cor-chave, o clique passa pelo vazio), fora da barra de tarefas, sem roubar o foco, ciente do DPI de cada monitor. `mensagens.py` confere o que chega, `estados.py` escolhe a animação, `voo.py` escolhe poleiro e trajeto, `sprites.py` reduz os quadros. Sai sozinho quando a entrada fecha (a Morrigan fechou ou morreu) |
 | `config.py` | leitura de `config.toml` + `config.local.toml` |
 
 Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoes`, `memoria`,
@@ -249,6 +254,8 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `teste_interromper.py` | mede a interrupção pela voz sem microfone: tempo até calar, ruídos que não podem calá-la, começo da frase |
 | `teste_personalidade.py` | mede a conversa com personalidade: 12 perguntas, tempo e respostas por modelo |
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
+| `montar_corvo.py` | junta os quadros do corvo (`amostras/corvo_morrigan/`) nas folhas de `morrigan/corvo/sprites/` e gera a prévia animada |
+| `teste_corvo.py` | corvo com a janela de verdade: estilos, clique atravessando, foco, CPU, memória, saída quando a Morrigan morre |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
 | `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas |
@@ -264,6 +271,8 @@ No PC de desenvolvimento (Ryzen 5 5600G, Radeon RX 7600 8 GB, 16 GB de RAM):
 | Cérebro (`qwen3:8b`, na placa de vídeo) | ~1,2 s por resposta |
 | Comandos por regra fixa (abrir, volume, timer...) | instantâneo, sem o cérebro |
 | Falar por cima até ela calar (voz sintetizada, `ferramentas/teste_interromper.py`) | ~0,5 s (0,4–0,6 s) |
+| Corvo pousado (`ferramentas/teste_corvo.py`, 20 s) | ~0,5% de um núcleo (0,04% do PC), ~39 MB |
+| Corvo voando (10 s de voltas) | ~3,6% de um núcleo (0,3% do PC) |
 
 Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lento.
 
@@ -274,6 +283,8 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 - "Lê isso" e "traduz isso" guardam e devolvem só **texto** da área de transferência; uma imagem copiada se perde.
 - "Muda para..." traz a primeira janela que achar quando o programa tem várias.
 - Interromper pela voz foi medido com voz sintetizada; com caixa de som (sem fone) ela pode se ouvir.
+- O corvo só foi testado com um monitor (100%); dois monitores e escalas diferentes estão cobertos por testes sem tela.
+- Com a barra de tarefas em "ocultar automaticamente", o corvo pousa na altura dela mesmo quando ela está escondida.
 - Feito e testado só no Windows 11.
 
 ## Créditos

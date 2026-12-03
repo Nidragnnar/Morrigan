@@ -137,3 +137,12 @@ def test_barra_oculta_descontada():
     assert descontar_barra((0, 0, 1920, 1080), None, mon) == (0, 0, 1920, 1080)
     assert descontar_barra((0, 0, 1920, 1080), (0, 1078, 1920, 1126), mon) == (0, 0, 1920, 1032)  # escondida
     assert monitores()  # lê os monitores de verdade sem erro
+
+
+def test_nao_usa_topmost_do_tk():
+    # o -topmost do Tk chama SetWindowPos sem SWP_NOACTIVATE e rouba o foco (medido no roteiro);
+    # o "sempre por cima" vem de win.estilos_corvo, que não ativa
+    import inspect
+
+    from morrigan.corvo import janela
+    assert '"-topmost"' not in inspect.getsource(janela)
