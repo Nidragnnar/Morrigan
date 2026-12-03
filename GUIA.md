@@ -179,8 +179,10 @@ vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 - **Volume da voz** (25% a 200%) muda só a voz dela, não o volume do Windows. É o mesmo que
   "fala mais alto/baixo".
 - O Diagnóstico mostra só nomes de ações e tipos de erro, nunca o que você falou.
-- O painel usa o **WebView2**, que já vem no Windows 11. Se ele faltar, o painel não abre (fica
-  anotado no `painel.log`) e a Morrigan segue normal.
+- O painel usa o **WebView2** da Microsoft, que já vem no Windows 11. O instalador confere e, se
+  faltar, instala sozinho. Se mesmo assim o painel não abrir, a Morrigan avisa ("O painel não
+  abriu") e segue normal. Para resolver: baixe o WebView2 no site da Microsoft
+  (https://go.microsoft.com/fwlink/p/?LinkId=2124703), abra o arquivo e tente o painel de novo.
 - Fechado, o painel não gasta nada: ele é um programa à parte que só existe com a janela aberta.
 
 ## Rotinas e comandos seus

@@ -6,11 +6,13 @@ Parâmetros (para testes):
   -Automatico   não pergunta nada (modelo qwen3:8b, sem cidade)
   -SemAtalho    não cria o atalho na área de trabalho
   -Modelo X     força o modelo do Ollama
+  -SemWebView2  finge que falta o WebView2 e que o download falhou (mostra o aviso)
 #>
 param(
     [switch] $Automatico,
     [switch] $SemAtalho,
-    [string] $Modelo = ""
+    [string] $Modelo = "",
+    [switch] $SemWebView2
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +20,7 @@ $ProgressPreference = 'SilentlyContinue'  # sem isso, downloads no PowerShell 5.
 $Raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $Raiz
 
-function Passo($n, $msg) { Write-Host ""; Write-Host "[$n/8] $msg" -ForegroundColor Cyan }
+function Passo($n, $msg) { Write-Host ""; Write-Host "[$n/9] $msg" -ForegroundColor Cyan }
 function Ok($msg)        { Write-Host "      $msg" -ForegroundColor Green }
 function Aviso($msg)     { Write-Host "      $msg" -ForegroundColor Yellow }
 function Falha($msg)     { Write-Host ""; Write-Host "ERRO: $msg" -ForegroundColor Red; throw $msg }
@@ -48,8 +50,40 @@ Passo 1 "Conferindo o Windows"
 if ([Environment]::OSVersion.Version.Build -lt 17763) { Falha "Precisa do Windows 10 (versão 1809) ou mais novo." }
 Ok "Windows ok."
 
-# ---------------------------------------------------------------- 2. uv (traz o Python junto)
-Passo 2 "Instalando o uv (gerenciador do Python)"
+# ---------------------------------------------------------------- 2. WebView2 (o painel precisa)
+Passo 2 "Conferindo o WebView2 (o painel precisa)"
+# Já vem no Windows 11 e na maioria dos Windows 10. Falhar aqui nunca para a instalação.
+function Tem-WebView2 {
+    if ($SemWebView2) { return $false }
+    $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    foreach ($k in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id",
+                   "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$id") {
+        $v = (Get-ItemProperty -Path $k -Name pv -ErrorAction SilentlyContinue).pv
+        if ($v -and $v -ne '0.0.0.0') { return $true }
+    }
+    return $false
+}
+if (Tem-WebView2) {
+    Ok "WebView2 ok."
+} else {
+    $aviso = "O painel não vai abrir; o resto funciona. Veja o GUIA (parte do painel)."
+    try {
+        Write-Host "      Instalando o WebView2 da Microsoft (uns 2 MB, mais o download dele)..."
+        $wv = Join-Path $env:TEMP 'MicrosoftEdgeWebview2Setup.exe'
+        $url = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+        if ($SemWebView2) { $url = 'https://invalido.morrigan.test/MicrosoftEdgeWebview2Setup.exe' }  # teste: download falha
+        Invoke-WebRequest -Uri $url -OutFile $wv -UseBasicParsing -TimeoutSec 120
+        $p = Start-Process -FilePath $wv -ArgumentList '/silent /install' -PassThru -Wait
+        Remove-Item $wv -ErrorAction SilentlyContinue
+        if (Tem-WebView2) { Ok "WebView2 instalado." }
+        else { Aviso "O WebView2 não ficou instalado (código $($p.ExitCode)). $aviso" }
+    } catch {
+        Aviso "Não consegui baixar o WebView2. $aviso"
+    }
+}
+
+# ---------------------------------------------------------------- 3. uv (traz o Python junto)
+Passo 3 "Instalando o uv (gerenciador do Python)"
 Atualizar-Path
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     Invoke-RestMethod -Uri 'https://astral.sh/uv/install.ps1' -UseBasicParsing | Invoke-Expression
@@ -58,8 +92,8 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 }
 Ok "uv pronto."
 
-# ---------------------------------------------------------------- 3. Ollama (o 'cérebro')
-Passo 3 "Instalando o Ollama (roda o cérebro da Morrigan)"
+# ---------------------------------------------------------------- 4. Ollama (o 'cérebro')
+Passo 4 "Instalando o Ollama (roda o cérebro da Morrigan)"
 $ollama = (Get-Command ollama -ErrorAction SilentlyContinue).Source
 if (-not $ollama -and (Test-Path "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe")) { $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" }
 if (-not $ollama) {
@@ -86,8 +120,8 @@ for ($i = 0; $i -lt 60; $i++) {
 if (-not $pronto) { Falha "O Ollama não respondeu. Abra o Ollama pelo Menu Iniciar e rode este instalador de novo." }
 Ok "Ollama pronto."
 
-# ---------------------------------------------------------------- 4. Programa e bibliotecas
-Passo 4 "Instalando a Morrigan e as bibliotecas (Python incluso)"
+# ---------------------------------------------------------------- 5. Programa e bibliotecas
+Passo 5 "Instalando a Morrigan e as bibliotecas (Python incluso)"
 # Reconhecimento de fala e vozes precisam do Visual C++ Redistributable (Windows limpo não tem).
 function Tem-VCRedist {
     foreach ($k in 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64',
@@ -114,8 +148,8 @@ if (-not (Tem-VCRedist)) {
 if ($LASTEXITCODE -ne 0) { Falha "uv sync falhou. Veja as mensagens acima." }
 Ok "Programa instalado."
 
-# ---------------------------------------------------------------- 5. Voz
-Passo 5 "Baixando as vozes em português (175 MB)"
+# ---------------------------------------------------------------- 6. Voz
+Passo 6 "Baixando as vozes em português (175 MB)"
 $vozes = Join-Path $Raiz 'vozes'
 New-Item -ItemType Directory -Force $vozes | Out-Null
 $base = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx'
@@ -135,8 +169,8 @@ if (-not $Automatico) {
 }
 Ok "Vozes prontas."
 
-# ---------------------------------------------------------------- 6. Cérebro (modelo)
-Passo 6 "Escolhendo e baixando o cérebro"
+# ---------------------------------------------------------------- 7. Cérebro (modelo)
+Passo 7 "Escolhendo e baixando o cérebro"
 if (-not $Modelo) {
     if ($Automatico) { $Modelo = 'qwen3:8b' }
     else {
@@ -156,14 +190,14 @@ Salvar-Pessoal 'voz' 'motor' $motorVoz
 Salvar-Pessoal 'cerebro' 'modelo' $Modelo
 Ok "Cérebro $Modelo pronto."
 
-# ---------------------------------------------------------------- 7. Reconhecimento de fala
-Passo 7 "Baixando o reconhecimento de fala (500 MB)"
+# ---------------------------------------------------------------- 8. Reconhecimento de fala
+Passo 8 "Baixando o reconhecimento de fala (500 MB)"
 & "$Raiz\.venv\Scripts\python.exe" -c "from morrigan.config import carregar; from morrigan.ouvido import Transcritor; Transcritor(carregar())"
 if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o reconhecimento de fala." }
 Ok "Reconhecimento pronto."
 
-# ---------------------------------------------------------------- 8. Cidade, ícone e atalho
-Passo 8 "Últimos ajustes"
+# ---------------------------------------------------------------- 9. Cidade, ícone e atalho
+Passo 9 "Últimos ajustes"
 if (-not $Automatico) {
     $cidade = Read-Host "      Sua cidade, para a previsão do tempo (Enter para pular)"
     if ($cidade) { Salvar-Pessoal 'clima' 'cidade' $cidade.Replace('"', '') }

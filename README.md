@@ -308,7 +308,7 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 - Interromper pela voz foi medido com voz sintetizada; com caixa de som (sem fone) ela pode se ouvir.
 - O corvo só foi testado com um monitor (100%); dois monitores e escalas diferentes estão cobertos por testes sem tela.
 - Com a barra de tarefas em "ocultar automaticamente", o corvo pousa na altura dela mesmo quando ela está escondida.
-- O painel precisa do WebView2 (já vem no Windows 11; no 10 pode faltar). Sem ele, o painel não abre e a Morrigan segue normal.
+- O painel precisa do WebView2 (já vem no Windows 11; no 10 pode faltar). O instalador instala se faltar; sem ele, o painel não abre, a Morrigan avisa e segue normal.
 - Feito e testado só no Windows 11.
 
 ## Créditos
