@@ -1,4 +1,4 @@
-"""Sobre a própria Morrigan: não me perturbe, repetir, voz, modo jogo, versão, diagnóstico, reiniciar e corvo.
+"""Sobre a própria Morrigan: não me perturbe, repetir, voz, modo jogo, versão, diagnóstico, reiniciar, corvo e painel.
 
 Quase tudo aqui mexe no núcleo (ctx.nucleo = a Morrigan rodando)."""
 
@@ -31,6 +31,8 @@ def _sobre_mim(t: str, original: str) -> Comando | None:
         return Comando("corvo", valor=0)
     if re.search(r"\b(?:mostr\w*|cham\w*|traz\w*|trag\w*|volt\w*|lig\w*) (?:o |esse |aquele )?corvo\b|\bcade o corvo\b", t):
         return Comando("corvo", valor=1)
+    if re.search(r"\b(?:abr\w*|mostr\w*|cham\w*) (?:o |seu |o seu )?painel\b(?! de controle)", t):
+        return Comando("painel")
     if re.search(r"\b(?:sai\w*|desativ\w*|deslig\w*|tira\w*|acab\w*) (?:do |o |a )?modo (?:de )?jogo\b|\bacabei de jogar\b|\bparei de jogar\b", t):
         return Comando("modo_jogo", valor=0)
     if re.search(r"\bmodo (?:de )?jogo\b|\bvou jogar\b|\bvou comecar a jogar\b", t):
@@ -81,6 +83,9 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
         if c.valor:
             return Evento("corvo.mostrado", "Pronto, o corvo voltou.")
         return Evento("corvo.escondido", "Pronto, escondi o corvo.")
+    if c.acao == "painel":
+        n.abrir_painel()
+        return Evento("painel.aberto", "Abri o painel.")
     if c.acao == "nao_perturbe":
         if not c.valor:
             n.silencio_ate = None
@@ -97,6 +102,6 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
 
 
 ACOES = ("nao_perturbe", "repetir", "voz_ajuste", "modo_jogo", "versao", "diagnostico", "reiniciar_morrigan",
-         "corvo")
+         "corvo", "painel")
 REGRAS = (Regra(130, _nao_perturbe), Regra(180, _sobre_mim))
 HABILIDADE = Habilidade("morrigan", ACOES, REGRAS, executar)

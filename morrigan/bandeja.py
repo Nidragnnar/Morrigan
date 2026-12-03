@@ -60,7 +60,8 @@ def definir_inicio_com_windows(ligar: bool) -> None:
 class Bandeja:
     def __init__(self, sair: Callable[[], None], reiniciar: Callable[[], None] | None = None,
                  proximos: Callable[[], list[str]] | None = None,
-                 corvo: tuple[Callable[[], bool], Callable[[bool], None]] | None = None) -> None:
+                 corvo: tuple[Callable[[], bool], Callable[[bool], None]] | None = None,
+                 painel: Callable[[], None] | None = None) -> None:
         import pystray
         from pystray import Menu, MenuItem as Item
 
@@ -85,6 +86,7 @@ class Bandeja:
                 yield Item(t, None, enabled=False)
 
         menu = Menu(
+            Item("Abrir o painel", lambda: painel and painel(), default=True, visible=painel is not None),
             Item(lambda _: f"Morrigan {__version__}: {ESTADOS[self._estado][1]}", None, enabled=False),
             Item("Próximos lembretes", Menu(itens_lembretes)),
             Menu.SEPARATOR,

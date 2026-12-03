@@ -50,7 +50,8 @@ class Morrigan:
         try:
             from .bandeja import Bandeja
             self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes,
-                                   corvo=(lambda: self.cfg.corvo_mostrar, self._mostrar_corvo))
+                                   corvo=(lambda: self.cfg.corvo_mostrar, self._mostrar_corvo),
+                                   painel=self.abrir_painel)
             self._ligar_bandeja()
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
@@ -96,6 +97,12 @@ class Morrigan:
         from .registro import Registro
         self.registro = Registro()
         eventos.canal.assinar(self.registro.evento)
+        # Painel (E5b): outro processo; lê e muda os dados só pelo Atendente.
+        from .painel_atendente import Atendente
+        from .painel_ponte import PontePainel
+        self.painel = PontePainel(cfg, Atendente(self))
+        eventos.canal.assinar(self.painel.receber)
+        self.painel_ao_iniciar = False  # --abrir-painel: reiniciada pelo painel
 
     # ----- estado e eventos -----
 
@@ -200,12 +207,15 @@ class Morrigan:
             partes.append(f"Modo jogo ligado ({self.jogo.motivo}): conversas usam {self.cerebro.modelo}.")
         return " ".join(partes)
 
-    def reiniciar(self) -> None:
-        """Abre uma Morrigan nova (relê o config.toml) e encerra esta."""
+    def reiniciar(self, abrir_painel: bool = False) -> None:
+        """Abre uma Morrigan nova (relê o config.toml) e encerra esta.
+
+        abrir_painel: reiniciada pelo painel; a nova abre o painel de volta (em Configurações)."""
         import subprocess
         pythonw = Path(sys.executable).with_name("pythonw.exe")
         exe = str(pythonw if pythonw.exists() else sys.executable)
-        subprocess.Popen([exe, "-m", "morrigan", "--reiniciado"], cwd=str(RAIZ),
+        args = [exe, "-m", "morrigan", "--reiniciado"] + (["--abrir-painel"] if abrir_painel else [])
+        subprocess.Popen(args, cwd=str(RAIZ),
                          creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_PROCESS_GROUP
         self._sair()
 
@@ -224,11 +234,17 @@ class Morrigan:
         self.acordar.set()
 
     def _pedido_corvo(self, pedido: str) -> None:
-        """Os dois pedidos do corvo: clique = ouvir (como o atalho); menu = esconder."""
-        if pedido == "ouvir":
+        """Pedidos do corvo: clique = painel; menu = ouvir (como o atalho) ou esconder."""
+        if pedido == "painel":
+            self.abrir_painel()
+        elif pedido == "ouvir":
             self._atalho()
         elif pedido == "esconder":
             self._mostrar_corvo(False)
+
+    def abrir_painel(self, secao: str | None = None) -> None:
+        if getattr(self, "painel", None):
+            self.painel.abrir(secao)
 
     def _mostrar_corvo(self, ligar: bool) -> None:
         if getattr(self, "corvo", None):
@@ -482,6 +498,8 @@ class Morrigan:
                  self.cfg.ollama_modelo, self.cfg.motor_voz)
         if getattr(self, "corvo", None):
             self.corvo.iniciar()
+        if getattr(self, "painel_ao_iniciar", False):
+            self.abrir_painel("config")  # voltou de um "Reiniciar" do painel
         eventos.canal.publicar("assistant.started")
         nome = self.executor.memoria.nome()
         self._falar(self.executor.persona.falar(Evento(
@@ -571,6 +589,7 @@ def main() -> None:
         log.info("segunda instância recusada")
         return
     m = Morrigan(carregar())
+    m.painel_ao_iniciar = "--abrir-painel" in sys.argv
     try:
         m.rodar()
     except (Encerrar, KeyboardInterrupt):
@@ -579,6 +598,8 @@ def main() -> None:
         eventos.canal.publicar("assistant.stopped")
         if getattr(m, "corvo", None):
             m.corvo.parar()  # fim da entrada: o corvo vai embora junto
+        if getattr(m, "painel", None):
+            m.painel.parar()  # o painel fecha junto
         if m.bandeja:
             m.bandeja.parar()
         log.info("encerrada")

@@ -1,6 +1,6 @@
 """A janela do corvo: transparente, por cima de tudo, sem roubar o foco; voa e pousa sozinha.
 
-Só lê eventos (entrada) e só escreve dois pedidos (saída): "ouvir" e "esconder".
+Só lê eventos (entrada) e só escreve três pedidos (saída): "painel" (clique), "ouvir" e "esconder" (menu).
 Nunca executa comandos.
 """
 
@@ -108,6 +108,7 @@ class Corvo:
         self.rotulo.bind("<ButtonRelease-1>", self._soltar)
         self.rotulo.bind("<ButtonPress-3>", self._abrir_menu)
         self.menu = tk.Menu(raiz, tearoff=0)
+        self.menu.add_command(label="Ouvir", command=lambda: self._pedir("ouvir"))
         self.menu.add_command(label="Esconder o corvo", command=self._esconder)
         self.menu.add_command(label="Ficar quieto aqui", command=self._ficar_quieto)
         self.menu.add_command(label="Voar", command=self._voar_agora)
@@ -405,7 +406,7 @@ class Corvo:
             self.posicao.gravar(*self.pos, True)
             self._desenhar()
         else:
-            self._pedir("ouvir")
+            self._pedir("painel")  # clique abre o painel; "Ouvir" fica no menu
 
     def _abrir_menu(self, e) -> None:
         try:
