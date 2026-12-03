@@ -54,14 +54,22 @@ class Config:
     rotinas: dict[str, list[str]] = field(default_factory=dict)
     # "abre meu projeto" = "Z:\\Projeto" (pasta, arquivo, programa ou site).
     comandos: dict[str, str] = field(default_factory=dict)
-    # Jeito de falar: "sobria" (frases fixas), "discreta" ou "afiada".
+    # Jeito de falar: "sobria" (frases fixas), "discreta", "afiada" ou "personalizada" (os eixos).
     personalidade: str = "discreta"
+    # Eixos de 0 a 4 (E5c): só valem na "personalizada"; os atalhos têm os seus em ATALHOS.
+    sarcasmo: int = 1
+    formalidade: int = 2
+    humor: int = 2
+    objetividade: int = 2
+    instrucoes: str = ""  # pedidos seus sobre o jeito dela (vão para o cérebro)
+    habilidades_desligadas: list[str] = field(default_factory=list)
+    historico_gravar: bool = True
 
 
 _TRAVA_SALVAR = threading.Lock()  # painel, voz e bandeja podem gravar ao mesmo tempo
 
 
-def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | None = None) -> None:
+def salvar_valor(secao: str, chave: str, valor: float | str | list[str], caminho: Path | None = None) -> None:
     """Muda (ou cria) 'chave = valor' na [secao], sem mexer no resto nem nos comentários.
 
     Padrão: config.local.toml (dados pessoais, fora do git)."""
@@ -69,7 +77,7 @@ def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | Non
         _salvar_valor(secao, chave, valor, caminho or RAIZ / "config.local.toml")
 
 
-def _salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path) -> None:
+def _salvar_valor(secao: str, chave: str, valor: float | str | list[str], caminho: Path) -> None:
     texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
     if not texto.strip() and caminho.name == "config.local.toml":
         texto = ("# Suas configurações pessoais. Valem por cima do config.toml e ficam só no seu PC\n"
@@ -78,6 +86,8 @@ def _salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path) -> 
         linha = f"{chave} = {'true' if valor else 'false'}"
     elif isinstance(valor, (int, float)):  # número fica número (tamanho = 2, não "2")
         linha = f'{chave} = {valor!r}'
+    elif isinstance(valor, list):  # lista de textos: o array do JSON também é TOML
+        linha = f"{chave} = {json.dumps([str(v) for v in valor], ensure_ascii=False)}"
     else:  # texto com as escapadas do JSON, que valem no TOML (aspas, barra, apóstrofo)
         linha = f"{chave} = {json.dumps(str(valor), ensure_ascii=False)}"
     m = re.search(rf"(?m)^\[{re.escape(secao)}\]\s*$", texto)
@@ -88,7 +98,8 @@ def _salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path) -> 
         fim = m.end() + prox.start() if prox else len(texto)
         bloco = texto[m.end():fim]
         if re.search(rf"(?m)^{re.escape(chave)}\s*=", bloco):
-            bloco = re.sub(rf"(?m)^{re.escape(chave)}\s*=.*$", lambda _: linha, bloco)
+            # lista escrita em várias linhas ("processos = [" ... "]") sai inteira
+            bloco = re.sub(rf"(?m)^{re.escape(chave)}\s*=(?:\s*\[[^\]]*\][^\n]*|[^\n]*)$", lambda _: linha, bloco, count=1)
         else:
             bloco = bloco.rstrip("\n") + f"\n{linha}\n\n"
         texto = texto[:m.end()] + bloco + texto[fim:]
@@ -112,7 +123,20 @@ def mesclar(base: dict, pessoal: dict) -> dict:
     return d
 
 
-INTENSIDADES = ("sobria", "discreta", "afiada")
+INTENSIDADES = ("sobria", "discreta", "afiada", "personalizada")
+# (sarcasmo, formalidade, humor, objetividade) de cada atalho
+ATALHOS = {"sobria": (0, 2, 0, 4), "discreta": (1, 2, 2, 2), "afiada": (3, 2, 2, 2)}
+EIXOS = ("sarcasmo", "formalidade", "humor", "objetividade")
+# O módulo "morrigan" fica de fora: é ele que tira do não me perturbe e abre o painel.
+DESLIGAVEIS = ("janelas", "midia", "navegacao", "tempo", "informacoes", "memoria", "contas", "escrita", "sistema")
+MAX_INSTRUCOES = 300
+
+
+def _eixo(nome: str, valor, padrao: int) -> int:
+    if isinstance(valor, int) and not isinstance(valor, bool) and 0 <= valor <= 4:
+        return valor
+    logging.getLogger("morrigan.config").warning("[personalidade] %s = %r não vale: usando %r", nome, valor, padrao)
+    return padrao
 
 
 def _intensidade(valor: str) -> str:
@@ -196,4 +220,13 @@ def carregar(caminho: Path | None = None) -> Config:
     # MORRIGAN_PERSONALIDADE força a intensidade sem editar o config (usado nos testes).
     c.personalidade = os.environ.get("MORRIGAN_PERSONALIDADE") or c.personalidade
     c.personalidade = _intensidade(c.personalidade)
+    for nome, padrao in zip(EIXOS, ATALHOS["discreta"]):
+        setattr(c, nome, _eixo(nome, pers.get(nome, padrao), padrao))
+    c.instrucoes = " ".join(str(pers.get("instrucoes", "")).split())[:MAX_INSTRUCOES]
+    h = d.get("habilidades", {})
+    desligadas = h.get("desligadas", []) if isinstance(h, dict) else []
+    c.habilidades_desligadas = [m for m in dict.fromkeys(map(str, desligadas if isinstance(desligadas, list) else []))
+                                if m in DESLIGAVEIS]
+    hist = d.get("historico", {})
+    c.historico_gravar = _sim(hist.get("gravar", True)) if isinstance(hist, dict) else True
     return c

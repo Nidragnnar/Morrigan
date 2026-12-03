@@ -136,6 +136,8 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
     m._trava_cerebro = threading.Lock()
     from morrigan.registro import Registro
     m.registro = Registro()
+    from morrigan.historico import Historico
+    m.historico = Historico(pasta / "historico.jsonl")
     from morrigan.jogo import ControladorJogo, MemoriaPlaca
     m.jogo = ControladorJogo(cfg, m.cerebro, m._trava_cerebro, verificar=lambda lista: "",
                              memoria=MemoriaPlaca, total=lambda: 8 * 2**30, em_fundo=lambda f: None)

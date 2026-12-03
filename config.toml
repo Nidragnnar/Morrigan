@@ -68,9 +68,24 @@ no_jogo = "canto"        # no modo jogo: "canto" (fica quieto no canto) ou "esco
 
 [personalidade]
 # Jeito de falar: "sobria" (frases fixas, sem comentários), "discreta" (quase sempre curta,
-# às vezes um comentário com ironia leve) ou "afiada" (mais comentários). As falas ficam em
-# morrigan/falas.toml.
+# às vezes um comentário com ironia leve), "afiada" (mais comentários) ou "personalizada"
+# (valem os eixos abaixo, de 0 a 4). As falas ficam em morrigan/falas.toml.
 intensidade = "discreta"
+sarcasmo = 1
+formalidade = 2
+humor = 2
+objetividade = 2      # 4 = só a frase curta, sem comentários
+# Pedidos seus sobre o jeito dela (até 300 letras), ex.: "me chame de chefe".
+instrucoes = ""
+
+[habilidades]
+# Módulos desligados não atendem pedidos de voz: janelas, midia, navegacao, tempo, informacoes,
+# memoria, contas, escrita, sistema. O que já está marcado (lembretes) continua.
+desligadas = []
+
+[historico]
+# Guarda as conversas dos últimos 30 dias em historico.jsonl (só no seu PC).
+gravar = true
 
 [clima]
 # Sua cidade, para "como está o tempo?" (ex.: "São Paulo"). Só o nome vai para o Open-Meteo.

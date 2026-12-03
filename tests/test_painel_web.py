@@ -41,7 +41,7 @@ def test_so_pede_pedidos_conhecidos():
     js = _textos()["painel.js"]
     usados = set(re.findall(r"pedir\('(\w+)'", js))
     assert usados and usados <= set(PEDIDOS), usados - set(PEDIDOS)
-    assert {"resumo", "memorias", "memoria_editar", "memoria_esquecer", "memoria_esquecer_tudo", "conversas",
+    assert {"resumo", "memorias", "memoria_editar", "memoria_esquecer", "memoria_esquecer_tudo",
             "lembretes", "lembrete_criar", "lembrete_cancelar", "rotinas", "rotina_rodar", "config",
             "config_mudar", "dispositivos", "vozes", "voz_testar", "personalidade_exemplo", "diagnostico",
             "habilidades", "reiniciar", "inicio_windows"} <= usados
@@ -77,3 +77,37 @@ def test_corvo_png():
 def test_pagina_avisa_erros_de_script():
     js = _textos()["painel.js"]
     assert "registrar_erro" in js and "'error'" in js and "unhandledrejection" in js
+
+
+# ----- E5c -----
+
+def _secao(html, nome):
+    import re
+    return re.search(rf'<section class="pagina[^"]*" id="{nome}">(.*?)\n  </section>', html, re.S).group(1)
+
+
+def test_e5c_sem_avisos_de_proxima_versao():
+    t = _textos()
+    assert "próxima versão" not in t["index.html"] and "proxima versao" not in t["index.html"]
+
+
+def test_e5c_controles_presentes():
+    html = _textos()["index.html"]
+    for marca in ('id="c-busca"', 'id="c-apagar"', 'data-chave="historico.gravar"', 'id="c-mais"',
+                  'id="p-instrucoes"', 'data-chave="voz.volume"', 'id="h-lista"'):
+        assert marca in html, marca
+    for eixo in ("sarcasmo", "formalidade", "humor", "objetividade"):
+        assert f'data-eixo="{eixo}"' in _secao(html, "personalidade"), eixo
+
+
+def test_e5c_cidade_e_jogo_sairam_de_configuracoes():
+    config = _secao(_textos()["index.html"], "config")
+    assert "c-cidade" not in config and "jogo.automatico" not in config
+
+
+def test_e5c_pedidos_novos_usados_e_sem_confirm():
+    import re
+    js = _textos()["painel.js"]
+    usados = set(re.findall(r"pedir\('(\w+)'", js))
+    assert {"historico", "historico_apagar", "memoria_pausar"} <= usados
+    assert "confirm(" not in js and "alert(" not in js
