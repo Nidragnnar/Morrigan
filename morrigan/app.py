@@ -46,6 +46,7 @@ class Morrigan:
         self.ultima_fala = ""
         self.silencio_ate: datetime | None = None  # "não me perturbe"
         self.avisos: queue.Queue[str] = queue.Queue()
+        self.para_falar: queue.Queue[str] = queue.Queue()  # amostras do painel, faladas pelo laço
         self.bandeja = None
         try:
             from .bandeja import Bandeja
@@ -268,7 +269,14 @@ class Morrigan:
             self.silencio_ate = None  # acabou o tempo
         return self.silencio_ate is not None
 
+    def falar_depois(self, frase: str) -> None:
+        """Outra thread (painel) quer que ela fale: o laço principal fala, na thread da voz."""
+        self.para_falar.put(frase)
+        self.acordar.set()
+
     def _dar_avisos(self) -> None:
+        while not self.para_falar.empty():
+            self._falar(self.para_falar.get_nowait(), guardar=False)
         while not self.avisos.empty():
             frase = self.avisos.get_nowait()
             if self.em_silencio():

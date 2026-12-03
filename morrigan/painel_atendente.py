@@ -61,8 +61,13 @@ class Recusa(Exception):
 
 def _falar_com(cfg: Config, frase: str) -> None:
     """Voz temporária só para a amostra: carrega, fala e é descartada."""
+    import comtypes
     from .voz import Voz
-    Voz(cfg).falar(frase)
+    comtypes.CoInitialize()  # a voz do Windows (COM) precisa disso nesta thread
+    try:
+        Voz(cfg).falar(frase)
+    finally:
+        comtypes.CoUninitialize()
 
 
 def _relativo(p: Path) -> str:
@@ -77,6 +82,7 @@ class Atendente:
         self.n = nucleo
         self.voz_teste = voz_teste or _falar_com
         self.cpu = consumo.Processador()
+        self._carregando = threading.Lock()  # uma voz temporária por vez
 
     # ----- entrada única -----
 
@@ -130,11 +136,19 @@ class Atendente:
         return [{"texto": AMIGAVEL.get(a, a.replace("_", " ").capitalize()), "hora": h.strftime("%H:%M"), "ok": ok}
                 for h, a, ok in reversed(acoes)]
 
-    def _ollama(self) -> bool:
+    def _tags(self) -> list[str] | None:
+        """Modelos do Ollama, com prazo curto: um Ollama travado não prende o painel (None = não responde)."""
+        http = getattr(self.n.cerebro, "http", None)
+        if http is None:
+            return None
         try:
-            return bool(self.n.cerebro.disponivel())
+            r = http.get("/api/tags", timeout=2.0)
+            return [m["name"] for m in r.json().get("models", [])] if r.status_code == 200 else None
         except Exception:
-            return False
+            return None
+
+    def _ollama(self) -> bool:
+        return self._tags() is not None
 
     def _corvo(self) -> tuple[str, int | None]:
         if not self.cfg.corvo_mostrar:
@@ -206,10 +220,7 @@ class Atendente:
             d["inicio_windows"] = inicia_com_windows()
         except Exception:
             d["inicio_windows"] = False
-        try:
-            d["modelos"] = list(self.n.cerebro.instalados())
-        except Exception:
-            d["modelos"] = [self.cfg.ollama_modelo]
+        d["modelos"] = self._tags() or [self.cfg.ollama_modelo]
         return d
 
     def _vozes(self) -> dict:
@@ -222,8 +233,9 @@ class Atendente:
     def _diagnostico(self) -> dict:
         corvo, pid = self._corvo()
         disp = self._dispositivos()
+        ollama = self._ollama()
         servicos = {
-            "ollama": {"ok": self._ollama(), "texto": f"rodando, {self.cfg.ollama_modelo}" if self._ollama() else "não responde"},
+            "ollama": {"ok": ollama, "texto": f"rodando, {self.cfg.ollama_modelo}" if ollama else "não responde"},
             "microfone": {"ok": bool(getattr(self.n.mic, "funcionando", True)),
                           "texto": getattr(self.n.mic, "dispositivo", "") or "padrão do Windows"},
             "saida": {"ok": bool(disp["saida_atual"]), "texto": disp["saida_atual"] or "nenhuma"},
@@ -289,10 +301,7 @@ class Atendente:
         if chave == "voz.piper_modelo" and not (RAIZ / valor).is_file():
             raise Recusa("Essa voz não está instalada.")
         if chave == "cerebro.modelo":
-            try:
-                instalados = list(self.n.cerebro.instalados())
-            except Exception:
-                instalados = []
+            instalados = self._tags() or []
             if instalados and valor not in instalados:
                 raise Recusa("Esse modelo não está instalado no Ollama.")
         atual = getattr(self.cfg, o.atributo)
@@ -311,7 +320,7 @@ class Atendente:
     def _voz_testar(self, motor: str, voz: str, velocidade: float) -> dict:
         self._livre_para_falar()
         if (motor, voz, float(velocidade)) == self._voz_atual():
-            self._em_fundo(self.n._falar, FRASE_TESTE, False)
+            self.n.falar_depois(FRASE_TESTE)  # pela fila do laço, como os avisos
             return {}
         c = self.cfg
         if motor == "kokoro":
@@ -324,7 +333,15 @@ class Atendente:
             novo = replace(c, motor_voz="piper", piper_modelo=RAIZ / voz, piper_lentidao=float(velocidade))
         else:
             novo = replace(c, motor_voz="windows")
-        self._em_fundo(self.voz_teste, novo, FRASE_TESTE)
+        if not self._carregando.acquire(blocking=False):
+            raise Recusa("Já estou preparando uma voz.")
+
+        def testar():
+            try:
+                self.voz_teste(novo, FRASE_TESTE)
+            finally:
+                self._carregando.release()
+        self._em_fundo(testar)
         return {"carregando": True}
 
     def _personalidade_exemplo(self, jeito: str) -> dict:
@@ -333,7 +350,7 @@ class Atendente:
         from .persona import Persona
         frase = Persona(replace(self.cfg, personalidade=jeito)).falar(
             Evento("abrir.app", "Abrindo o Chrome.", {"nome": "o Chrome"}), registrar=False)
-        self._em_fundo(self.n._falar, frase, False)
+        self.n.falar_depois(frase)
         return {"frase": frase}
 
     def _reiniciar(self) -> dict:

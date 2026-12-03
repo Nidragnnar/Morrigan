@@ -37,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
         log.info("painel abrindo")
         abrir(entrada, saida, a.secao, RAIZ / "painel.json")
     except Exception:
-        log.exception("o painel não abriu (o WebView2 está instalado?)")
+        log.exception("o painel não abriu. Ele precisa do WebView2 Runtime da Microsoft (já vem no Windows 11); "
+                      "para instalar: https://go.microsoft.com/fwlink/p/?LinkId=2124703")
         return 1
     log.info("painel fechado")
     return 0

@@ -61,10 +61,17 @@ class PontePainel:
             log.info("painel aberto")
 
     def receber(self, evento: dict) -> None:
-        """Assinante do canal de eventos. Nunca espera o painel: só põe na fila da escrita."""
-        with self._trava:
+        """Assinante do canal de eventos. Nunca espera o painel: só põe na fila da escrita.
+
+        Painel abrindo agora (trava ocupada pelo Popen): o evento é descartado; a página nova
+        lê o estado atual ao carregar, e a voz não espera o Windows criar o processo."""
+        if not self._trava.acquire(blocking=False):
+            return
+        try:
             if self._vivo():
                 self._entrada.mandar(evento)
+        finally:
+            self._trava.release()
 
     def _ouvir(self, p, entrada: _Entrada) -> None:
         try:
