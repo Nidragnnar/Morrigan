@@ -97,6 +97,9 @@ def _esquecer_ultima(ctx: Contexto) -> Evento:
     cerebro = getattr(ctx.nucleo, "cerebro", None)
     if cerebro is not None:
         cerebro.limpar_conversa()  # o que você disse também sai do disco
+    registro = getattr(ctx.nucleo, "registro", None)
+    if registro is not None:
+        registro.limpar_trocas()  # e das conversas do painel
     if ultima:
         return Evento("memoria.esqueceu_ultima", f"Esqueci: {ultima}.", conteudo=True)
     if cerebro is not None:

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: data:; font-src 'self' file:">
+<title>Morrigan</title>
+<link rel="stylesheet" href="painel.css">
+</head>
+<body data-estado="esperando">
+<div class="app">
+  <nav aria-label="Seções">
+    <p class="marca">Morrigan</p>
+    <button data-p="geral" aria-current="page">Visão geral</button>
+    <button data-p="memorias">Memórias</button>
+    <button data-p="conversas">Conversas</button>
+    <button data-p="personalidade">Personalidade</button>
+    <button data-p="voz">Voz e áudio</button>
+    <button data-p="habilidades">Habilidades</button>
+    <button data-p="lembretes">Lembretes e rotinas</button>
+    <button data-p="config">Configurações</button>
+    <button data-p="diag">Diagnóstico</button>
+    <div class="estado-mini" aria-live="polite">Agora: <b id="estado-mini">esperando</b></div>
+  </nav>
+  <main>
+
+  <!-- VISÃO GERAL -->
+  <section class="pagina ativa" id="geral">
+    <p class="erro" role="alert" hidden></p>
+    <div class="geral">
+      <div class="janela-gotica">
+        <div class="arco"><div class="corvo" role="img" aria-label="O corvo"></div></div>
+        <h1 id="estado-titulo">Esperando</h1>
+        <p id="estado-dica">Diga "Morrigan".</p>
+      </div>
+      <div>
+        <div class="fileira">
+          <div><span>Mente</span><b id="g-modelo">—</b></div>
+          <div><span>Ollama</span><b id="g-ollama">—</b></div>
+          <div><span>Voz</span><b id="g-voz">—</b></div>
+          <div><span>Modo jogo</span><b id="g-jogo">—</b></div>
+        </div>
+        <div class="fileira">
+          <div><span>Microfone</span><b id="g-microfone">—</b></div>
+          <div><span>Saída</span><b id="g-saida">—</b></div>
+          <div><span>Corvo</span><b id="g-corvo">—</b></div>
+          <div><span>Acordada desde</span><b id="g-acordou">—</b></div>
+        </div>
+        <div class="duas">
+          <section>
+            <h2>Próximos lembretes</h2>
+            <ul class="lista" id="g-lembretes"></ul>
+            <h2 class="depois">Consumo</h2>
+            <div class="uso">
+              <div><b id="g-cpu">—</b><span>processador</span></div>
+              <div><b id="g-mem">—</b><span>memória</span></div>
+              <div><b class="ouro" id="g-resposta">—</b><span>última resposta</span></div>
+            </div>
+          </section>
+          <section>
+            <h2>Feito há pouco</h2>
+            <ul class="lista" id="g-feito"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MEMÓRIAS -->
+  <section class="pagina" id="memorias">
+    <div class="cabeca"><div class="lanceta"></div><h1>Memórias</h1><p id="m-conta"></p></div>
+    <p class="erro" role="alert" hidden></p>
+    <div class="busca">
+      <input type="search" id="m-busca" placeholder="Procurar nas memórias" aria-label="Procurar nas memórias">
+      <button class="botao leve" id="m-tudo">Esquecer tudo</button>
+    </div>
+    <div class="confirmar" id="m-confirmar" hidden>
+      <span id="m-confirmar-texto"></span>
+      <button class="botao perigo" id="m-tudo-sim">Esquecer tudo</button>
+      <button class="botao leve" id="m-tudo-nao">Cancelar</button>
+    </div>
+    <div class="opcoes filtro" id="m-filtro"></div>
+    <ul class="mem" id="m-lista"></ul>
+  </section>
+
+  <!-- CONVERSAS -->
+  <section class="pagina" id="conversas">
+    <div class="cabeca"><div class="lanceta"></div><h1>Conversas</h1><p id="c-conta"></p></div>
+    <p class="erro" role="alert" hidden></p>
+    <p class="aviso">Por enquanto eu guardo só as 10 últimas trocas, só na memória do programa, e esqueço cada uma depois de 30 minutos. O histórico completo, com busca, vem numa próxima versão.</p>
+    <div id="c-lista"></div>
+  </section>
+
+  <!-- PERSONALIDADE -->
+  <section class="pagina" id="personalidade">
+    <div class="cabeca"><div class="lanceta"></div><h1>Personalidade</h1><p>Muda o jeito real dela falar, na hora</p></div>
+    <p class="erro" role="alert" hidden></p>
+    <div class="jeitos" role="radiogroup" aria-label="Jeito de falar">
+      <button class="jeito" data-jeito="sobria" role="radio"><h3>Sóbria</h3><p>Sempre a frase curta de sempre, sem comentários.</p><q>Abrindo o Chrome.</q></button>
+      <button class="jeito" data-jeito="discreta" role="radio"><h3>Discreta</h3><p>Quase sempre curta; às vezes uma ironia leve.</p><q>O Chrome, como pediu. Eu espero aqui.</q></button>
+      <button class="jeito" data-jeito="afiada" role="radio"><h3>Afiada</h3><p>Mais comentários, mais sarcasmo.</p><q>Abrindo o Chrome. Tente não se distrair, por favor.</q></button>
+    </div>
+    <button class="botao leve" id="p-ouvir">Ouvir um exemplo</button>
+    <span class="fraco" id="p-frase" aria-live="polite"></span>
+    <h2 class="depois">Ajuste fino</h2>
+    <p class="aviso">Sarcasmo, formalidade, humor, objetividade e instruções suas vêm numa próxima versão.</p>
+    <div class="eixos" aria-hidden="true">
+      <div class="campo"><span>Sarcasmo</span><input type="range" disabled value="50"></div>
+      <div class="campo"><span>Formalidade</span><input type="range" disabled value="40"></div>
+    </div>
+  </section>
+
+  <!-- VOZ E ÁUDIO -->
+  <section class="pagina" id="voz">
+    <div class="cabeca"><div class="lanceta"></div><h1>Voz e áudio</h1><p></p></div>
+    <p class="erro" role="alert" hidden></p>
+    <div class="reiniciar" hidden><span>Reiniciar a Morrigan para aplicar.</span><button class="botao">Reiniciar agora</button></div>
+    <div class="duas">
+      <section>
+        <h2>Como ela fala</h2>
+        <div class="campo"><span>Motor<small>Piper é o mais rápido</small></span>
+          <div class="opcoes" data-chave="voz.motor"><button data-v="piper">Piper</button><button data-v="kokoro">Kokoro</button><button data-v="windows">Windows</button></div></div>
+        <div class="campo"><label for="v-voz">Voz</label><select id="v-voz"></select></div>
+        <div class="campo"><label for="v-vel">Velocidade<small id="v-vel-texto"></small></label><input id="v-vel" type="range" min="0.5" max="2" step="0.05"></div>
+        <div class="campo"><span>Testar<small>Ouve antes de trocar</small></span><div><button class="botao" id="v-ouvir">Ouvir a voz</button> <span class="fraco" id="v-ouvir-texto" aria-live="polite"></span></div></div>
+      </section>
+      <section>
+        <h2>Como ela ouve</h2>
+        <div class="campo"><label for="v-mic">Microfone</label><select id="v-mic"></select></div>
+        <div class="campo"><label for="v-sens">Sensibilidade<small>Automática mede o seu ambiente</small></label>
+          <div class="linha"><select id="v-sens"><option value="auto">Automática</option><option value="manual">Manual</option></select>
+          <input type="number" id="v-limiar" min="1" max="5000" step="10" aria-label="Volume mínimo de fala" hidden></div></div>
+        <div class="campo"><label for="v-pausa">Pausa que encerra a fala<small id="v-pausa-texto">Menor responde mais rápido</small></label><input id="v-pausa" type="range" min="0.3" max="2" step="0.1"></div>
+        <div class="campo"><span>Interromper com a voz<small>Falar "Morrigan" por cima dela</small></span><button class="chave" role="switch" data-chave="ouvido.interromper_com_voz" aria-label="Interromper com a voz"></button></div>
+        <div class="campo"><span>Baixar o som ao ouvir</span><button class="chave" role="switch" data-chave="escuta.abaixar_ao_ouvir" aria-label="Baixar o som ao ouvir"></button></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- HABILIDADES -->
+  <section class="pagina" id="habilidades">
+    <div class="cabeca"><div class="lanceta"></div><h1>Habilidades</h1><p id="h-conta"></p></div>
+    <p class="erro" role="alert" hidden></p>
+    <ul class="hab" id="h-lista"></ul>
+    <p class="aviso depois">Ligar, desligar e ajustar cada habilidade vem numa próxima versão.</p>
+  </section>
+
+  <!-- LEMBRETES -->
+  <section class="pagina" id="lembretes">
+    <div class="cabeca"><div class="lanceta"></div><h1>Lembretes e rotinas</h1><p></p></div>
+    <p class="erro" role="alert" hidden></p>
+    <div class="duas">
+      <section>
+        <h2>Lembretes, alarmes e timers</h2>
+        <ul class="lista" id="l-lista"></ul>
+        <h2 class="depois">Novo lembrete</h2>
+        <form class="busca" id="l-novo">
+          <input type="text" id="l-texto" placeholder="O que lembrar" aria-label="O que lembrar" maxlength="200">
+          <input type="text" id="l-quando" placeholder="amanhã às 9" aria-label="Quando" maxlength="60" class="curto">
+          <button class="botao">Criar</button>
+        </form>
+        <p class="fraco">Quando: "amanhã às 9", "daqui a 20 minutos", "sexta às 18:30", "todo dia às 15".</p>
+      </section>
+      <section>
+        <h2>Rotinas</h2>
+        <ul class="lista" id="r-lista"></ul>
+        <p class="fraco depois-pouco">As rotinas ficam no config.toml, em [rotinas]. Pela voz: "Morrigan, modo trabalho".</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- CONFIGURAÇÕES -->
+  <section class="pagina" id="config">
+    <div class="cabeca"><div class="lanceta"></div><h1>Configurações</h1><p>Gravadas só neste PC</p></div>
+    <p class="erro" role="alert" hidden></p>
+    <div class="reiniciar" hidden><span>Reiniciar a Morrigan para aplicar.</span><button class="botao">Reiniciar agora</button></div>
+    <div class="duas">
+      <section>
+        <h2>Escuta e mente</h2>
+        <div class="campo"><span>Como chamar</span>
+          <div class="opcoes" data-chave="escuta.modo"><button data-v="ambos">Nome e atalho</button><button data-v="palavra">Só o nome</button><button data-v="atalho">Só o atalho</button></div></div>
+        <div class="campo"><label for="c-atalho">Atalho<small>Ex.: ctrl+alt+m</small></label><input id="c-atalho" type="text" maxlength="40" spellcheck="false"></div>
+        <div class="campo"><label for="c-cerebro">Cérebro<small>Modelos instalados no Ollama</small></label><select id="c-cerebro"></select></div>
+        <div class="campo"><label for="c-cidade">Cidade do clima</label><input id="c-cidade" type="text" maxlength="60"></div>
+        <div class="campo"><span>Modo jogo automático<small>Libera a placa quando você joga</small></span><button class="chave" role="switch" data-chave="jogo.automatico" aria-label="Modo jogo automático"></button></div>
+        <div class="campo"><span>Abrir com o Windows</span><button class="chave" role="switch" id="c-inicio" aria-label="Abrir com o Windows"></button></div>
+      </section>
+      <section>
+        <h2>Corvo</h2>
+        <div class="campo"><span>Mostrar o corvo</span><button class="chave" role="switch" data-chave="corvo.mostrar" aria-label="Mostrar o corvo"></button></div>
+        <div class="campo"><span>Tamanho</span>
+          <div class="opcoes" data-chave="corvo.tamanho" data-numero><button data-v="1">Pequeno</button><button data-v="2">Médio</button><button data-v="3">Grande</button></div></div>
+        <div class="campo"><span>Voo</span>
+          <div class="opcoes" data-chave="corvo.velocidade"><button data-v="devagar">Devagar</button><button data-v="normal">Normal</button><button data-v="rapido">Rápido</button></div></div>
+        <div class="campo"><span>Quanto voa</span>
+          <div class="opcoes" data-chave="corvo.frequencia"><button data-v="calmo">Calmo</button><button data-v="normal">Normal</button><button data-v="agitado">Agitado</button></div></div>
+        <div class="campo"><span>No modo jogo</span>
+          <div class="opcoes" data-chave="corvo.no_jogo"><button data-v="canto">Vai para o canto</button><button data-v="esconder">Some</button></div></div>
+      </section>
+    </div>
+    <p class="fraco depois-pouco">O que muda na hora vale na hora. Como chamar, atalho e cérebro pedem reiniciar a Morrigan; o painel avisa e oferece o botão.</p>
+  </section>
+
+  <!-- DIAGNÓSTICO -->
+  <section class="pagina" id="diag">
+    <div class="cabeca"><div class="lanceta"></div><h1>Diagnóstico</h1><p><span class="fraco" id="d-copiado" aria-live="polite"></span> <button class="botao leve" id="d-copiar">Copiar relatório</button></p></div>
+    <p class="erro" role="alert" hidden></p>
+    <div class="servicos" id="d-servicos"></div>
+    <div class="duas">
+      <section>
+        <h2>Erros recentes</h2>
+        <ul class="lista" id="d-erros"></ul>
+        <h2 class="depois">Não entendi</h2>
+        <p class="fraco sem-margem" id="d-nao-entendi"></p>
+      </section>
+      <section>
+        <h2>Últimos comandos</h2>
+        <ul class="lista" id="d-comandos"></ul>
+        <p class="fraco depois-pouco">Aqui só aparecem nomes de ações e tipos de erro, nunca o que você falou.</p>
+      </section>
+    </div>
+  </section>
+
+  </main>
+</div>
+<script src="painel.js"></script>
+</body>
+</html>

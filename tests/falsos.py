@@ -99,6 +99,9 @@ class CerebroFalso:
     def aquecer(self):
         pass
 
+    def limpar_conversa(self):
+        pass
+
 
 class MicFalso:
     def limpar(self) -> None:
@@ -116,6 +119,7 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
     m.silencio_ate = None
     m.bandeja = None
     m.avisos = queue.Queue()
+    m.para_falar = queue.Queue()
     m.voz = voz or VozFalsa()
     m.cerebro = cerebro or CerebroFalso([])
     m.tem_cerebro = True
@@ -130,6 +134,8 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
     m.executor.llm = m.cerebro.tarefa
     m.executor.nucleo = m
     m._trava_cerebro = threading.Lock()
+    from morrigan.registro import Registro
+    m.registro = Registro()
     from morrigan.jogo import ControladorJogo, MemoriaPlaca
     m.jogo = ControladorJogo(cfg, m.cerebro, m._trava_cerebro, verificar=lambda lista: "",
                              memoria=MemoriaPlaca, total=lambda: 8 * 2**30, em_fundo=lambda f: None)

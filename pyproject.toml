@@ -17,6 +17,7 @@ dependencies = [
     "winrt-windows-media-control>=4!10.0.28000.2957",
     "winrt-windows-foundation>=4!10.0.28000.2957",
     "kokoro-onnx>=0.6.1",
+    "pywebview>=5",
 ]
 
 [dependency-groups]

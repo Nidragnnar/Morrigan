@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
+import threading
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,22 +58,28 @@ class Config:
     personalidade: str = "discreta"
 
 
+_TRAVA_SALVAR = threading.Lock()  # painel, voz e bandeja podem gravar ao mesmo tempo
+
+
 def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | None = None) -> None:
     """Muda (ou cria) 'chave = valor' na [secao], sem mexer no resto nem nos comentários.
 
     Padrão: config.local.toml (dados pessoais, fora do git)."""
-    caminho = caminho or RAIZ / "config.local.toml"
+    with _TRAVA_SALVAR:
+        _salvar_valor(secao, chave, valor, caminho or RAIZ / "config.local.toml")
+
+
+def _salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path) -> None:
     texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
     if not texto.strip() and caminho.name == "config.local.toml":
         texto = ("# Suas configurações pessoais. Valem por cima do config.toml e ficam só no seu PC\n"
                  "# (não vão para o GitHub nem para o pacote dos amigos).\n")
     if isinstance(valor, bool):  # antes do resto: bool vira true/false do TOML, não texto
         linha = f"{chave} = {'true' if valor else 'false'}"
-    elif isinstance(valor, float):
+    elif isinstance(valor, (int, float)):  # número fica número (tamanho = 2, não "2")
         linha = f'{chave} = {valor!r}'
-    else:
-        linha = f'{chave} = "{valor}"'
-    linha = linha.replace("'", '"')
+    else:  # texto com as escapadas do JSON, que valem no TOML (aspas, barra, apóstrofo)
+        linha = f"{chave} = {json.dumps(str(valor), ensure_ascii=False)}"
     m = re.search(rf"(?m)^\[{re.escape(secao)}\]\s*$", texto)
     if not m:
         texto = texto.rstrip("\n") + f"\n\n[{secao}]\n{linha}\n"
@@ -80,7 +88,7 @@ def salvar_valor(secao: str, chave: str, valor: float | str, caminho: Path | Non
         fim = m.end() + prox.start() if prox else len(texto)
         bloco = texto[m.end():fim]
         if re.search(rf"(?m)^{re.escape(chave)}\s*=", bloco):
-            bloco = re.sub(rf"(?m)^{re.escape(chave)}\s*=.*$", linha, bloco)
+            bloco = re.sub(rf"(?m)^{re.escape(chave)}\s*=.*$", lambda _: linha, bloco)
         else:
             bloco = bloco.rstrip("\n") + f"\n{linha}\n\n"
         texto = texto[:m.end()] + bloco + texto[fim:]

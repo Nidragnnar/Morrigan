@@ -12,6 +12,8 @@ lembretes.json*
 memoria.json*
 conversa.json*
 corvo.json*
+painel.json
+painel.log
 # Gravações pela metade (memória, conversa): nunca vão para o git nem para o pacote.
 *.tmp
 install-log*.txt

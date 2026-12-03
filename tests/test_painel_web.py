@@ -1,0 +1,79 @@
+"""Painel (E5b): os arquivos da página (fontes, licenças, HTML, CSS, JS) estão no lugar."""
+
+from morrigan.painel.janela import PAGINA
+
+WEB = PAGINA.parent
+FONTES = ("IMFellEnglish-Regular.ttf", "IMFellEnglish-Italic.ttf", "Alegreya[wght].ttf",
+          "Alegreya-Italic[wght].ttf", "AlegreyaSans-Regular.ttf", "AlegreyaSans-Medium.ttf")
+LICENCAS = ("OFL-IMFellEnglish.txt", "OFL-Alegreya.txt", "OFL-AlegreyaSans.txt")
+
+
+def test_fontes_e_licencas_presentes():
+    pasta = WEB / "fontes"
+    for nome in FONTES:
+        dados = (pasta / nome).read_bytes()
+        assert dados[:4] in (b"\x00\x01\x00\x00", b"true"), nome  # TTF de verdade, não uma página de erro
+    for nome in LICENCAS:
+        assert "SIL OPEN FONT LICENSE" in (pasta / nome).read_text(encoding="utf-8").upper(), nome
+
+
+def _textos():
+    return {n: (WEB / n).read_text(encoding="utf-8") for n in ("index.html", "painel.css", "painel.js")}
+
+
+def test_sem_recurso_externo():
+    for nome, texto in _textos().items():
+        assert "http://" not in texto and "https://" not in texto and "//cdn" not in texto, nome
+
+
+def test_nove_secoes():
+    import re
+    ids = re.findall(r'<section class="pagina[^"]*" id="(\w+)"', _textos()["index.html"])
+    assert ids == ["geral", "memorias", "conversas", "personalidade", "voz", "habilidades", "lembretes",
+                   "config", "diag"]
+    botoes = re.findall(r'<button data-p="(\w+)"', _textos()["index.html"])
+    assert botoes == ids
+
+
+def test_so_pede_pedidos_conhecidos():
+    import re
+    from morrigan.painel.mensagens import PEDIDOS
+    js = _textos()["painel.js"]
+    usados = set(re.findall(r"pedir\('(\w+)'", js))
+    assert usados and usados <= set(PEDIDOS), usados - set(PEDIDOS)
+    assert {"resumo", "memorias", "memoria_editar", "memoria_esquecer", "memoria_esquecer_tudo", "conversas",
+            "lembretes", "lembrete_criar", "lembrete_cancelar", "rotinas", "rotina_rodar", "config",
+            "config_mudar", "dispositivos", "vozes", "voz_testar", "personalidade_exemplo", "diagnostico",
+            "habilidades", "reiniciar", "inicio_windows"} <= usados
+
+
+def test_so_muda_opcoes_conhecidas():
+    import re
+    from morrigan.painel.opcoes import OPCOES
+    usadas = set(re.findall(r"mudar\('([\w.]+)'", _textos()["painel.js"])) | set(
+        re.findall(r'data-chave="([\w.]+)"', _textos()["index.html"]))
+    assert usadas and usadas <= set(OPCOES), usadas - set(OPCOES)
+
+
+def test_texto_da_morrigan_nunca_vira_html():
+    js = _textos()["painel.js"]
+    assert "innerHTML" not in js and "insertAdjacentHTML" not in js and "eval(" not in js
+
+
+def test_paleta():
+    css = _textos()["painel.css"]
+    for var, cor in {"--breu": "#070509", "--ameixa": "#24102f", "--roxo": "#3b1a4d", "--violeta": "#9c74d8",
+                     "--violeta-claro": "#c3a8ee", "--prata": "#aaa59a", "--ouro": "#b89550"}.items():
+        assert f"{var}: {cor};" in css, var
+    assert "prefers-reduced-motion" in css
+
+
+def test_corvo_png():
+    from PIL import Image
+    im = Image.open(WEB / "corvo.png")
+    assert im.size == (380, 438) and im.mode == "RGBA"
+
+
+def test_pagina_avisa_erros_de_script():
+    js = _textos()["painel.js"]
+    assert "registrar_erro" in js and "'error'" in js and "unhandledrejection" in js

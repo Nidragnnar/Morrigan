@@ -153,6 +153,15 @@ class Agenda:
             self._salvar()
             return fora
 
+    def cancelar_id(self, id_: int) -> Item | None:
+        """Cancela um item pelo número (painel)."""
+        with self._trava:
+            item = next((i for i in self.itens if i.id == id_), None)
+            if item is not None:
+                self.itens = [i for i in self.itens if i is not item]
+                self._salvar()
+            return item
+
     def parar(self) -> None:
         self._parar.set()
 

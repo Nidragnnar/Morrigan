@@ -1,0 +1,368 @@
+"""Atendente do painel (E5b): o lado da Morrigan que lê e muda o que o painel pede.
+
+O painel nunca toca nos arquivos: tudo passa por aqui, pelas mesmas funções que a voz usa
+(Memoria, Agenda, salvar_valor, executor). Nenhum pedido levanta exceção nem segura a escuta.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from dataclasses import replace
+from pathlib import Path
+from typing import Any, Callable
+
+from . import consumo
+from .config import RAIZ, Config, salvar_valor
+from .memoria import ASSUNTOS, LIMITE
+from .painel.opcoes import OPCOES
+
+log = logging.getLogger(__name__)
+
+FRASE_TESTE = "Assim eu falo. Se preferir outra voz, é só trocar aqui."
+ERRO_GERAL = "Não consegui fazer isso agora."
+
+# Ação -> como aparece em "feito há pouco" (nunca o que você falou).
+AMIGAVEL = {
+    "abrir": "Abri um programa", "fechar": "Fechei um programa", "site": "Abri um site",
+    "pesquisar": "Pesquisei na internet", "youtube": "Pesquisei no YouTube", "volume": "Mudei o volume",
+    "mudo": "Tirei o som", "midia": "Controlei a música", "musica": "Toquei música", "hora": "Disse a hora",
+    "data": "Disse a data", "clima": "Previsão do tempo", "lembrete": "Marquei um lembrete",
+    "agendar": "Marquei um lembrete", "timer": "Comecei um timer", "lembrar": "Guardei uma memória",
+    "memoria_lembrar": "Guardei uma memória", "memoria_esquecer": "Esqueci uma memória",
+    "calcular": "Fiz uma conta", "converter": "Converti um valor", "personalizado": "Rodei um comando seu",
+    "modo_jogo": "Mudei o modo jogo", "nao_perturbe": "Mudei o não perturbe", "corvo": "Mudei o corvo",
+    "painel": "Abri o painel",
+}
+# Tipo de erro -> texto fixo (nunca a mensagem, que pode ter conteúdo seu).
+ERROS = {
+    "ConnectError": "O Ollama não respondeu", "ReadTimeout": "O Ollama demorou para responder",
+    "TimeoutException": "O Ollama demorou para responder", "OSError": "Falha do Windows ao fazer um pedido",
+    "FileNotFoundError": "Não achei um programa ou arquivo", "PermissionError": "O Windows negou permissão",
+}
+HABILIDADES = [
+    {"nome": "Janelas e programas", "faz": "Abre, fecha e alterna programas", "exemplo": "Abre o Chrome"},
+    {"nome": "Mídia", "faz": "Música e volume", "exemplo": "Pausa a música"},
+    {"nome": "Navegação", "faz": "Sites e pesquisas", "exemplo": "Pesquisa receita de pão"},
+    {"nome": "Tempo", "faz": "Hora, data, lembretes, timers e clima", "exemplo": "Me lembra às 9 de pagar a luz"},
+    {"nome": "Informações", "faz": "Perguntas rápidas", "exemplo": "Quem é você?"},
+    {"nome": "Memória", "faz": "Lembrar e esquecer coisas suas", "exemplo": "Lembra que eu treino terça"},
+    {"nome": "Contas", "faz": "Calcular e converter", "exemplo": "Quanto é 15% de 80?"},
+    {"nome": "Escrita", "faz": "Ditar texto", "exemplo": "Escreve bom dia"},
+    {"nome": "Sistema", "faz": "Desligar, bloquear, modo jogo", "exemplo": "Bloqueia o PC"},
+    {"nome": "Morrigan", "faz": "Ela mesma: silêncio, corvo, personalidade", "exemplo": "Esconde o corvo"},
+]
+VOZES_KOKORO = ["pf_dora", "pm_alex", "pm_santa"]
+
+
+class Recusa(Exception):
+    """Pedido recusado com uma frase para a tela."""
+
+
+def _falar_com(cfg: Config, frase: str) -> None:
+    """Voz temporária só para a amostra: carrega, fala e é descartada."""
+    import comtypes
+    from .voz import Voz
+    comtypes.CoInitialize()  # a voz do Windows (COM) precisa disso nesta thread
+    try:
+        Voz(cfg).falar(frase)
+    finally:
+        comtypes.CoUninitialize()
+
+
+def _relativo(p: Path) -> str:
+    try:
+        return Path(p).resolve().relative_to(RAIZ.resolve()).as_posix()
+    except ValueError:
+        return Path(p).as_posix()
+
+
+class Atendente:
+    def __init__(self, nucleo, voz_teste: Callable[[Config, str], None] | None = None) -> None:
+        self.n = nucleo
+        self.voz_teste = voz_teste or _falar_com
+        self.cpu = consumo.Processador()
+        self._carregando = threading.Lock()  # uma voz temporária por vez
+
+    # ----- entrada única -----
+
+    def atender(self, pedido: dict) -> dict:
+        nome = pedido.get("pedido", "")
+        campos = {k: v for k, v in pedido.items() if k not in ("pedido", "id")}
+        fazer = getattr(self, "_" + nome, None)
+        if fazer is None:
+            return {"ok": False, "erro": ERRO_GERAL}
+        try:
+            return {"ok": True, "dados": fazer(**campos)}
+        except Recusa as e:
+            return {"ok": False, "erro": str(e)}
+        except Exception:
+            log.exception("painel: %s", nome)
+            return {"ok": False, "erro": ERRO_GERAL}
+
+    # ----- auxiliares -----
+
+    @property
+    def cfg(self) -> Config:
+        return self.n.cfg
+
+    def _voz_atual(self) -> tuple[str, str, float]:
+        c = self.cfg
+        if c.motor_voz == "kokoro":
+            return "kokoro", c.kokoro_voz, c.kokoro_velocidade
+        if c.motor_voz == "windows":
+            return "windows", c.windows_voz, 1.0
+        return "piper", _relativo(c.piper_modelo), c.piper_lentidao
+
+    def _nome_voz(self) -> str:
+        motor, voz, _ = self._voz_atual()
+        if motor == "piper":
+            partes = Path(voz).stem.split("-")
+            voz = partes[1] if len(partes) > 1 else partes[0]
+        return f"{motor.capitalize()}, {voz}"
+
+    def _em_fundo(self, fn: Callable, *args) -> None:
+        threading.Thread(target=fn, args=args, daemon=True).start()
+
+    def _livre_para_falar(self) -> None:
+        if self.n.voz.falando.is_set():
+            raise Recusa("Espere ela terminar de falar.")
+
+    def _descrever(self, item) -> str:
+        return self.n.executor._descrever(item)
+
+    def _feito(self, n: int) -> list[dict]:
+        acoes = self.n.registro.acoes()[-n:]
+        return [{"texto": AMIGAVEL.get(a, a.replace("_", " ").capitalize()), "hora": h.strftime("%H:%M"), "ok": ok}
+                for h, a, ok in reversed(acoes)]
+
+    def _tags(self) -> list[str] | None:
+        """Modelos do Ollama, com prazo curto: um Ollama travado não prende o painel (None = não responde)."""
+        http = getattr(self.n.cerebro, "http", None)
+        if http is None:
+            return None
+        try:
+            r = http.get("/api/tags", timeout=2.0)
+            return [m["name"] for m in r.json().get("models", [])] if r.status_code == 200 else None
+        except Exception:
+            return None
+
+    def _ollama(self) -> bool:
+        return self._tags() is not None
+
+    def _corvo(self) -> tuple[str, int | None]:
+        if not self.cfg.corvo_mostrar:
+            return "escondido", None
+        p = getattr(getattr(self.n, "corvo", None), "_proc", None)
+        if p is None or p.poll() is not None:
+            return "fechado", None
+        return "aberto", getattr(p, "pid", None)
+
+    @staticmethod
+    def _dispositivos() -> dict:
+        try:
+            import sounddevice as sd
+            todos = sd.query_devices()
+            padrao = sd.query_hostapis(0)["devices"]  # só a API padrão: sem nomes repetidos
+            mic = [todos[i]["name"] for i in padrao if todos[i]["max_input_channels"] > 0]
+            sai = [todos[i]["name"] for i in padrao if todos[i]["max_output_channels"] > 0]
+            saida = sd.query_devices(kind="output")["name"]
+        except Exception:
+            mic, sai, saida = [], [], ""
+        return {"microfones": mic, "saidas": sai, "saida_atual": saida}
+
+    # ----- leituras -----
+
+    def _resumo(self) -> dict:
+        n = self.n
+        agenda = n.executor.agenda.listar()[:3]
+        return {
+            "estado": getattr(n, "_estado_atual", None) or "esperando",
+            "modelo": getattr(n.cerebro, "modelo", self.cfg.ollama_modelo),
+            "ollama": self._ollama(),
+            "voz": self._nome_voz(),
+            "jogo": bool(getattr(n, "jogo", None) and n.jogo.ativo),
+            "microfone": getattr(n.mic, "dispositivo", "") or "padrão do Windows",
+            "saida": self._dispositivos()["saida_atual"],
+            "corvo": self._corvo()[0],
+            "acordou": n.registro.acordou.strftime("%H:%M"),
+            "lembretes": [{"texto": i.texto or "alarme", "quando": self._descrever(i).split(", ", 1)[-1]}
+                          for i in agenda],
+            "feito": self._feito(4),
+            "processador": round(self.cpu.amostra(), 1),
+            "memoria_mb": round(consumo.memoria_mb()),
+            "ultima_resposta": n.registro.ultima_resposta,
+        }
+
+    def _memorias(self) -> dict:
+        mem = self.n.executor.memoria
+        return {"itens": mem.listar(), "contagem": mem.contagem(), "limite": LIMITE, "assuntos": list(ASSUNTOS)}
+
+    def _conversas(self) -> list[dict]:
+        return [{"hora": t.hora.strftime("%H:%M"), "voce": t.voce, "ela": t.ela, "acao": t.acao}
+                for t in self.n.registro.trocas()]
+
+    def _lembretes(self) -> list[dict]:
+        return [{"item": i.id, "texto": i.texto or "", "quando": self._descrever(i).split(", ", 1)[-1],
+                 "tipo": i.tipo or ("lembrete" if i.texto else "alarme"), "repetir": i.repetir}
+                for i in self.n.executor.agenda.listar()]
+
+    def _rotinas(self) -> list[dict]:
+        return [{"nome": k, "passos": list(v)} for k, v in self.cfg.rotinas.items()]
+
+    def _config(self) -> dict:
+        d: dict[str, Any] = {}
+        for chave, o in OPCOES.items():
+            v = getattr(self.cfg, o.atributo)
+            d[chave] = _relativo(v) if isinstance(v, Path) else v
+        try:
+            from .bandeja import inicia_com_windows
+            d["inicio_windows"] = inicia_com_windows()
+        except Exception:
+            d["inicio_windows"] = False
+        d["modelos"] = self._tags() or [self.cfg.ollama_modelo]
+        return d
+
+    def _vozes(self) -> dict:
+        piper = sorted(f"vozes/{p.name}" for p in (RAIZ / "vozes").glob("*.onnx") if "kokoro" not in p.name)
+        return {"piper": piper, "kokoro": VOZES_KOKORO, "windows": [self.cfg.windows_voz]}
+
+    def _habilidades(self) -> list[dict]:
+        return HABILIDADES
+
+    def _diagnostico(self) -> dict:
+        corvo, pid = self._corvo()
+        disp = self._dispositivos()
+        ollama = self._ollama()
+        servicos = {
+            "ollama": {"ok": ollama, "texto": f"rodando, {self.cfg.ollama_modelo}" if ollama else "não responde"},
+            "microfone": {"ok": bool(getattr(self.n.mic, "funcionando", True)),
+                          "texto": getattr(self.n.mic, "dispositivo", "") or "padrão do Windows"},
+            "saida": {"ok": bool(disp["saida_atual"]), "texto": disp["saida_atual"] or "nenhuma"},
+            "corvo": {"ok": corvo == "aberto",
+                      "texto": f"aberto, {round(consumo.memoria_mb(pid))} MB" if pid else corvo},
+            "morrigan": {"ok": True, "texto": f"{round(self.cpu.amostra(), 1)}% do processador, "
+                                              f"{round(consumo.memoria_mb())} MB"},
+            "reconhecimento": {"ok": True, "texto": f"modelo {self.cfg.modelo_ouvido}"},
+        }
+        erros = [{"texto": ERROS.get(t, f"Erro interno ({t})"), "hora": h.strftime("%d/%m %H:%M")}
+                 for h, t in reversed(self.n.registro.erros())]
+        comandos = [{"acao": a, "ok": ok, "hora": h.strftime("%H:%M")}
+                    for h, a, ok in reversed(self.n.registro.acoes()[-10:])]
+        return {"servicos": servicos, "erros": erros, "nao_entendi": self.n.registro.nao_entendi_hoje(),
+                "comandos": comandos}
+
+    # ----- mudanças -----
+
+    def _memoria_editar(self, antigo: str, novo: str) -> dict:
+        mem = self.n.executor.memoria
+        if not novo.strip():
+            raise Recusa("A memória não pode ficar vazia.")
+        if antigo not in mem.textos():
+            raise Recusa("Essa memória não existe mais.")
+        mem.substituir(antigo, novo)
+        return {}
+
+    def _memoria_esquecer(self, texto: str) -> dict:
+        if not self.n.executor.memoria.esquecer_exato(texto):
+            raise Recusa("Essa memória não existe mais.")
+        return {}
+
+    def _memoria_esquecer_tudo(self) -> dict:
+        self.n.executor.memoria.esquecer("tudo")
+        return {}
+
+    def _lembrete_criar(self, texto: str, quando: str) -> dict:
+        from .roteador import interpretar
+        texto = texto.strip()
+        if not texto:
+            raise Recusa("Escreva o que lembrar.")
+        cmd = interpretar(f"me lembra {quando.strip()} de {texto}")
+        if cmd is None or cmd.acao not in ("agendar", "lembrete"):
+            raise Recusa("Não entendi quando.")
+        self.n.executor.executar(replace(cmd, alvo=texto), falar=False)  # mesmo caminho da voz
+        return {}
+
+    def _lembrete_cancelar(self, item: int) -> dict:
+        if self.n.executor.agenda.cancelar_id(item) is None:
+            raise Recusa("Esse lembrete já não existe.")
+        return {}
+
+    def _rotina_rodar(self, nome: str) -> dict:
+        if nome not in self.cfg.rotinas:
+            raise Recusa("Essa rotina não existe.")
+        self._em_fundo(self.n.executor.personalizado, nome)  # não espera: programas demoram a abrir
+        return {}
+
+    def _config_mudar(self, chave: str, valor: Any) -> dict:
+        o = OPCOES.get(chave)
+        if o is None or not o.valida(valor):
+            raise Recusa("Esse valor não é aceito.")
+        if chave == "voz.piper_modelo" and not (RAIZ / valor).is_file():
+            raise Recusa("Essa voz não está instalada.")
+        if chave == "cerebro.modelo":
+            instalados = self._tags() or []
+            if instalados and valor not in instalados:
+                raise Recusa("Esse modelo não está instalado no Ollama.")
+        atual = getattr(self.cfg, o.atributo)
+        if isinstance(atual, float) and isinstance(valor, int):
+            valor = float(valor)  # 1 vira 1.0 no arquivo
+        if chave == "corvo.mostrar":
+            self.n._mostrar_corvo(valor)  # grava e abre/fecha
+            return {"reiniciar": False}
+        salvar_valor(o.secao, o.chave, valor)
+        if o.na_hora:
+            setattr(self.cfg, o.atributo, valor)
+            if o.secao == "corvo" and getattr(self.n, "corvo", None) is not None:
+                self.n.corvo.reabrir()  # o corvo lê as opções ao abrir
+        return {"reiniciar": not o.na_hora}
+
+    def _voz_testar(self, motor: str, voz: str, velocidade: float) -> dict:
+        self._livre_para_falar()
+        if (motor, voz, float(velocidade)) == self._voz_atual():
+            self.n.falar_depois(FRASE_TESTE)  # pela fila do laço, como os avisos
+            return {}
+        c = self.cfg
+        if motor == "kokoro":
+            if voz not in VOZES_KOKORO:
+                raise Recusa("Essa voz não existe.")
+            novo = replace(c, motor_voz="kokoro", kokoro_voz=voz, kokoro_velocidade=float(velocidade))
+        elif motor == "piper":
+            if not OPCOES["voz.piper_modelo"].valida(voz) or not (RAIZ / voz).is_file():
+                raise Recusa("Essa voz não está instalada.")
+            novo = replace(c, motor_voz="piper", piper_modelo=RAIZ / voz, piper_lentidao=float(velocidade))
+        else:
+            novo = replace(c, motor_voz="windows")
+        if not self._carregando.acquire(blocking=False):
+            raise Recusa("Já estou preparando uma voz.")
+
+        def testar():
+            try:
+                self.voz_teste(novo, FRASE_TESTE)
+            finally:
+                self._carregando.release()
+        self._em_fundo(testar)
+        return {"carregando": True}
+
+    def _personalidade_exemplo(self, jeito: str) -> dict:
+        self._livre_para_falar()
+        from .habilidades.base import Evento
+        from .persona import Persona
+        frase = Persona(replace(self.cfg, personalidade=jeito)).falar(
+            Evento("abrir.app", "Abrindo o Chrome.", {"nome": "o Chrome"}), registrar=False)
+        self.n.falar_depois(frase)
+        return {"frase": frase}
+
+    def _reiniciar(self) -> dict:
+        def depois():
+            try:
+                self.n.reiniciar(abrir_painel=True)
+            except TypeError:
+                self.n.reiniciar()
+        threading.Timer(0.3, depois).start()  # dá tempo da resposta chegar ao painel
+        return {}
+
+    def _inicio_windows(self, ligar: bool) -> dict:
+        from .bandeja import definir_inicio_com_windows
+        definir_inicio_com_windows(ligar)
+        return {}

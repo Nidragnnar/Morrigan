@@ -46,11 +46,13 @@ class Morrigan:
         self.ultima_fala = ""
         self.silencio_ate: datetime | None = None  # "não me perturbe"
         self.avisos: queue.Queue[str] = queue.Queue()
+        self.para_falar: queue.Queue[str] = queue.Queue()  # amostras do painel, faladas pelo laço
         self.bandeja = None
         try:
             from .bandeja import Bandeja
             self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes,
-                                   corvo=(lambda: self.cfg.corvo_mostrar, self._mostrar_corvo))
+                                   corvo=(lambda: self.cfg.corvo_mostrar, self._mostrar_corvo),
+                                   painel=self.abrir_painel)
             self._ligar_bandeja()
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
@@ -92,6 +94,16 @@ class Morrigan:
         from .corvo_ponte import PonteCorvo
         self.corvo = PonteCorvo(cfg, self._pedido_corvo)
         eventos.canal.assinar(self.corvo.receber)
+        # Registro em memória para o painel (E5b): nunca vai para o disco.
+        from .registro import Registro
+        self.registro = Registro()
+        eventos.canal.assinar(self.registro.evento)
+        # Painel (E5b): outro processo; lê e muda os dados só pelo Atendente.
+        from .painel_atendente import Atendente
+        from .painel_ponte import PontePainel
+        self.painel = PontePainel(cfg, Atendente(self))
+        eventos.canal.assinar(self.painel.receber)
+        self.painel_ao_iniciar = False  # --abrir-painel: reiniciada pelo painel
 
     # ----- estado e eventos -----
 
@@ -196,12 +208,15 @@ class Morrigan:
             partes.append(f"Modo jogo ligado ({self.jogo.motivo}): conversas usam {self.cerebro.modelo}.")
         return " ".join(partes)
 
-    def reiniciar(self) -> None:
-        """Abre uma Morrigan nova (relê o config.toml) e encerra esta."""
+    def reiniciar(self, abrir_painel: bool = False) -> None:
+        """Abre uma Morrigan nova (relê o config.toml) e encerra esta.
+
+        abrir_painel: reiniciada pelo painel; a nova abre o painel de volta (em Configurações)."""
         import subprocess
         pythonw = Path(sys.executable).with_name("pythonw.exe")
         exe = str(pythonw if pythonw.exists() else sys.executable)
-        subprocess.Popen([exe, "-m", "morrigan", "--reiniciado"], cwd=str(RAIZ),
+        args = [exe, "-m", "morrigan", "--reiniciado"] + (["--abrir-painel"] if abrir_painel else [])
+        subprocess.Popen(args, cwd=str(RAIZ),
                          creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_PROCESS_GROUP
         self._sair()
 
@@ -220,11 +235,17 @@ class Morrigan:
         self.acordar.set()
 
     def _pedido_corvo(self, pedido: str) -> None:
-        """Os dois pedidos do corvo: clique = ouvir (como o atalho); menu = esconder."""
-        if pedido == "ouvir":
+        """Pedidos do corvo: clique = painel; menu = ouvir (como o atalho) ou esconder."""
+        if pedido == "painel":
+            self.abrir_painel()
+        elif pedido == "ouvir":
             self._atalho()
         elif pedido == "esconder":
             self._mostrar_corvo(False)
+
+    def abrir_painel(self, secao: str | None = None) -> None:
+        if getattr(self, "painel", None):
+            self.painel.abrir(secao)
 
     def _mostrar_corvo(self, ligar: bool) -> None:
         if getattr(self, "corvo", None):
@@ -248,7 +269,14 @@ class Morrigan:
             self.silencio_ate = None  # acabou o tempo
         return self.silencio_ate is not None
 
+    def falar_depois(self, frase: str) -> None:
+        """Outra thread (painel) quer que ela fale: o laço principal fala, na thread da voz."""
+        self.para_falar.put(frase)
+        self.acordar.set()
+
     def _dar_avisos(self) -> None:
+        while not self.para_falar.empty():
+            self._falar(self.para_falar.get_nowait(), guardar=False)
         while not self.avisos.empty():
             frase = self.avisos.get_nowait()
             if self.em_silencio():
@@ -353,6 +381,7 @@ class Morrigan:
         if proprio is not None:
             log.info("personalizado: %r -> %s", frase, proprio)
             self._falar(proprio)
+            self._anotar(frase, proprio, "personalizado")
             return False
         cmd = interpretar(frase)
         resposta = ""
@@ -361,8 +390,10 @@ class Morrigan:
             if not self.tem_cerebro:
                 self.tem_cerebro = self.cerebro.disponivel()
             if not self.tem_cerebro:
-                self._falar(self.executor.persona.falar(Evento(
-                    "cerebro.ausente", "Não entendi, e o Ollama não está rodando para eu pensar.", direto=True)))
+                aviso = self.executor.persona.falar(Evento(
+                    "cerebro.ausente", "Não entendi, e o Ollama não está rodando para eu pensar.", direto=True))
+                self._falar(aviso)
+                self._anotar(frase, aviso)
                 return False
             self._estado("pensando")
             t0 = time.monotonic()
@@ -396,10 +427,21 @@ class Morrigan:
                 eventos.canal.publicar("assistant.error", tipo=type(e).__name__)
                 resposta = "Não consegui fazer isso."
         self._falar(resposta)
+        if not (cmd is not None and cmd.acao == "memoria_esquecer" and cmd.alvo == "ultima"):
+            self._anotar(frase, resposta or self.ultima_fala, cmd.acao if cmd is not None else "")
         return conversa
 
+    def _anotar(self, voce: str, ela: str, acao: str = "") -> None:
+        """Conversas recentes do painel: só na memória (o "esquece..." não entra)."""
+        registro = getattr(self, "registro", None)
+        if registro is not None:
+            registro.anotar_troca(voce, ela, acao)
+
     def _atender(self, frase: str) -> None:
+        t0 = time.monotonic()
         conversa = self.processar(frase) if frase else False
+        if frase and getattr(self, "registro", None) is not None:
+            self.registro.ultima_resposta = time.monotonic() - t0
         while True:
             dito = self._pegar_interrupcao()  # falou por cima dela: é o próximo pedido
             if dito == "":
@@ -464,6 +506,8 @@ class Morrigan:
                  self.cfg.ollama_modelo, self.cfg.motor_voz)
         if getattr(self, "corvo", None):
             self.corvo.iniciar()
+        if getattr(self, "painel_ao_iniciar", False):
+            self.abrir_painel("config")  # voltou de um "Reiniciar" do painel
         eventos.canal.publicar("assistant.started")
         nome = self.executor.memoria.nome()
         self._falar(self.executor.persona.falar(Evento(
@@ -498,6 +542,7 @@ class Morrigan:
             elif len(resto) >= 3:
                 self._chamou_com_pedido()  # "Morrigan, abre o Chrome" de uma vez
             if len(resto) < 3:  # sobra sem sentido ("com br")
+                eventos.canal.publicar("assistant.not_understood")
                 self._estado("esperando")
                 continue
             self._atender(resto)
@@ -552,6 +597,7 @@ def main() -> None:
         log.info("segunda instância recusada")
         return
     m = Morrigan(carregar())
+    m.painel_ao_iniciar = "--abrir-painel" in sys.argv
     try:
         m.rodar()
     except (Encerrar, KeyboardInterrupt):
@@ -560,6 +606,8 @@ def main() -> None:
         eventos.canal.publicar("assistant.stopped")
         if getattr(m, "corvo", None):
             m.corvo.parar()  # fim da entrada: o corvo vai embora junto
+        if getattr(m, "painel", None):
+            m.painel.parar()  # o painel fecha junto
         if m.bandeja:
             m.bandeja.parar()
         log.info("encerrada")
