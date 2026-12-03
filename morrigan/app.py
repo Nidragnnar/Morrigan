@@ -496,10 +496,17 @@ class Morrigan:
             if not resto:  # só chamou o nome: espera o pedido
                 resto = self._ouvir_pedido()
             elif len(resto) >= 3:
-                self._bipe_entendi()  # "Morrigan, abre o Chrome" de uma vez
+                self._chamou_com_pedido()  # "Morrigan, abre o Chrome" de uma vez
             if len(resto) < 3:  # sobra sem sentido ("com br")
+                self._estado("esperando")
                 continue
             self._atender(resto)
+            self._estado("esperando")  # nenhum estado fica preso depois do pedido
+
+    def _chamou_com_pedido(self) -> None:
+        """Nome e pedido numa frase só: avisa que ouviu (o corvo ergue a cabeça) e dá o bipe."""
+        self._estado("ouvindo")
+        self._bipe_entendi()
 
 
 def configurar_log() -> None:

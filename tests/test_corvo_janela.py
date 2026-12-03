@@ -184,3 +184,31 @@ def test_ouvir_no_meio_do_voo_pousa_perto(raiz, tmp_path):
     c._passo(Visual.LISTENING, time.monotonic())
     assert len(c.trajeto) < longe
     assert c.trajeto[-1][1] + c.pe == 1040 and abs(c.trajeto[-1][0] - c.pos[0]) < 200
+
+
+def test_quieto_pensando_vira_a_cabeca_no_lugar(raiz, tmp_path):
+    from morrigan.corvo.estados import Visual
+    Posicao(tmp_path / "corvo.json").gravar(700, 900, True)
+    c, _ = _corvo(raiz, tmp_path)
+    pos = c.pos
+    c._passo(Visual.THINKING, time.monotonic())
+    assert c.fase is None and c.anim == "cabeca" and c.pos == pos
+
+
+def test_falando_fica_mais_tempo_de_bico_aberto():
+    # no tamanho médio o bico é pequeno: aberto (quadros 1 e 2) na maior parte da fala
+    from morrigan.corvo.janela import SEQUENCIA
+    seq = SEQUENCIA["falando"]
+    assert sum(q != 0 for q in seq) / len(seq) >= 0.7
+    assert seq.count(2) >= len(seq) // 2
+
+
+def test_desenhar_segue_a_sequencia(raiz, tmp_path):
+    from morrigan.corvo.janela import SEQUENCIA
+    c, _ = _corvo(raiz, tmp_path)
+    qs = c._quadros("falando")
+    c.anim = "falando"
+    for q, esperado in enumerate(SEQUENCIA["falando"]):
+        c.q = q
+        c._desenhar()
+        assert c.rotulo.cget("image") == str(qs[esperado])

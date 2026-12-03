@@ -114,3 +114,10 @@ def test_assinante_que_quebra_loga_tipo(caplog):
     c.assinar(lambda e: 1 / 0)
     c.publicar("assistant.stopped")
     assert "ZeroDivisionError" in caplog.text
+
+
+def test_chamar_com_pedido_de_uma_vez_anuncia_ouvindo(tmp_path, recebidos):
+    # "Morrigan, que dia é hoje" de uma vez: o corvo também ergue a cabeça
+    m = montar_morrigan(Config(), tmp_path)
+    m._chamou_com_pedido()
+    assert {"evento": "assistant.listening"} in recebidos

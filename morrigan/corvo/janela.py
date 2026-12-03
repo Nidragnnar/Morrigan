@@ -33,6 +33,8 @@ log = logging.getLogger(__name__)
 CHAVE = "#%02x%02x%02x" % sprites.COR_CHAVE
 # quadros por segundo de cada animação pousada (voo é sempre 12)
 RITMO = {"parado": 2, "ouvindo": 2, "falando": 6, "cabeca": 4}
+# ordem dos quadros quando não é 0,1,2...: falando segura o bico aberto (no médio ele é pequeno)
+SEQUENCIA = {"falando": (0, 1, 2, 2, 1, 2, 2, 1)}
 ARRASTO = 4  # px: menos que isso é clique
 
 
@@ -229,7 +231,9 @@ class Corvo:
 
     def _desenhar(self) -> None:
         qs = self._quadros(self.anim)
-        self.rotulo.configure(image=qs[self.q % len(qs)])
+        seq = SEQUENCIA.get(self.anim)
+        i = seq[self.q % len(seq)] if seq else self.q % len(qs)
+        self.rotulo.configure(image=qs[i])
         x, y = self.pos
         self.raiz.geometry(f"{self.w}x{self.h}+{x}+{y}")
 
@@ -243,6 +247,7 @@ class Corvo:
         self._drenar(agora)
         vis = self.maq.atual(agora)
         if vis is not self._visual:
+            log.info("estado: %s", vis.name)
             self._visual, self._fez = vis, False
         try:
             if not self._passo(vis, agora):
@@ -292,6 +297,10 @@ class Corvo:
                 self._decolar(self.plan.volta(self.pos, self.w, self.pe))
             else:
                 self._voar_para(self._outro_poleiro())
+            return True
+        if vis is Visual.THINKING and self.quieto and not self._fez:
+            self._fez = True  # quieto não voa: pensa virando a cabeça no lugar
+            self.anim, self.q = "cabeca", 0
             return True
         # ócio: às vezes troca de poleiro, às vezes vira a cabeça
         if vis is Visual.IDLE and not self.quieto and agora >= self.proximo_voo:
