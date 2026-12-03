@@ -4101,11 +4101,27 @@
  },
  {
   "frase": "raiz de 144",
-  "comando": null
+  "comando": {
+   "acao": "calcular",
+   "alvo": "(144**0.5)",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
  },
  {
   "frase": "2 elevado a 10",
-  "comando": null
+  "comando": {
+   "acao": "calcular",
+   "alvo": "2**10",
+   "valor": null,
+   "hora": "",
+   "dia": "",
+   "repetir": "",
+   "periodo": ""
+  }
  },
  {
   "frase": "cotação do euro",
