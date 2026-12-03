@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import time
 from ctypes import wintypes
 
@@ -29,6 +30,8 @@ user32.FindWindowW.restype = wintypes.HWND
 user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
                                 ctypes.c_int, ctypes.c_int, ctypes.c_uint]
 kernel32.CreateMutexW.restype = wintypes.HANDLE
+user32.GetForegroundWindow.restype = wintypes.HWND
+user32.SetForegroundWindow.argtypes = [wintypes.HWND]
 
 _trava = None  # fica aberta enquanto o corvo viver
 
@@ -52,6 +55,22 @@ def estilos_corvo(hwnd: int) -> int:
     user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED)
     return ex
+
+
+def janela_da_frente() -> int:
+    return user32.GetForegroundWindow() or 0
+
+
+def devolver_foco(anterior: int) -> bool:
+    """Com o usuário parado, o Windows deixa uma janela nova tomar o foco ao nascer (mesmo
+    sem ativar): se foi o corvo que ficou na frente, devolve para quem estava."""
+    if not anterior:
+        return False
+    dono = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(dono))
+    if dono.value != os.getpid():
+        return False
+    return bool(user32.SetForegroundWindow(anterior))
 
 
 def estilos_de(hwnd: int) -> int:

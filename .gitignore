@@ -20,3 +20,4 @@ dist/
 amostras/
 morrigan.ico
 .pytest_cache/
+.claude/

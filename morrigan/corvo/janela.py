@@ -97,8 +97,8 @@ class Corvo:
 
         raiz.overrideredirect(True)
         raiz.configure(bg=CHAVE)
-        raiz.attributes("-transparentcolor", CHAVE)
-        raiz.attributes("-topmost", True)
+        raiz.attributes("-transparentcolor", CHAVE)  # cor-chave: transparente e o clique passa
+        # o topmost do próprio Tk não: ele ativa a janela (rouba o foco); win.estilos_corvo põe por cima sem ativar
         self.rotulo = tk.Label(raiz, bd=0, highlightthickness=0, bg=CHAVE)
         self.rotulo.pack()
         self.rotulo.bind("<ButtonPress-1>", self._apertar)
@@ -138,9 +138,9 @@ class Corvo:
             threading.Thread(target=self._ler, args=(entrada,), daemon=True).start()
         if mostrar:
             self._desenhar()
-            raiz.deiconify()
             raiz.update_idletasks()
-            win.estilos_corvo(int(raiz.wm_frame(), 16))
+            win.estilos_corvo(int(raiz.wm_frame(), 16))  # antes de aparecer: nasce sem foco
+            raiz.deiconify()
             self._tique()
             self._vigiar_fila()
             raiz.after(10_000, self._reler_monitores)
@@ -248,8 +248,8 @@ class Corvo:
             return self._pousado("parado")
         if self._escondido_no_jogo:
             self._escondido_no_jogo = False
-            self.raiz.deiconify()
             win.estilos_corvo(int(self.raiz.wm_frame(), 16))
+            self.raiz.deiconify()
         if vis is Visual.LISTENING:
             return self._pousado("ouvindo")
         if vis is Visual.SPEAKING:

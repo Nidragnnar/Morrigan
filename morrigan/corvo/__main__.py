@@ -41,10 +41,13 @@ def main(argv: list[str] | None = None) -> int:
     import tkinter as tk
 
     from .janela import Corvo, Opcoes
+    anterior = win.janela_da_frente()
     try:
         raiz = tk.Tk()
         raiz.withdraw()
         Corvo(raiz, entrada, saida, Opcoes(a.tamanho, a.velocidade, a.frequencia, a.no_jogo, a.posicao))
+        raiz.update()
+        win.devolver_foco(anterior)  # o corvo nunca fica com o foco
     except Exception:
         log.exception("o corvo não abriu")
         return 1
