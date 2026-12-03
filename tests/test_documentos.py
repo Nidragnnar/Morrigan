@@ -11,3 +11,33 @@ def test_versao_040():
     leia = (RAIZ / "README.md").read_text(encoding="utf-8")
     assert "Versão atual: **0.4.0**" in leia and "## Novidades da 0.4.0" in leia
     assert "0.4.0" in (RAIZ / "LEIA-ME.txt").read_text(encoding="utf-8")
+
+
+# Frases do GUIA que só viram comando com contexto (e por quê).
+CONTEXTO = {
+    "modo trabalho",  # rotina de exemplo: só existe se você criar no config.local.toml
+}
+
+
+def _frases_do_guia() -> list[str]:
+    import re
+    guia = (RAIZ / "GUIA.md").read_text(encoding="utf-8")
+    tabela = guia.split("## O que ela entende", 1)[1].split("\n\n", 2)[1]
+    frases = []
+    for linha in tabela.splitlines():
+        if not linha.startswith("|") or linha.startswith("|---"):
+            continue
+        for f in re.findall(r'"([^"]+)"', linha.split("|")[2]):
+            f = f.replace("...", "").strip().rstrip("?.!,").strip()
+            if f:
+                frases.append(f)
+    return frases
+
+
+def test_frases_do_guia():
+    from morrigan.roteador import interpretar
+    frases = _frases_do_guia()
+    assert len(frases) > 80
+    falhas = [f for f in frases if f not in CONTEXTO and interpretar(f) is None]
+    assert falhas == []
+    assert CONTEXTO <= set(frases)  # exceção velha não fica esquecida aqui

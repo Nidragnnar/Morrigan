@@ -49,7 +49,7 @@ iniciar com o Windows, reiniciar e sair.
 | Música/vídeo | "pausa a música", "continua", "próxima música", "música anterior" |
 | O que está tocando | "que música é essa?", "o que está tocando?" (Spotify, YouTube no navegador e outros players) |
 | Spotify | "toca Linkin Park no Spotify" (abre a busca; o play é com você) |
-| Memória | "lembra que eu prefiro café sem açúcar", "meu nome é ...", "o que você sabe sobre mim?", "o que você sabe sobre meu projeto / minhas preferências / meu gato?", "corrige: eu prefiro chá" (ela confirma o que troca), "esquece que ...", "esquece isso" (a última lembrança e a conversa recente), "esquece tudo sobre mim" (pede confirmação), "não guarda nada por hoje", "pode voltar a sugerir" |
+| Memória | "lembra que eu prefiro café sem açúcar", "meu nome é Ana", "o que você sabe sobre mim?", "o que você sabe sobre meu projeto / minhas preferências / meu gato?", "corrige: eu prefiro chá" (ela confirma o que troca), "esquece que eu tomo café", "esquece isso" (a última lembrança e a conversa recente), "esquece tudo sobre mim" (pede confirmação), "não guarda nada por hoje", "pode voltar a sugerir" |
 | Timer | "timer de 5 minutos", "timer do arroz de 10 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
 | Soneca | logo depois de um aviso: "soneca" (5 min), "mais 10 minutos", "adia por 15 minutos" |
 | Datas | "quantos dias faltam para o Natal?", "quantos dias faltam pro dia 15 de março?", "que dia da semana cai 25 de dezembro?" |

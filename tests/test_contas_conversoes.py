@@ -43,6 +43,24 @@ def test_calculadora_mal_ouvida(frase, resposta):
     assert app_mod.Executor(Config(), [], perguntar=lambda p: "").executar(c) == resposta
 
 
+@pytest.mark.parametrize("frase, resposta", [
+    ("raiz de 144", "Dá 12."),  # E6: frases do GUIA sem o "quanto é"
+    ("raiz quadrada de 81", "Dá 9."),
+    ("2 elevado a 10", "Dá 1024."),
+    ("7 ao quadrado", "Dá 49."),
+])
+def test_conta_sem_quanto_e(frase, resposta):
+    c = interpretar(frase)
+    assert c and c.acao == "calcular", c
+    assert app_mod.Executor(Config(), [], perguntar=lambda p: "").executar(c) == resposta
+
+
+@pytest.mark.parametrize("frase", ["raiz do problema", "a raiz de tudo", "elevado a sério"])
+def test_raiz_e_elevado_sem_numero_nao_sao_conta(frase):
+    c = interpretar(frase)
+    assert c is None or c.acao != "calcular"
+
+
 def test_reconhecimento_tortinho():
     from morrigan.config import Config as Cfg
     assert remover_ativacao("E Morrigan, bom dia!", Cfg().palavras_ativacao) == (True, "bom dia!")
