@@ -1,0 +1,106 @@
+"""Linhas JSON entre o painel e a Morrigan, conferidas nos dois sentidos.
+
+Painel -> Morrigan: pedidos de uma lista fechada. Morrigan -> painel: eventos do canal e respostas.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Callable
+
+from ..eventos import NOMES
+
+MAXIMO = 8192               # bytes por pedido do painel
+MAXIMO_RESPOSTA = 1 << 20   # respostas trazem listas (memórias, lembretes)
+SECOES = frozenset({"geral", "memorias", "conversas", "personalidade", "voz", "habilidades",
+                    "lembretes", "config", "diag"})
+
+
+def _texto(maximo: int) -> Callable[[Any], bool]:
+    return lambda v: isinstance(v, str) and len(v) <= maximo
+
+
+def _inteiro_positivo(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 1
+
+
+def _uma_de(*validos) -> Callable[[Any], bool]:
+    return lambda v: isinstance(v, str) and v in validos
+
+
+def _simples(v: Any) -> bool:
+    return isinstance(v, (bool, int, float)) or (isinstance(v, str) and len(v) <= 200)
+
+
+def _velocidade(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and 0.5 <= v <= 2.0
+
+
+_LEITURAS = ("resumo", "memorias", "conversas", "lembretes", "rotinas", "config",
+             "dispositivos", "vozes", "diagnostico", "habilidades")
+# pedido -> campo -> conferência (todo pedido tem também "id")
+PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
+    **{nome: {} for nome in _LEITURAS},
+    "memoria_editar": {"antigo": _texto(500), "novo": _texto(500)},
+    "memoria_esquecer": {"texto": _texto(500)},
+    "memoria_esquecer_tudo": {},
+    "lembrete_criar": {"texto": _texto(200), "quando": _texto(60)},
+    "lembrete_cancelar": {"item": _inteiro_positivo},
+    "rotina_rodar": {"nome": _texto(80)},
+    "config_mudar": {"chave": _texto(40), "valor": _simples},
+    "voz_testar": {"motor": _uma_de("piper", "kokoro", "windows"), "voz": _texto(120), "velocidade": _velocidade},
+    "personalidade_exemplo": {"jeito": _uma_de("sobria", "discreta", "afiada")},
+    "reiniciar": {},
+    "inicio_windows": {"ligar": lambda v: isinstance(v, bool)},
+}
+
+_ESTADOS = frozenset({"esperando", "ouvindo", "pensando", "falando", "jogo"})
+_CAMPOS_EVENTO = {
+    "estado": lambda v: isinstance(v, str) and v in _ESTADOS,
+    "ligado": lambda v: isinstance(v, bool),
+    "ok": lambda v: isinstance(v, bool),
+    "acao": _texto(64),
+    "tipo": _texto(64),
+    "secao": lambda v: isinstance(v, str) and v in SECOES,
+}
+
+
+def _json(linha: str, maximo: int) -> Any:
+    if len(linha.encode("utf-8", "replace")) > maximo:
+        return None
+    try:
+        return json.loads(linha)
+    except ValueError:
+        return None
+
+
+def validar_pedido(linha: str) -> dict | None:
+    """Pedido do painel conhecido, com exatamente os campos dele, nos tipos certos; senão None."""
+    d = _json(linha, MAXIMO)
+    if not isinstance(d, dict) or not isinstance(d.get("pedido"), str) or d["pedido"] not in PEDIDOS:
+        return None
+    campos = PEDIDOS[d["pedido"]]
+    if set(d) != {"pedido", "id", *campos} or not _inteiro_positivo(d["id"]):
+        return None
+    if not all(ok(d[c]) for c, ok in campos.items()):
+        return None
+    return d
+
+
+def validar_do_nucleo(linha: str) -> dict | None:
+    """Evento do canal (ou "painel.frente") com campos conhecidos, ou resposta {"resposta": id, "dados": ...}."""
+    d = _json(linha, MAXIMO_RESPOSTA)
+    if not isinstance(d, dict):
+        return None
+    if "resposta" in d:
+        return d if set(d) == {"resposta", "dados"} and _inteiro_positivo(d["resposta"]) else None
+    nome = d.get("evento")
+    if not isinstance(nome, str) or (nome not in NOMES and nome != "painel.frente"):
+        return None
+    limpo = {"evento": nome}
+    for campo, ok in _CAMPOS_EVENTO.items():
+        if campo in d:
+            if not ok(d[campo]):
+                return None
+            limpo[campo] = d[campo]
+    return limpo
