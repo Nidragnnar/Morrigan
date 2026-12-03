@@ -8,7 +8,10 @@ O que faz: gera o pacote dos amigos, abre a Sandbox com ele (somente leitura) e 
 resultados, roda o instalador lá dentro e grava tudo em .cache\sandbox-resultados.
 A Sandbox não tem placa de vídeo nem microfone: testa o pior caso de instalação.
 Ao fechar a janela da Sandbox, tudo o que foi instalado lá dentro é apagado.
+
+-SemWebView2: o instalador finge que falta o WebView2 e que o download falhou (deve só avisar).
 #>
+param([switch] $SemWebView2)
 $ErrorActionPreference = 'Stop'
 $Raiz = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 # A Sandbox cresce no C: (disco virtual e arquivo de paginação): exige folga antes de começar.
@@ -36,6 +39,8 @@ if (Test-Path $trabalho) {
 New-Item -ItemType Directory -Force $entrada, $saida, $trabalho | Out-Null
 Get-ChildItem $saida -File -ErrorAction SilentlyContinue | Remove-Item -Force  # resultados antigos
 Copy-Item "$Raiz\dist\Morrigan.zip", "$PSScriptRoot\rodar_teste.ps1", "$PSScriptRoot\checagem.py" $entrada -Force
+$marca = Join-Path $entrada 'sem-webview2.txt'
+if ($SemWebView2) { Set-Content $marca 'sim' } else { Remove-Item $marca -ErrorAction SilentlyContinue }
 
 $desk = 'C:\Users\WDAGUtilityAccount\Desktop'
 $wsb = @"
