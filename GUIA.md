@@ -149,12 +149,12 @@ vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 |---|---|
 | Visão geral | o vitral com o corvo e o estado dela ao vivo; cérebro, Ollama, voz, modo jogo, microfone, saída, corvo, desde quando está acordada; próximos lembretes; o que ela fez há pouco; quanto ela gasta do PC |
 | Memórias | o que ela sabe de você: procurar, filtrar por assunto, editar, esquecer uma ou todas (pede confirmação) |
-| Conversas | as últimas trocas, com a hora e o comando que ela usou |
-| Personalidade | sóbria, discreta ou afiada, com um exemplo de cada e "Ouvir um exemplo"; vale na hora |
-| Voz e áudio | motor, voz, velocidade e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir |
-| Habilidades | as 10 habilidades, com uma frase de exemplo de cada (só leitura) |
+| Conversas | o histórico dos últimos 30 dias, por dia: procurar, ver só comandos ou só conversas, "Mais antigos", apagar tudo (pede confirmação) e a chave "Gravar conversas" |
+| Personalidade | sóbria, discreta ou afiada, ou o seu jeito em quatro barras (sarcasmo, formalidade, humor, objetividade) e instruções suas; "Ouvir um exemplo"; vale na hora |
+| Voz e áudio | motor, voz, velocidade, volume da voz e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir |
+| Habilidades | as 10 habilidades com uma chave para ligar ou desligar cada uma, e as opções delas: cidade do clima (Informações), pausar sugestões de lembrança (Memória), modo jogo automático, cérebro leve e lista de jogos (Morrigan) |
 | Lembretes e rotinas | cancelar lembretes, alarmes e timers; criar um lembrete ("amanhã às 9", "daqui a 20 minutos", "todo dia às 15"); rodar suas rotinas |
-| Configurações | como chamar, atalho, cérebro, cidade do clima, modo jogo automático, abrir com o Windows e as opções do corvo |
+| Configurações | como chamar, atalho, cérebro, abrir com o Windows e as opções do corvo |
 | Diagnóstico | como estão Ollama, microfone, saída, corvo e a própria Morrigan; erros recentes; quantas vezes ela não entendeu hoje; últimos comandos; "Copiar relatório" para mandar a quem te ajuda |
 
 - O que muda na hora vale na hora. Como chamar, atalho, cérebro, voz e microfone só valem depois
@@ -163,9 +163,21 @@ vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 - O painel grava pela própria Morrigan, nos mesmos arquivos e do mesmo jeito que a voz: não tem
   perigo de mexer no painel e falar com ela ao mesmo tempo. Tudo vai para o `config.local.toml`;
   o `config.toml` fica como está.
-- **Conversas ficam só na memória do programa**: as últimas 10 trocas, cada uma some depois de 30
-  minutos, tudo some ao fechar ou reiniciar, e "esquece o que eu acabei de falar" apaga de lá também.
-  Nada disso vai para o disco.
+- **Histórico de conversas:** tudo o que vocês falam (comandos e conversas) fica 30 dias no
+  `historico.jsonl`, só no seu PC; o que passa de 30 dias some sozinho. "Esquece o que eu acabei de
+  falar" tira a última troca (se for dos últimos 30 minutos). Desligar "Gravar conversas" para de
+  gravar, mas não apaga o que já está lá: para isso, "Apagar histórico". O histórico não vai para o
+  cérebro; ele só lembra a conversa recente, como sempre.
+- **Personalidade por barras:** sarcasmo e humor mudam o quanto ela comenta nas frases curtas
+  ("Abrindo o Chrome."); objetividade no máximo deixa só a frase curta. Formalidade e as suas
+  instruções valem nas conversas com o cérebro. Mexer numa barra vira "personalizada"; clicar em
+  sóbria, discreta ou afiada volta ao jeito pronto.
+- **Habilidade desligada** só deixa de atender pedidos de voz (ela diz "Essa habilidade está
+  desligada no painel."). O que já está marcado continua: lembretes tocam, memórias valem. A
+  própria Morrigan não desliga, e "esquece o que eu acabei de falar", fechar e cancelar um
+  desligamento sempre funcionam.
+- **Volume da voz** (25% a 200%) muda só a voz dela, não o volume do Windows. É o mesmo que
+  "fala mais alto/baixo".
 - O Diagnóstico mostra só nomes de ações e tipos de erro, nunca o que você falou.
 - O painel usa o **WebView2**, que já vem no Windows 11. Se ele faltar, o painel não abre (fica
   anotado no `painel.log`) e a Morrigan segue normal.
@@ -221,7 +233,7 @@ O registro guarda até 1 MB e mais 3 arquivos antigos (`morrigan.log.1` a `.3`).
 Ficam só no seu PC, na pasta da Morrigan, e não vão para o GitHub nem para o pacote dos amigos:
 `lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você), `conversa.json` (a conversa
 recente, apagada depois de 30 min sem falar), `corvo.json` (onde você deixou o corvo), `painel.json` (tamanho e
-lugar da janela do painel), `morrigan.log` e `painel.log` (registros).
+lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `morrigan.log` e `painel.log` (registros).
 A memória entra nas conversas com o cérebro, que também roda no seu PC.
 
 ## Mandar para amigos
