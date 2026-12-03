@@ -16,6 +16,7 @@ NOMES = frozenset({
     "assistant.listening", "assistant.thinking", "assistant.speaking",
     "assistant.command_started", "assistant.command_finished",
     "assistant.game_mode_changed", "assistant.error",
+    "assistant.not_understood",  # ouviu o nome, mas o pedido veio vazio ou sem sentido
 })
 
 
