@@ -123,10 +123,11 @@ class Executor:
             return False  # fechar, cancelar desligamento e o "esquece..." nunca ficam presos
         return True
 
-    def executar(self, c: Comando, falar: bool = True) -> str:
-        """falar=False: o resultado não é dito (passo de rotina) e não entra no histórico da persona."""
+    def executar(self, c: Comando, falar: bool = True, voz: bool = True) -> str:
+        """falar=False: o resultado não é dito (passo de rotina) e não entra no histórico da persona.
+        voz=False: pedido do painel, que não obedece às habilidades desligadas (só a voz obedece)."""
         donos = habilidades.por_acao()
-        if self._desligada(c, donos):
+        if voz and self._desligada(c, donos):
             log.info("habilidade desligada: %s", c)
             eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=False)
             return FRASE_DESLIGADA
