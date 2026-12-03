@@ -53,10 +53,14 @@ def _desligadas(v: Any) -> bool:
     return isinstance(v, list) and len(v) == len(set(v)) and all(isinstance(m, str) and m in DESLIGAVEIS for m in v)
 
 
+_JOGO = r'[^\\/:*?"<>|\x00-\x1f]{1,60}\.exe'  # nome de programa: sem pasta, aspas nem controle
+
+
 def _jogos(v: Any) -> bool:
     # só nomes de programa .exe, sem pasta (o vigia compara com os processos abertos)
     return isinstance(v, list) and len(v) <= 30 and all(
-        isinstance(p, str) and re.fullmatch(r"[\w .()-]{1,60}\.exe", p, re.IGNORECASE) for p in v)
+        isinstance(p, str) and re.fullmatch(_JOGO, p, re.IGNORECASE)
+        and not p.startswith(".") for p in v)
 
 
 @dataclass(frozen=True)

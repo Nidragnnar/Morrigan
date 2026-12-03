@@ -98,7 +98,8 @@ def _salvar_valor(secao: str, chave: str, valor: float | str | list[str], caminh
         fim = m.end() + prox.start() if prox else len(texto)
         bloco = texto[m.end():fim]
         if re.search(rf"(?m)^{re.escape(chave)}\s*=", bloco):
-            bloco = re.sub(rf"(?m)^{re.escape(chave)}\s*=.*$", lambda _: linha, bloco)
+            # lista escrita em várias linhas ("processos = [" ... "]") sai inteira
+            bloco = re.sub(rf"(?m)^{re.escape(chave)}\s*=(?:\s*\[[^\]]*\][^\n]*|[^\n]*)$", lambda _: linha, bloco, count=1)
         else:
             bloco = bloco.rstrip("\n") + f"\n{linha}\n\n"
         texto = texto[:m.end()] + bloco + texto[fim:]

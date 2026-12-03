@@ -315,7 +315,7 @@ class Atendente:
         cmd = interpretar(f"me lembra {quando.strip()} de {texto}")
         if cmd is None or cmd.acao not in ("agendar", "lembrete"):
             raise Recusa("Não entendi quando.")
-        self.n.executor.executar(replace(cmd, alvo=texto), falar=False)  # mesmo caminho da voz
+        self.n.executor.executar(replace(cmd, alvo=texto), falar=False, voz=False)  # mesmo caminho da voz
         return {}
 
     def _lembrete_cancelar(self, item: int) -> dict:

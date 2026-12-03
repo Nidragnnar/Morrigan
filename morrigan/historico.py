@@ -129,8 +129,9 @@ class Historico:
                     break
                 trocas.append(t)
                 usado += n
-            if trocas or cortado:
-                saida.append({"dia": d.isoformat(), "trocas": trocas, "cortado": cortado})
+            if cortado and saida:
+                break  # não coube inteiro: a próxima página começa nele
+            saida.append({"dia": d.isoformat(), "trocas": trocas, "cortado": cortado})
             if cortado:
-                break  # sem espaço para os dias mais velhos
+                break  # só o primeiro dia da página pode vir cortado
         return {"dias": saida, "mais": len(ordem) > len(saida)}
