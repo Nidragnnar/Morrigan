@@ -53,3 +53,11 @@ def test_instalador_cuida_do_webview2():
     # o passo do WebView2 nunca derruba a instalação
     bloco = s.split("Conferindo o WebView2", 1)[1].split("\nPasso ", 1)[0]
     assert "Falha " not in bloco and "Aviso " in bloco
+
+
+def test_textos_proibidos():
+    for nome in ("README.md", "GUIA.md", "LEIA-ME.txt", "config.toml"):
+        texto = (RAIZ / nome).read_text(encoding="utf-8")
+        assert "TODO" not in texto, nome  # maiúsculo: "todo dia" é português
+        for proibido in ("próxima versão", "proxima versao", ""):
+            assert proibido not in texto.lower(), (nome, proibido)

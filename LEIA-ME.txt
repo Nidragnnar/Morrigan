@@ -45,8 +45,9 @@ DEU PROBLEMA?
 - Diga "Morrigan, faz um diagnóstico": ela confere microfone, cérebro e
   internet e fala o que está errado.
 - Rode o instalar.bat de novo: ele pula o que já está pronto.
-- Clique com o botão direito no "M" > "Abrir registro" e mande o arquivo
-  para quem te passou a Morrigan.
+- Abra o painel > Diagnóstico > "Copiar relatório" e cole numa mensagem
+  para quem te passou a Morrigan (não leva nada do que você falou).
+- O painel não abre? Veja no GUIA.md, parte "O painel" (WebView2).
 
 PARA DESINSTALAR
 - Apague a pasta da Morrigan e o atalho da área de trabalho.
