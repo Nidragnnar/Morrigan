@@ -10,8 +10,11 @@ A Sandbox não tem placa de vídeo nem microfone: testa o pior caso de instalaç
 Ao fechar a janela da Sandbox, tudo o que foi instalado lá dentro é apagado.
 
 -SemWebView2: o instalador finge que falta o WebView2 e que o download falhou (deve só avisar).
+-Anterior X.zip: teste de atualização. Instala o zip de uma versão anterior (o da Release), cria
+    dados de um usuário (memória, lembrete, histórico, ajustes), descompacta o pacote novo por cima,
+    roda o instalador de novo e confere que nada se perdeu (atualizacao.json).
 #>
-param([switch] $SemWebView2)
+param([switch] $SemWebView2, [string] $Anterior = "")
 $ErrorActionPreference = 'Stop'
 $Raiz = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 # A Sandbox cresce no C: (disco virtual e arquivo de paginação): exige folga antes de começar.
@@ -41,6 +44,14 @@ Get-ChildItem $saida -File -ErrorAction SilentlyContinue | Remove-Item -Force  #
 Copy-Item "$Raiz\dist\Morrigan.zip", "$PSScriptRoot\rodar_teste.ps1", "$PSScriptRoot\checagem.py" $entrada -Force
 $marca = Join-Path $entrada 'sem-webview2.txt'
 if ($SemWebView2) { Set-Content $marca 'sim' } else { Remove-Item $marca -ErrorAction SilentlyContinue }
+$velho = Join-Path $entrada 'Morrigan-anterior.zip'
+Remove-Item $velho, (Join-Path $entrada 'versao-nova.txt'), (Join-Path $entrada 'atualizacao.py') -ErrorAction SilentlyContinue
+if ($Anterior) {
+    Copy-Item $Anterior $velho -Force
+    Copy-Item "$PSScriptRoot\atualizacao.py" $entrada -Force
+    $versao = [regex]::Match((Get-Content "$Raiz\morrigan\__init__.py" -Raw), '__version__ = "([^"]+)"').Groups[1].Value
+    Set-Content (Join-Path $entrada 'versao-nova.txt') $versao
+}
 
 $desk = 'C:\Users\WDAGUtilityAccount\Desktop'
 $wsb = @"

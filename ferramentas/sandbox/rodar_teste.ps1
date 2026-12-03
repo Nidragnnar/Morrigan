@@ -45,22 +45,40 @@ $t0 = Get-Date
 Marca "inicio" $true ("Windows build " + [Environment]::OSVersion.Version.Build)
 Marca "python no sistema" (-not (Get-Command python -ErrorAction SilentlyContinue)) "esperado: nao existir"
 
-# 1. Descompactar
-try {
-    Expand-Archive "$pacote\Morrigan.zip" -DestinationPath $destino -Force
-    Marca "descompactar" (Test-Path "$morrigan\instalar.bat") $morrigan
-} catch { Marca "descompactar" $false $_.Exception.Message }
+# 1 e 2. Descompactar e rodar o instalador (automático, modelo pequeno, sem atalho)
+function Instalar($zip, $nome, $registro) {
+    try {
+        Expand-Archive $zip -DestinationPath $destino -Force  # por cima: troca os arquivos do programa
+        Marca "descompactar $nome" (Test-Path "$morrigan\instalar.bat") $morrigan
+    } catch { Marca "descompactar $nome" $false $_.Exception.Message; return }
+    $ti = Get-Date
+    try {
+        $extra = @()
+        if (Test-Path "$pacote\sem-webview2.txt") { $extra = @('-SemWebView2') }  # rodada do aviso do WebView2
+        & powershell -NoProfile -ExecutionPolicy Bypass -File "$morrigan\ferramentas\instalar.ps1" -Automatico -SemAtalho -Modelo "qwen3:1.7b" @extra *>&1 |
+            Tee-Object -FilePath "$res\$registro" | Out-Null
+        $ok = $LASTEXITCODE -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe")
+        Marca "instalador $nome" $ok ("{0:N0} s, codigo {1}" -f ((Get-Date) - $ti).TotalSeconds, $LASTEXITCODE)
+    } catch { Marca "instalador $nome" $false $_.Exception.Message }
+}
 
-# 2. Instalador (automático, modelo pequeno, sem atalho)
-$ti = Get-Date
-try {
-    $extra = @()
-    if (Test-Path "$pacote\sem-webview2.txt") { $extra = @('-SemWebView2') }  # rodada do aviso do WebView2
-    & powershell -NoProfile -ExecutionPolicy Bypass -File "$morrigan\ferramentas\instalar.ps1" -Automatico -SemAtalho -Modelo "qwen3:1.7b" @extra *>&1 |
-        Tee-Object -FilePath "$res\instalador.txt" | Out-Null
-    $ok = $LASTEXITCODE -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe")
-    Marca "instalador" $ok ("{0:N0} s, codigo {1}" -f ((Get-Date) - $ti).TotalSeconds, $LASTEXITCODE)
-} catch { Marca "instalador" $false $_.Exception.Message }
+function Atualizacao($modo, $mais) {
+    Copy-Item "$pacote\atualizacao.py" "$morrigan\atualizacao.py" -Force
+    Push-Location $morrigan
+    & "$morrigan\.venv\Scripts\python.exe" -X utf8 atualizacao.py $modo "$res" @mais *>&1 | Tee-Object -FilePath "$res\atualizacao-$modo.txt" | Out-Null
+    Marca "dados $modo" ($LASTEXITCODE -eq 0) "codigo $LASTEXITCODE"
+    Pop-Location
+}
+
+if (Test-Path "$pacote\Morrigan-anterior.zip") {
+    # Atualização: a versão anterior, os dados de um usuário, e a nova por cima.
+    Instalar "$pacote\Morrigan-anterior.zip" "anterior" "instalador-anterior.txt"
+    Atualizacao "semear" @()
+    Instalar "$pacote\Morrigan.zip" "por cima" "instalador.txt"
+    Atualizacao "conferir" @((Get-Content "$pacote\versao-nova.txt" -Raw).Trim())
+} else {
+    Instalar "$pacote\Morrigan.zip" "" "instalador.txt"
+}
 
 # 3. Checagem da Morrigan instalada
 if (Test-Path "$morrigan\.venv\Scripts\python.exe") {
