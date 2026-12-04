@@ -73,6 +73,10 @@ var
   PaginaAntiga: TInputDirWizardPage;
   PaginaCidade: TInputQueryWizardPage;
   Barra: TNewProgressBar;
+  BotaoCancelar: TNewButton;
+  PidPs, CancelarApos: Integer;
+  InicioRun: DWORD;
+  Cancelado: Boolean;
   ArqStatus, Avisos, ErroTexto: String;
   PassoAtual: Integer;
   InicioPasso: DWORD;
@@ -143,6 +147,28 @@ begin
   Result := Sucesso;
 end;
 
+{ ---------------------------------------------------------------- cancelar }
+
+{ Encerra o PowerShell e tudo o que ele abriu (uv, downloads, instaladores); rodar de novo continua }
+procedure Cancelar(Perguntar: Boolean);
+var
+  Codigo: Integer;
+begin
+  if Cancelado or (PidPs = 0) then exit;
+  if Perguntar and (MsgBox('Cancelar a instalação?' + #13#10#13#10 +
+      'Rode o instalador de novo depois para continuar de onde parou.',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES) then exit;
+  Cancelado := True;
+  BotaoCancelar.Enabled := False;
+  WizardForm.StatusLabel.Caption := 'Cancelando...';
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/PID ' + IntToStr(PidPs) + ' /T /F', '', SW_HIDE, ewNoWait, Codigo);
+end;
+
+procedure BotaoCancelarClick(Sender: TObject);
+begin
+  Cancelar(True);
+end;
+
 { ---------------------------------------------------------------- páginas }
 
 procedure InitializeWizard;
@@ -186,6 +212,17 @@ begin
   Barra.Height := ScaleY(10);
   Barra.Style := npbstMarquee;
   Barra.Visible := False;
+
+  { Cancelar enquanto o PowerShell roda (o Cancelar do próprio assistente fica desligado nessa hora) }
+  BotaoCancelar := TNewButton.Create(WizardForm);
+  BotaoCancelar.Parent := WizardForm.InstallingPage;
+  BotaoCancelar.Caption := 'Cancelar';
+  BotaoCancelar.Width := ScaleX(90);
+  BotaoCancelar.Height := WizardForm.CancelButton.Height;
+  BotaoCancelar.Left := Barra.Left + Barra.Width - BotaoCancelar.Width;
+  BotaoCancelar.Top := Barra.Top + Barra.Height + ScaleY(16);
+  BotaoCancelar.OnClick := @BotaoCancelarClick;
+  BotaoCancelar.Visible := False;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -252,7 +289,9 @@ begin
     if P = 0 then continue;
     Campo := Copy(Linhas[I], 1, P - 1);
     Resto := Copy(Linhas[I], P + 1, MaxInt);
-    if Campo = 'aviso' then
+    if Campo = 'pid' then
+      PidPs := StrToIntDef(Resto, 0)
+    else if Campo = 'aviso' then
       Avisos := Avisos + Resto + #13#10
     else if Campo = 'erro' then
       ErroTexto := Resto
@@ -281,6 +320,8 @@ end;
 procedure LerStatus(Janela, Mensagem, Evento, Tempo: LongWord);
 begin
   AtualizarStatus;
+  { Só para a Sandbox: /CANCELARTESTE=segundos cancela sozinho }
+  if (CancelarApos > 0) and (GetTickCount - InicioRun > CancelarApos) then Cancelar(False);
 end;
 
 { Barra no fim escaparia a aspa que fecha o valor na linha do PowerShell }
@@ -363,7 +404,11 @@ begin
   WizardForm.StatusLabel.Caption := 'Preparando...';
   WizardForm.FilenameLabel.Caption := '';
   Barra.Visible := True;
+  BotaoCancelar.Visible := True;
   PassoAtual := 0;
+  PidPs := 0;
+  CancelarApos := StrToIntDef(ExpandConstant('{param:CANCELARTESTE|0}'), 0) * 1000;
+  InicioRun := GetTickCount;
   Log('instalar.ps1 ' + Params);
   { O Exec espera o PowerShell; o timer atualiza a tela enquanto isso }
   Timer := SetTimer(0, 0, 500, CreateCallback(@LerStatus));
@@ -373,8 +418,11 @@ begin
     '" ' + Params + ' > "' + Registro + '" 2>&1"', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
   KillTimer(0, Timer);
   Barra.Visible := False;
+  BotaoCancelar.Visible := False;
   AtualizarStatus;
-  Sucesso := Rodou and (Codigo = 0);
+  Sucesso := Rodou and (Codigo = 0) and not Cancelado;
+  if Cancelado then
+    ErroTexto := 'A instalação foi cancelada. Rode o instalador de novo para continuar de onde parou.';
   Log('instalar.ps1 terminou com o código ' + IntToStr(Codigo));
   if Sucesso then begin
     WizardForm.ProgressGauge.Position := 9;
@@ -382,7 +430,7 @@ begin
   end else begin
     if ErroTexto = '' then ErroTexto := 'O instalador parou no passo ' + IntToStr(PassoAtual) + ' de 9.';
     Log('Falhou: ' + ErroTexto);
-    if not WizardSilent then
+    if not WizardSilent and not Cancelado then
       if MsgBox('Não consegui terminar a instalação.' + #13#10#13#10 + ErroTexto + #13#10#13#10 +
                 'Feche, abra de novo e rode o instalador outra vez (ele continua de onde parou).' + #13#10#13#10 +
                 'Abrir o registro da instalação?', mbError, MB_YESNO) = IDYES then

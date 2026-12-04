@@ -485,3 +485,25 @@ def test_iss_pasta_em_branco_e_barra_final():
     assert "function SemBarraFinal" in s and "SemBarraFinal(SemAspas(Cidade))" in s
     assert "ParaLinha(Antiga)" in s and "function ParaLinha" in s
     assert "% no nome" in s  # o caso que fica de fora está anotado
+
+
+# ---------------------------------------------------------------- acertos (7, 9): cancelar e Sandbox
+
+def test_instalar_grava_o_pid_no_comeco():
+    s = _instalar()
+    assert 'Escrever-Status $Status "pid|$PID"' in s.split("\nPasso 1 ", 1)[0]
+
+
+def test_iss_botao_cancelar():
+    s = _iss()
+    assert "TNewButton.Create" in s and "'Cancelar'" in s
+    assert "Cancelar a instalação?" in s and "MB_DEFBUTTON2" in s.split("procedure Cancelar", 1)[1]
+    assert "taskkill.exe" in s and "' /T /F'" in s
+    assert "Campo = 'pid'" in s and "{param:CANCELARTESTE|0}" in s
+    assert "A instalação foi cancelada" in s
+
+
+def test_sandbox_cancela_e_usa_cidade_e_pasta_dificeis():
+    sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    assert '"exe cancelado"' in sb and "/CANCELARTESTE=" in sb and '"cidade dificil"' in sb
+    assert "Pasta Ação" in sb and "São José d''Ávila (SP) & 1^!" in sb
