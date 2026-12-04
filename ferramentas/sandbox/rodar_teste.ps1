@@ -109,14 +109,32 @@ if ($exe) {
         Instalar "$pacote\Morrigan-anterior.zip" "anterior" "instalador-anterior.txt" "$destino\Antiga"
         $antiga = "$destino\Antiga\Morrigan"
         Atualizacao "semear" @() $antiga "semear-antiga"
+    } else {
+        # Sem pasta antiga: pasta com espaço e acento, e antes uma tentativa cancelada no meio
+        $morrigan = "$destino\Pasta Ação\Morrigan"
+        # A cidade vai já aqui: se esta tentativa passar do passo 5, a próxima não é mais "primeira vez"
+        $c = RodarExe "cancelado" @('/VOZ=piper', '/MODELO=qwen3:1.7b', '/CIDADE="São José d''Ávila (SP) & 1^!"', '/CANCELARTESTE=90')
+        Start-Sleep 10
+        $sobrou = @(Get-CimInstance Win32_Process | Where-Object {
+            $_.CommandLine -match 'instalar\.ps1' -or $_.Name -match '^(uv|OllamaSetup|vc_redist)' })
+        # Código 1 por cancelamento de verdade (não por uma falha qualquer antes dos 90 s)
+        $cancelou = [bool](Select-String -Path "$res\setup-cancelado.txt" -Pattern 'foi cancelada' -Quiet)
+        $passo = (Select-String -Path "$res\setup-cancelado.txt" -Pattern 'Cancelado no passo \d+' | Select-Object -Last 1).Matches.Value
+        Marca "exe cancelado" ($c -eq 1 -and $cancelou -and $sobrou.Count -eq 0) ("codigo {0}, {1}, sobrou: {2}" -f $c, $passo, (($sobrou | ForEach-Object { $_.Name }) -join ', '))
     }
     $mais = @('/VOZ=piper', '/MODELO=qwen3:1.7b')
     if ($antiga) { $mais += "/ANTIGA=`"$antiga`"" }
+    else { $mais += '/CIDADE="São José d''Ávila (SP) & 1^!"' }
     $ti = Get-Date
     $c = RodarExe "primeira" $mais
     Marca "exe primeira" ($c -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe") -and (Test-Path $menu) -and (Test-Path $mesa)) ("{0:N0} s, codigo {1}, atalho na area de trabalho {2}" -f ((Get-Date) - $ti).TotalSeconds, $c, (Test-Path $mesa))
     if ($antiga) { Atualizacao "conferir" @($versaoNova) $morrigan "conferir-migrou" }
-    else { Atualizacao "semear" @() }
+    else {
+        # A cidade com acento, apóstrofo, parênteses, & ^ ! chega igual (antes do semear, que troca a cidade)
+        $linhas = @(Get-Content "$morrigan\config.local.toml" -Encoding UTF8)
+        Marca "cidade dificil" ($linhas -contains 'cidade = "São José d''Ávila (SP) & 1^!"') (($linhas | Select-String 'cidade') -join ' ')
+        Atualizacao "semear" @()
+    }
 
     # 2. Por cima, com a Morrigan aberta: fecha, troca os arquivos, não pergunta, dados ficam
     Start-Process "$morrigan\.venv\Scripts\pythonw.exe" -ArgumentList '-m', 'morrigan' -WorkingDirectory $morrigan | Out-Null
@@ -158,7 +176,7 @@ if (Test-Path "$morrigan\config.local.toml") { Copy-Item "$morrigan\config.local
 # 5. Desinstalar pelo .exe: sem os dados (ficam) e, depois de reinstalar, com os dados (some tudo)
 if ($exe) {
     $ok = Desinstalar @()
-    $foram = -not (Test-Path "$morrigan\.venv") -and -not (Test-Path "$morrigan\vozes") -and -not (Test-Path "$morrigan\morrigan") -and -not (Test-Path $menu)
+    $foram = -not (Test-Path "$morrigan\.venv") -and -not (Test-Path "$morrigan\vozes") -and -not (Test-Path "$morrigan\morrigan") -and -not (Test-Path $menu) -and -not (Test-Path $mesa)
     $ficaram = (Test-Path "$morrigan\memoria.json") -and (Test-Path "$morrigan\config.local.toml")
     Marca "desinstalar sem dados" ($ok -and $foram -and $ficaram) ("desinstalou {0}, programa saiu {1}, dados ficaram {2}: {3}" -f $ok, $foram, $ficaram, ((Get-ChildItem $morrigan -Force -Name -ErrorAction SilentlyContinue) -join ', '))
     $c = RodarExe "reinstalar" @()

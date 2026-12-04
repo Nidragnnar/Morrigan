@@ -21,7 +21,7 @@ def _ps(script: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
         creationflags=subprocess.CREATE_NO_WINDOW)
 
 
-def _q(p: Path) -> str:
+def _q(p: Path | str) -> str:
     return "'" + str(p).replace("'", "''") + "'"
 
 
@@ -177,30 +177,117 @@ def test_antiga_antes_do_passo_1():
 
 # ---------------------------------------------------------------- Task 3: fechar a Morrigan
 
-def test_fechar_so_o_modulo_pedido():
+def _venv(pasta: Path) -> Path:
+    """Uma .venv de verdade (sem rede: usa o Python deste teste)."""
     import sys
+    subprocess.run(["uv", "venv", "-q", "--python", sys.executable, str(pasta / ".venv")], check=True,
+                   capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    return pasta / ".venv" / "Scripts" / "python.exe"
+
+
+def _morrigan_falsa(py: Path, marca: str) -> subprocess.Popen:
+    """Imita a Morrigan: "-m morrigan" que abre um filho "-m morrigan.corvo" (marca para achar os dois)."""
+    filho = f"import time; time.sleep(60)  # {marca}"
+    pai = (f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {filho!r}, '-m', 'morrigan.corvo']);"
+           f" time.sleep(60)  # {marca}")
+    return subprocess.Popen([str(py), "-c", pai, "-m", "morrigan"], creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def _vivos(marca: str) -> int:
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "(Get-CimInstance Win32_Process -Filter \"Name='python.exe' or Name='pythonw.exe'\" | "
+                        f"Where-Object {{ $_.CommandLine -like '*{marca}*' }} | Measure-Object).Count"],
+                       capture_output=True, encoding="utf-8", timeout=60, creationflags=subprocess.CREATE_NO_WINDOW)
+    return int(r.stdout.strip() or 0)
+
+
+def _fechar(*pastas: Path) -> subprocess.CompletedProcess:
+    args = ["-Pastas", "|".join(str(p) for p in pastas)] if pastas else []
+    return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                           str(FERR / "fechar_morrigan.ps1"), *args],
+                          capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+                          creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def _esperar(cond, segundos: float = 8) -> bool:
     import time
-    dorme = [sys.executable, "-c", "import time; time.sleep(60)"]
-    alvo = subprocess.Popen(dorme + ["-m", "morrigan_teste_fechar"], creationflags=subprocess.CREATE_NO_WINDOW)
-    outro = subprocess.Popen(dorme + ["-m", "morrigan_teste_outro"], creationflags=subprocess.CREATE_NO_WINDOW)
+    fim = time.monotonic() + segundos
+    while time.monotonic() < fim:
+        if cond():
+            return True
+        time.sleep(0.2)
+    return cond()
+
+
+def test_fechar_so_a_da_pasta(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    pa, pb = _morrigan_falsa(_venv(a), "marcaFecharA"), _morrigan_falsa(_venv(b), "marcaFecharB")
     try:
-        time.sleep(1)
-        # Nunca com o módulo padrão aqui: fecharia a sua Morrigan de verdade.
-        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
-                            str(FERR / "fechar_morrigan.ps1"), "-Modulo", "morrigan_teste_fechar"],
-                           capture_output=True, encoding="utf-8", errors="replace", timeout=60,
-                           creationflags=subprocess.CREATE_NO_WINDOW)
+        # pai e filho, cada um com o "lançador" da .venv e o Python de base: 4 processos por pasta
+        assert _esperar(lambda: _vivos("marcaFecharA") >= 4 and _vivos("marcaFecharB") >= 4)
+        r = _fechar(a)
         assert r.returncode == 0, r.stderr
-        for _ in range(50):
-            if alvo.poll() is not None:
-                break
-            time.sleep(0.1)
-        assert alvo.poll() is not None
-        assert outro.poll() is None
+        assert _esperar(lambda: _vivos("marcaFecharA") == 0)
+        assert _vivos("marcaFecharB") >= 4 and pb.poll() is None
     finally:
-        for p in (alvo, outro):
+        for p in (pa, pb):
             if p.poll() is None:
                 p.kill()
+        _fechar(a, b)
+
+
+def test_fechar_sem_pastas_nao_fecha_nada(tmp_path):
+    a = tmp_path / "a"
+    pa = _morrigan_falsa(_venv(a), "marcaSemPastas")
+    try:
+        assert _esperar(lambda: _vivos("marcaSemPastas") >= 4)
+        r = _fechar()
+        assert r.returncode == 0, r.stderr
+        import time
+        time.sleep(1)
+        assert _vivos("marcaSemPastas") >= 4
+    finally:
+        _fechar(a)
+        if pa.poll() is None:
+            pa.kill()
+
+
+def _programa_vivo(marca: str) -> list[int]:
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "Get-CimInstance Win32_Process -Filter \"Name='cmd.exe'\" | "
+                        f"Where-Object {{ $_.CommandLine -like '*{marca}*' }} | ForEach-Object {{ $_.ProcessId }}"],
+                       capture_output=True, encoding="utf-8", timeout=60, creationflags=subprocess.CREATE_NO_WINDOW)
+    return [int(x) for x in r.stdout.split()]
+
+
+def test_fechar_deixa_programas_abertos_pela_morrigan(tmp_path):
+    """O navegador ou o Word que a Morrigan abriu por voz é filho dela: atualizar não pode fechá-lo."""
+    a = tmp_path / "a"
+    marca = "marcaProgramaAberto"
+    prog = f"subprocess.Popen('cmd /c ping -n 60 127.0.0.1 > nul & rem {marca}', creationflags=0x08000000)"
+    pai = f"import subprocess, time; {prog}; time.sleep(60)  # {marca}"
+    pa = subprocess.Popen([str(_venv(a)), "-c", pai, "-m", "morrigan"], creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        assert _esperar(lambda: _vivos(marca) >= 2 and len(_programa_vivo(marca)) == 1)
+        r = _fechar(a)
+        assert r.returncode == 0, r.stderr
+        assert _esperar(lambda: _vivos(marca) == 0)
+        assert len(_programa_vivo(marca)) == 1
+    finally:
+        if pa.poll() is None:
+            pa.kill()
+        _fechar(a)
+        for pid in _programa_vivo(marca):
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def test_iss_fecha_so_as_pastas_certas():
+    s = _iss()
+    prep = s.split("function PrepareToInstall", 1)[1].split("\nend;", 1)[0]
+    unins = s.split("procedure FecharETirarAtalhos", 1)[1].split("\nend;", 1)[0]
+    assert "{app}" in prep and "PastaAntiga" in prep and "-Pastas" in s
+    assert "{app}" in unins
 
 
 # ---------------------------------------------------------------- Task 4: script do Inno e gerar_exe
@@ -247,11 +334,31 @@ def test_iss_desinstala_sem_dados_por_padrao():
     assert "MB_DEFBUTTON2" in s and "APAGARDADOS" in s
     apagar = _secao(s, "UninstallDelete")
     for t in (r"{app}\.venv", r"{app}\vozes", r"{app}\.cache", r"{app}\morrigan.ico", r"{app}\morrigan""\"",
-              r"{app}\ferramentas", r"{userprograms}\Morrigan.lnk", r"{userdesktop}\Morrigan.lnk",
-              r"{userstartup}\Morrigan.lnk"):
+              r"{app}\ferramentas", r"{userprograms}\Morrigan.lnk"):
         assert t in apagar, t
     for d in DADOS:
         assert d not in apagar, d
+
+
+def test_desinstalar_so_tira_atalhos_desta_pasta():
+    s = _iss()
+    apagar = _secao(s, "UninstallDelete")
+    # área de trabalho e Inicializar podem ser de uma Morrigan do zip: só saem se apontam para {app}
+    assert "{userdesktop}" not in apagar and "{userstartup}" not in apagar
+    unins = s.split("procedure FecharETirarAtalhos", 1)[1].split("\nend;", 1)[0]
+    assert "Limpar-AtalhosAntigos" in unins and "instalar_funcoes.ps1" in unins
+    assert r"{userdesktop}\Morrigan.lnk" in unins and r"{userstartup}\Morrigan.lnk" in unins and "{app}" in unins
+
+
+def test_desinstalar_tira_a_copia_do_espeak():
+    # a cópia dos dados de voz (pasta com acento) fica em ProgramData\Morrigan\espeak
+    assert r'Type: filesandordirs; Name: "{commonappdata}\Morrigan\espeak"' in _secao(_iss(), "UninstallDelete")
+
+
+def test_atualizacao_apaga_so_as_pastas_do_programa():
+    linhas = [ln for ln in _secao(_iss(), "InstallDelete").splitlines() if ln.strip() and not ln.startswith(";")]
+    assert linhas == [r'Type: filesandordirs; Name: "{app}\morrigan"',
+                      r'Type: filesandordirs; Name: "{app}\ferramentas"']
 
 
 def test_iss_texto_dos_downloads():
@@ -364,3 +471,151 @@ def test_atalhos_quando_nunca_terminou_nesta_conta():
     assert "WizardSelectTasks('iniciar')" in s
     sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
     assert sb.count("Test-Path $mesa") >= 2
+
+
+# ---------------------------------------------------------------- acertos (2): erro com motivo, pasta antiga, barra final
+
+def test_erro_inesperado_vai_para_o_status(tmp_path):
+    arq = tmp_path / "status.txt"
+    r = _ps(f"Erro-Inesperado {_q(arq)} 6 'Impossível conectar ao servidor remoto'")
+    assert r.returncode == 0, r.stderr
+    assert arq.read_text(encoding="utf-8-sig").splitlines() == [
+        "erro|Passo 6: Impossível conectar ao servidor remoto. Confira a internet e rode o instalador de novo."]
+
+
+def test_erro_inesperado_nao_repete_o_do_falha(tmp_path):
+    arq = tmp_path / "status.txt"
+    r = _ps(f"Escrever-Status {_q(arq)} 'erro|uv sync falhou.'; Erro-Inesperado {_q(arq)} 5 'uv sync falhou.'")
+    assert r.returncode == 0, r.stderr
+    assert arq.read_text(encoding="utf-8-sig").splitlines() == ["erro|uv sync falhou."]
+
+
+def test_instalar_tem_trap_com_o_passo():
+    s = _instalar()
+    topo = s.split("\nPasso 1 ", 1)[0]
+    assert "trap {" in topo and "Erro-Inesperado $Status $script:passo" in topo
+    assert "$script:passo = $n" in s.split("function Passo", 1)[1].split("\n", 1)[0]
+
+
+def test_pasta_antiga_com_barra_ou_ponto(tmp_path):
+    antiga = _antiga(tmp_path)
+    for i, jeito in enumerate((str(antiga) + "\\", str(antiga) + "\\.")):
+        nova = tmp_path / f"nova{i}"
+        nova.mkdir()
+        r = _ps(f"Copiar-Antiga {_q(jeito)} {_q(nova)}")  # texto: o Path tiraria o "\." do fim
+        assert r.returncode == 0, r.stderr
+        assert (nova / "vozes" / "a.onnx").exists() and (nova / ".cache" / "whisper" / "m.bin").exists()
+    lnk = tmp_path / "um.lnk"
+    r = _ps("$sh = New-Object -ComObject WScript.Shell; "
+            f"$l = $sh.CreateShortcut({_q(lnk)}); $l.TargetPath = {_q(antiga / 'x.exe')}; $l.Save(); "
+            f"Limpar-AtalhosAntigos {_q(str(antiga) + chr(92) + '.')} @({_q(lnk)})")
+    assert r.returncode == 0, r.stderr
+    assert not lnk.exists()
+
+
+def test_iss_pasta_em_branco_e_barra_final():
+    s = _iss()
+    nxt = s.split("function NextButtonClick", 1)[1].split("\nend;", 1)[0]
+    assert "Trim(PaginaAntiga.Values[0]) = ''" in nxt
+    assert "function SemBarraFinal" in s and "SemBarraFinal(SemAspas(Cidade))" in s
+    assert "ParaLinha(Antiga)" in s and "function ParaLinha" in s
+    assert "% no nome" in s  # o caso que fica de fora está anotado
+
+
+# ---------------------------------------------------------------- acertos (7, 9): cancelar e Sandbox
+
+def test_instalar_grava_o_pid_no_comeco():
+    s = _instalar()
+    assert 'Escrever-Status $Status "pid|$PID"' in s.split("\nPasso 1 ", 1)[0]
+
+
+def test_iss_botao_cancelar():
+    s = _iss()
+    assert "TNewButton.Create" in s and "'Cancelar'" in s
+    assert "Cancelar a instalação?" in s and "MB_DEFBUTTON2" in s.split("procedure Cancelar", 1)[1]
+    assert "taskkill.exe" in s and "' /T /F'" in s
+    assert "Campo = 'pid'" in s and "{param:CANCELARTESTE|0}" in s
+    assert "A instalação foi cancelada" in s
+
+
+def test_sandbox_cancela_e_usa_cidade_e_pasta_dificeis():
+    sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    assert '"exe cancelado"' in sb and "/CANCELARTESTE=" in sb and '"cidade dificil"' in sb
+    assert "Pasta Ação" in sb and "São José d''Ávila (SP) & 1^!" in sb
+
+
+# ---------------------------------------------------------------- correções da revisão dos acertos
+
+def test_baixar_usa_arquivo_part(tmp_path):
+    """Download cancelado no meio fica como .part e é baixado de novo; o arquivo final só aparece inteiro."""
+    origem = tmp_path / "origem.bin"
+    origem.write_bytes(b"x" * 1000)
+    destino = tmp_path / "vozes" / "voz.onnx"
+    destino.parent.mkdir()
+    (tmp_path / "vozes" / "voz.onnx.part").write_bytes(b"meio")  # sobra de um cancelamento
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Baixar {_q(origem.as_uri())} {_q(destino)}")
+    assert r.returncode == 0, r.stderr
+    assert destino.read_bytes() == b"x" * 1000
+    assert not (tmp_path / "vozes" / "voz.onnx.part").exists()
+    # falhou: não deixa arquivo final
+    falho = tmp_path / "vozes" / "outra.onnx"
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Baixar {_q((tmp_path / 'nao.bin').as_uri())} {_q(falho)}")
+    assert r.returncode != 0 and not falho.exists()
+    # já existe: não baixa de novo
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Baixar {_q((tmp_path / 'nao.bin').as_uri())} {_q(destino)}")
+    assert r.returncode == 0, r.stderr
+
+
+def test_vozes_baixam_pelo_baixar():
+    s = _instalar()
+    voz = s.split("\nPasso 6 ", 1)[1].split("\nPasso 7 ", 1)[0]
+    assert "Invoke-WebRequest" not in voz and voz.count("Baixar ") == 3
+
+
+def test_copiar_antiga_copia_por_part(tmp_path):
+    antiga = _antiga(tmp_path)
+    nova = tmp_path / "nova"
+    (nova / "vozes").mkdir(parents=True)
+    (nova / "vozes" / "a.onnx.part").write_text("meio", encoding="utf-8")  # cópia interrompida antes
+    r = _ps(f"Copiar-Antiga {_q(antiga)} {_q(nova)}")
+    assert r.returncode == 0, r.stderr
+    assert (nova / "vozes" / "a.onnx").read_text(encoding="utf-8") == "voz"
+    assert not list(nova.rglob("*.part"))
+    corpo = (FERR / "instalar_funcoes.ps1").read_text(encoding="utf-8-sig").split("function Copiar-Antiga", 1)[1]
+    corpo = corpo.split("\n}\n", 1)[0]
+    assert ".part" in corpo and "Move-Item" in corpo
+
+
+def test_iss_cancelar_confere_se_ja_terminou():
+    s = _iss()
+    cancelar = s.split("procedure Cancelar", 1)[1].split("\nend;", 1)[0]
+    # depois do Sim, relê o status: se já terminou (fim| ou erro|) não mata nada
+    assert "if Terminou then exit;" in cancelar
+    terminou = s.split("function Terminou", 1)[1].split("\nend;", 1)[0]
+    assert "AtualizarStatus" in terminou and "Fim or (ErroTexto <> '')" in terminou
+    assert "Campo = 'fim'" in s
+    # só mata se o PID ainda é um PowerShell (o número pode ter sido reaproveitado)
+    assert "IMAGENAME eq powershell.exe" in cancelar
+    rodar = s.split("procedure RodarInstalador", 1)[1].split("\nend;", 1)[0]
+    assert "Sucesso := Rodou and (Codigo = 0);" in rodar
+
+
+def test_desinstalar_mexe_em_atalhos_so_depois_de_confirmar():
+    s = _iss()
+    # o InitializeUninstall roda antes do "Tem certeza?": quem responde Não não pode perder nada
+    assert "function InitializeUninstall" not in s
+    passo = s.split("procedure CurUninstallStepChanged", 1)[1].split("\nend;\n", 1)[0]
+    antes = passo.split("usUninstall", 1)[1].split("usPostUninstall", 1)[0]
+    assert "FecharETirarAtalhos;" in antes
+    corpo = s.split("procedure FecharETirarAtalhos", 1)[1].split("\nend;", 1)[0]
+    assert "FecharMorrigan" in corpo and "Limpar-AtalhosAntigos" in corpo
+
+
+def test_sandbox_confere_que_cancelou_de_verdade():
+    sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    trecho = sb.split("/CANCELARTESTE=", 1)[1].split('"exe cancelado"', 1)[0]
+    assert "'foi cancelada'" in trecho and "Cancelado no passo" in trecho
+    assert "Cancelado no passo" in _iss().split("procedure Cancelar", 1)[1].split("\nend;", 1)[0]
+    # a cidade vai também na tentativa cancelada (ela pode passar do passo 5 antes de cancelar)
+    linha = [ln for ln in sb.splitlines() if "/CANCELARTESTE=" in ln][0]
+    assert "/CIDADE=" in linha
