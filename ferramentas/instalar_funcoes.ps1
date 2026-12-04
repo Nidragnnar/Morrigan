@@ -16,11 +16,17 @@ function Ler-Pessoal([string] $arquivo, [string] $secao, [string] $chave) {
 }
 
 # Uma linha a mais no arquivo de status que o instalador .exe lê (UTF-8 com BOM).
+# O .exe lê o arquivo a cada meio segundo: se estiver lendo, tenta de novo. Nunca derruba a instalação.
 function Escrever-Status([string] $arquivo, [string] $linha) {
     if (-not $arquivo) { return }
     $utf8 = New-Object Text.UTF8Encoding $true
-    if (-not (Test-Path -LiteralPath $arquivo)) { [IO.File]::WriteAllText($arquivo, "", $utf8) }
-    [IO.File]::AppendAllText($arquivo, "$linha`r`n", $utf8)
+    for ($i = 0; $i -lt 20; $i++) {
+        try {
+            if (-not (Test-Path -LiteralPath $arquivo)) { [IO.File]::WriteAllText($arquivo, "", $utf8) }
+            [IO.File]::AppendAllText($arquivo, "$linha`r`n", $utf8)
+            return
+        } catch { Start-Sleep -Milliseconds 50 }
+    }
 }
 
 # O modelo já aparece no 'ollama list'? (nome exato seguido de espaço)

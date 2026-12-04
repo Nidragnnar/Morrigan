@@ -294,3 +294,73 @@ def test_sandbox_modo_exe():
     assert "/APAGARDADOS=1" in dentro and "/DIR=" in dentro
     # o desinstalador se relança de uma cópia: espera o unins000.exe sumir, não o processo
     assert "Test-Path \"$morrigan\\unins000.exe\"" in dentro
+
+
+# ---------------------------------------------------------------- correções da revisão final
+
+def _travar(caminho: Path, segundos: float):
+    """Abre o arquivo só para leitura, sem deixar escrever (como o Inno lendo o status), por um tempo."""
+    import ctypes
+    import threading
+    k = ctypes.windll.kernel32
+    k.CreateFileW.restype = ctypes.c_void_p
+    # GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING
+    h = k.CreateFileW(str(caminho), 0x80000000, 0x1, None, 3, 0, None)
+    assert h not in (None, ctypes.c_void_p(-1).value)
+    t = threading.Timer(segundos, lambda: k.CloseHandle(ctypes.c_void_p(h)))
+    t.start()
+    return t
+
+
+def test_status_espera_o_leitor_soltar(tmp_path):
+    import time
+    arq = tmp_path / "status.txt"
+    arq.write_bytes(b"\xef\xbb\xbf1|9|Conferindo o Windows\r\n")
+    pronto, vai = tmp_path / "pronto", tmp_path / "vai"
+    # O PowerShell carrega as funções, avisa e espera: a escrita cai com o arquivo travado pelo "leitor".
+    funcoes = str(FERR / "instalar_funcoes.ps1").replace("'", "''")
+    cmd = (f"$ErrorActionPreference = 'Stop'; . '{funcoes}'; Set-Content {_q(pronto)} 'x'; "
+           f"while (-not (Test-Path {_q(vai)})) {{ Start-Sleep -Milliseconds 10 }}; "
+           f"Escrever-Status {_q(arq)} '2|9|Conferindo o WebView2'")
+    p = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+    for _ in range(300):
+        if pronto.exists():
+            break
+        time.sleep(0.05)
+    t = _travar(arq, 0.25)
+    vai.write_text("x", encoding="utf-8")
+    _, erro = p.communicate(timeout=60)
+    t.join()
+    assert p.returncode == 0, erro.decode("utf-8", "replace")
+    assert arq.read_text(encoding="utf-8-sig").splitlines() == ["1|9|Conferindo o Windows", "2|9|Conferindo o WebView2"]
+
+
+def test_status_nunca_derruba_a_instalacao(tmp_path):
+    arq = tmp_path / "status.txt"
+    arq.write_bytes(b"\xef\xbb\xbf")
+    t = _travar(arq, 3)
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Escrever-Status {_q(arq)} 'x|y'; 'seguiu'")
+    t.join()
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "seguiu"
+
+
+def test_visual_cpp_avisa_da_permissao_e_tem_limite():
+    s = _instalar()
+    bloco = s.split("if (-not (Tem-VCRedist)) {", 1)[1].split("\nOk \"Visual C++", 1)[0]
+    antes = bloco.split("-Verb RunAs", 1)[0]
+    assert 'Escrever-Status $Status "5|9|' in antes and "barra de tarefas" in antes
+    assert "$p.WaitForExit()" not in bloco and "WaitForExit(" in bloco
+
+
+def test_atalhos_quando_nunca_terminou_nesta_conta():
+    s = _iss()
+    # tarefas e atalhos por "o atalho do Menu Iniciar (criado só no sucesso) ainda não existe", não pelas respostas
+    assert "function SemAtalhoNoMenu: Boolean" in s
+    assert "(PageID = wpSelectTasks) then\n    Result := not SemAtalhoNoMenu" in s
+    assert "CriarAtalhos(Novo)" in s and "Novo := SemAtalhoNoMenu" in s
+    # quem tinha "Iniciar com o Windows" (ex.: na pasta antiga do zip) já vem com a caixa marcada
+    assert "WizardSelectTasks('iniciar')" in s
+    sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    assert sb.count("Test-Path $mesa") >= 2

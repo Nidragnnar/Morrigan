@@ -169,8 +169,13 @@ if (-not (Tem-VCRedist)) {
     Write-Host "      Instalando o Visual C++ da Microsoft (o Windows vai pedir permissão)..."
     $vc = Join-Path $env:TEMP 'vc_redist.x64.exe'
     Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vc -UseBasicParsing
+    # Pelo .exe o pedido de permissão pode aparecer só como um escudo piscando na barra de tarefas.
+    Escrever-Status $Status "5|9|O Windows vai pedir permissão para o Visual C++: clique em Sim (se não aparecer, procure o escudo piscando na barra de tarefas)"
     $p = Start-Process -FilePath $vc -ArgumentList '/install', '/quiet', '/norestart' -Verb RunAs -PassThru
-    $p.WaitForExit()
+    if (-not $p.WaitForExit(20 * 60 * 1000)) {
+        Falha "O Visual C++ não terminou em 20 minutos (a permissão do Windows ficou sem resposta?). Rode o instalador de novo."
+    }
+    Escrever-Status $Status "5|9|Instalando a Morrigan e as bibliotecas (Python incluso)"
     Remove-Item $vc -ErrorAction SilentlyContinue
     # 0 = ok, 3010 = ok (pede reiniciar depois), 1638 = já havia versão mais nova
     if ($p.ExitCode -notin 0, 3010, 1638 -or -not (Tem-VCRedist)) {
