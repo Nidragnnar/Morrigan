@@ -117,6 +117,8 @@ menos de 1 segundo, mas erra mais fatos. Os comandos (volume, música, timer, ab
 Quando a placa enche **sem jogo** (navegador, papel de parede animado, Steam abertos), ela usa o
 **cérebro médio** (`qwen3:4b`, 2,5 GB): continua fazendo ações pelo cérebro e responde em 1 a 2 segundos.
 Se um jogo abrir, troca para o leve na hora; quando o jogo fecha e a placa segue cheia, volta ao médio.
+Se nem o médio couber (por exemplo, um jogo em janela que não está na lista `[jogo] processos`),
+ela desce para o leve. Ponha seus jogos na lista para ela perceber o jogo na hora.
 O instalador baixa o médio junto com o grande (opção "8 GB ou mais"). Sem o médio, ela usa o leve.
 "Morrigan, faz um diagnóstico" diz qual cérebro ela está usando e por quê.
 
