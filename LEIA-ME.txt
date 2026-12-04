@@ -60,7 +60,10 @@ COMO INSTALAR (pelo zip)
 
 COMO USAR
 - Abra pelo atalho "Morrigan" na área de trabalho.
-- Espere ela dizer "Morrigan pronta". Aparece um ícone "M" perto do relógio.
+- Na primeira vez ela te guia: pede para você dizer "Morrigan, que horas são?"
+  (assim confere o microfone) e ensina alguns pedidos. Para repetir depois:
+  "Morrigan, me ensina a te usar".
+- Nas outras vezes ela diz "Morrigan pronta". Aparece um ícone "M" perto do relógio.
 - Fale: "Morrigan, que horas são?"
 - Ou aperte Ctrl+Alt+M, espere o bipe e fale o pedido.
 - Clique no corvo (ou diga "Morrigan, abre o painel") para abrir o painel:

@@ -13,6 +13,14 @@ cotações (AwesomeAPI) e notícias (RSS do g1).
 
 Se tentar abrir duas vezes, a segunda avisa que ela já está aberta.
 
+## Primeiros passos
+
+Na primeira vez que abre, ela confere se te ouve: pede para você dizer **"Morrigan, que horas são?"**,
+responde e ensina alguns pedidos (também aparecem num aviso no canto da tela). Diga **"pula"** para pular.
+Se ela não te ouvir, explica como conferir o microfone e tenta de novo na próxima abertura (até 3 vezes).
+Quem já usava e só atualizou não vê o guia. Para repetir: **"Morrigan, me ensina a te usar"** ou painel >
+Diagnóstico > **Refazer os primeiros passos**.
+
 ## Como chamar
 
 - Fale **"Morrigan, abre o Chrome"** de uma vez, ou
@@ -243,7 +251,7 @@ por dia e avisa uma vez por versão; no modo jogo, espera ele acabar. Para desli
 Ficam só no seu PC, na pasta da Morrigan, e não vão para o GitHub nem para o pacote dos amigos:
 `lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você), `conversa.json` (a conversa
 recente, apagada depois de 30 min sem falar), `corvo.json` (onde você deixou o corvo), `painel.json` (tamanho e
-lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `versao.json` (quando conferiu a versão nova), `morrigan.log` e `painel.log` (registros).
+lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `versao.json` (quando conferiu a versão nova), `primeiros_passos.json` (se o guia da primeira vez já foi feito), `morrigan.log` e `painel.log` (registros).
 A memória entra nas conversas com o cérebro, que também roda no seu PC.
 
 ## Mandar para amigos

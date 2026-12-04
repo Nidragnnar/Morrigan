@@ -16,6 +16,7 @@ painel.json
 painel.log
 historico.jsonl*
 versao.json
+primeiros_passos.json
 # Gravações pela metade (memória, conversa): nunca vão para o git nem para o pacote.
 *.tmp
 install-log*.txt
