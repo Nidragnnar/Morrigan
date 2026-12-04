@@ -1,4 +1,4 @@
 """Morrigan: assistente de voz local para o PC."""
 
-__version__ = "0.4.3"
+__version__ = "0.4.4"
 DATA_VERSAO = "2026-12-04"
