@@ -7,7 +7,13 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.3**
+Versão atual: **0.4.4**
+
+## Novidades da 0.4.4
+
+- **Aviso de versão nova:** uma vez por dia ela pergunta ao GitHub se saiu versão nova e avisa só na tela
+  (notificação, item "Baixar a Morrigan…" no menu do ícone e uma faixa no painel). Clicar abre a página para
+  baixar; nada é baixado sozinho. Para desligar: painel > Configurações > "Avisar de versão nova".
 
 ## Novidades da 0.4.3
 
