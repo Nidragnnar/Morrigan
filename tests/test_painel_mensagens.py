@@ -96,6 +96,8 @@ def test_opcoes_cobrem_a_maquete():
         "jogo.modelo_leve", "jogo.processos", "personalidade.sarcasmo", "personalidade.formalidade",
         "personalidade.humor", "personalidade.objetividade", "personalidade.instrucoes",
         "habilidades.desligadas", "historico.gravar", "voz.volume",
+        # aviso de versão nova
+        "atualizacao.procurar",
     }
 
 

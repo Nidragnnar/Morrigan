@@ -200,7 +200,13 @@ class Atendente:
             "processador": round(self.cpu.amostra(), 1),
             "memoria_mb": round(consumo.memoria_mb()),
             "ultima_resposta": n.registro.ultima_resposta,
+            "versao_nova": self._versao_nova(),
         }
+
+    def _versao_nova(self) -> dict | None:
+        aviso = getattr(self.n, "versao", None)
+        nova = aviso.nova if aviso is not None else None
+        return {"versao": nova[0], "pagina": nova[1]} if nova else None
 
     def _memorias(self) -> dict:
         mem = self.n.executor.memoria
@@ -398,6 +404,15 @@ class Atendente:
                 log.exception("reiniciar pelo painel")  # sem isso o erro some (pythonw não tem console)
         threading.Timer(0.3, depois).start()  # dá tempo da resposta chegar ao painel
         return {}
+
+    def _baixar_versao(self) -> dict:
+        # Só abre a página que a própria Morrigan achou no GitHub (o painel não manda link)
+        nova = self._versao_nova()
+        if not nova:
+            raise Recusa("Não há versão nova.")
+        import webbrowser
+        webbrowser.open(nova["pagina"])
+        return {"versao": nova["versao"]}
 
     def _inicio_windows(self, ligar: bool) -> dict:
         from .bandeja import definir_inicio_com_windows

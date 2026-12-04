@@ -84,6 +84,11 @@ Vai para a internet **só quando você pede**:
 | Cotações e conversão de moeda | AwesomeAPI | o par de moedas |
 | Notícias | RSS do g1 | nada além do pedido do feed |
 
+A única exceção é o **aviso de versão nova**: uma vez por dia ela pergunta ao GitHub
+(`api.github.com`, a última Release da Morrigan) se saiu versão nova, sem mandar nenhum dado seu, e avisa só
+na tela. Nada é baixado sozinho. Para desligar: painel > Configurações > "Avisar de versão nova", ou
+`procurar = false` em `[atualizacao]`.
+
 ## Requisitos
 
 - Windows 10 (1809) ou 11
@@ -218,6 +223,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `painel_atendente.py` | o lado da Morrigan que lê e muda o que o painel pede, pelas mesmas funções da voz (memória, agenda, `salvar_valor`); o painel nunca abre os arquivos de dados |
 | `painel/` | o painel, em outro processo: janela pywebview + WebView2 com a página de `painel/web/` (HTML, CSS e JS sem nada da internet, fontes embutidas). `opcoes.py` é a lista branca do que dá para mudar e como conferir cada valor. Uma instância só; fecha sozinho quando a Morrigan fecha |
 | `registro.py` | o que o painel mostra de "agora": as últimas 10 conversas (só na memória, 30 min), ações, erros e "não entendi"; nunca vai para o disco |
+| `versao.py` | o aviso de versão nova: uma pergunta por dia à última Release do GitHub, um aviso por versão (notificação, menu do ícone e painel), estado em `versao.json` |
 | `historico.py` | o histórico de 30 dias em `historico.jsonl` (uma linha JSON por troca): gravar, procurar de 7 em 7 dias, tirar a última, apagar e limpar o que passou de 30 dias; linha quebrada é pulada |
 | `consumo.py` | processador e memória de um processo (Visão geral e Diagnóstico) |
 | `config.py` | leitura de `config.toml` + `config.local.toml` |

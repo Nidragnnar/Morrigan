@@ -55,6 +55,7 @@ Type: filesandordirs; Name: "{app}\.cache"
 Type: filesandordirs; Name: "{app}\morrigan"
 Type: filesandordirs; Name: "{app}\ferramentas"
 Type: files; Name: "{app}\morrigan.ico"
+Type: files; Name: "{app}\versao.json"
 Type: files; Name: "{userprograms}\Morrigan.lnk"
 ; Cópia dos dados de voz que a Morrigan faz quando a pasta tem acento (o espeak-ng não abre)
 Type: filesandordirs; Name: "{commonappdata}\Morrigan\espeak"

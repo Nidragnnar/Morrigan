@@ -103,6 +103,7 @@ OPCOES: dict[str, Opcao] = dict([
     _o("personalidade.instrucoes", "instrucoes", _instrucoes, True),
     _o("habilidades.desligadas", "habilidades_desligadas", _desligadas, True),
     _o("historico.gravar", "historico_gravar", _sim_ou_nao, True),
+    _o("atualizacao.procurar", "procurar_versao", _sim_ou_nao, True),
     _o("voz.volume", "voz_volume", _numero(0.25, 2.0), True),
     _o("corvo.mostrar", "corvo_mostrar", _sim_ou_nao, True),
     _o("corvo.tamanho", "corvo_tamanho", _numero(1, 3, inteiro=True), True),

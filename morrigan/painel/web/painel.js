@@ -144,8 +144,16 @@
     texto('#g-cpu', `${num(d.processador, 1)}%`);
     texto('#g-mem', `${num(d.memoria_mb)} MB`);
     texto('#g-resposta', d.ultima_resposta === null || d.ultima_resposta === undefined ? '—' : `${num(d.ultima_resposta, 1)} s`);
+    const faixa = $('#g-versao');
+    faixa.hidden = !d.versao_nova;
+    if (d.versao_nova) texto('#g-versao span', `Saiu a versão ${d.versao_nova.versao}`);
     if (eventosDeEstado === antes) mostrarEstado(d.estado);
   }
+  // Abre a página da Release que a Morrigan achou; quem baixa e instala é você
+  $('#g-versao button').addEventListener('click', async () => {
+    const r = await pedir('baixar_versao');
+    if (!r.ok) erro('geral', r.erro);
+  });
 
   function preencher(sel, itens, fazer, vazio) {
     const ul = $(sel);
