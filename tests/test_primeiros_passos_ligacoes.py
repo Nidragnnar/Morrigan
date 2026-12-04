@@ -26,7 +26,7 @@ def m(tmp_path, monkeypatch):
 
 def test_saudar_primeira_vez_roda_o_guia(m):
     m._saudar()
-    assert "Diga: Morrigan, que horas são?" in " ".join(m.voz.falas)
+    assert "diga: Morrigan, que horas são?" in " ".join(m.voz.falas)
     assert "Morrigan pronta" not in " ".join(m.voz.falas)
 
 
@@ -64,7 +64,7 @@ def test_cerebro_nao_alcanca_o_guia():
 
 def test_pedido_por_voz_roda_o_guia(m):
     m.processar("me ensina a te usar")
-    assert "Diga: Morrigan, que horas são?" in " ".join(m.voz.falas)
+    assert "diga: Morrigan, que horas são?" in " ".join(m.voz.falas)
 
 
 def test_painel_so_agenda_o_guia(m):
@@ -103,3 +103,9 @@ def test_documentos_falam_do_guia():
     assert "## Primeiros passos" in guia and "me ensina a te usar" in guia and "primeiros_passos.json" in guia
     assert "primeira vez" in (RAIZ / "LEIA-ME.txt").read_text(encoding="utf-8").lower()
     assert "primeiros_passos.py" in (RAIZ / "README.md").read_text(encoding="utf-8")
+
+
+def test_painel_nao_agenda_durante_o_guia(m):
+    m.primeiros.rodando = True
+    Atendente(m).atender({"pedido": "primeiros_passos", "id": 1})
+    assert m.guia_pendente is False

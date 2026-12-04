@@ -67,7 +67,7 @@ def test_ouviu_atende_e_ensina(tmp_path):
     m.processar = lambda frase: pedidos.append(frase) or original(frase)
     pp.rodar()
     f = _falas(m)
-    assert "Diga: Morrigan, que horas são?" in f
+    assert "diga: Morrigan, que horas são?" in f
     assert pedidos == ["que horas são"]  # atendeu de verdade (sem o nome)
     assert "Te ouvi direitinho" in f
     assert "Morrigan, põe um timer de 5 minutos" in f
@@ -169,7 +169,7 @@ def test_repetir_mantem_feito(tmp_path):
     (tmp_path / ARQUIVO).write_text('{"feito": true, "tentativas": 0}', encoding="utf-8")
     m, pp = _montar(tmp_path, ["", ""])
     pp.rodar()
-    assert "Diga: Morrigan, que horas são?" in _falas(m)
+    assert "diga: Morrigan, que horas são?" in _falas(m)
     assert _marca(tmp_path)["feito"] is True
 
 
@@ -180,3 +180,68 @@ def test_falha_ao_gravar_nao_quebra(tmp_path, monkeypatch):
     m, pp = _montar(tmp_path, ["Morrigan, que horas são"])
     pp.rodar()
     assert "Pronto!" in m.voz.falas[-1]
+
+
+# ---------------------------------------------------------------- revisão final
+
+def test_sair_durante_a_escuta_para_sem_gravar(tmp_path):
+    m, pp = _montar(tmp_path)
+
+    def ouvir(espera):
+        m.sair = True  # clicou em Sair no ícone enquanto ela escutava
+        return ""
+    m._ouvir = ouvir
+    pp.rodar()
+    assert len(m.voz.falas) == 1  # não fala "Tenta de novo" nem "Não estou te ouvindo"
+    assert not pp.arquivo.exists()  # nem conta tentativa
+
+
+def test_reiniciar_como_resposta_para_o_guia(tmp_path):
+    m, pp = _montar(tmp_path, ["Morrigan, reinicia"])
+    m.reiniciar = lambda abrir_painel=False: m._sair()
+    m._sair = lambda: setattr(m, "sair", True)
+    pp.rodar()
+    f = _falas(m)
+    assert "Te ouvi direitinho" not in f and "timer" not in f  # o processo novo não espera ela acabar
+    assert not pp.arquivo.exists()
+
+
+def test_resposta_por_cima_da_instrucao_vale(tmp_path):
+    from falsos import VigiaFalsa, VozFalsa
+    voz = VozFalsa(interromper_apos=1, dito="Morrigan, qual é a data de hoje")
+    m = montar_morrigan(Config(), tmp_path, voz=voz)
+    m.vigia = VigiaFalsa(voz)
+    m.bandeja = BandejaFalsa()
+    ouviu = []
+    m._ouvir = lambda espera: ouviu.append(espera) or ""
+    pedidos = []
+    original = m.processar
+    m.processar = lambda frase: pedidos.append(frase) or original(frase)
+    PrimeirosPassos(m, tmp_path).rodar()
+    assert pedidos == ["qual é a data de hoje"] and not ouviu
+    assert "Te ouvi direitinho" in _falas(m)
+
+
+def test_guia_dentro_do_guia_nao_repete(tmp_path):
+    m, pp = _montar(tmp_path, ["Morrigan, o que você sabe fazer"])
+    m.primeiros = pp
+    pp.rodar()
+    f = _falas(m)
+    assert f.count("Vamos ver se eu te ouço") == 1
+    assert f.count("Te ouvi direitinho") == 1
+
+
+def test_modo_atalho_outro_aviso_nao_conta_como_silencio(tmp_path, monkeypatch):
+    cfg = Config()
+    cfg.modo = "atalho"
+    m, pp = _montar(tmp_path, ["que horas são"], cfg)
+    acordadas = []
+
+    def esperar(t=None):
+        acordadas.append(t)
+        if len(acordadas) == 2:  # 1ª: um timer acordou o laço; 2ª: apertou o atalho
+            m.pedido_atalho = True
+        return True
+    monkeypatch.setattr(m.acordar, "wait", esperar)
+    pp.rodar()
+    assert "Te ouvi direitinho" in _falas(m) and "Não ouvi nada" not in _falas(m)
