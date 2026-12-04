@@ -114,6 +114,12 @@ Por isso, quando você joga, a Morrigan **tira o cérebro grande da placa** (o �
 escuro) e, se você conversar com ela, usa o **cérebro leve** (`qwen3:1.7b`, 1,4 GB): responde em
 menos de 1 segundo, mas erra mais fatos. Os comandos (volume, música, timer, abrir...) não mudam.
 
+Quando a placa enche **sem jogo** (navegador, papel de parede animado, Steam abertos), ela usa o
+**cérebro médio** (`qwen3:4b`, 2,5 GB): continua fazendo ações pelo cérebro e responde em 1 a 2 segundos.
+Se um jogo abrir, troca para o leve na hora; quando o jogo fecha e a placa segue cheia, volta ao médio.
+O instalador baixa o médio junto com o grande (opção "8 GB ou mais"). Sem o médio, ela usa o leve.
+"Morrigan, faz um diagnóstico" diz qual cérebro ela está usando e por quê.
+
 Liga sozinho quando há jogo em tela cheia, quando a placa de vídeo enche, ou quando um programa da
 lista `[jogo] processos` está aberto (ex.: `processos = ["javaw"]` no `config.local.toml`).
 Desliga sozinho quando o cérebro grande cabe de novo na placa (conferido duas vezes seguidas).
@@ -232,6 +238,7 @@ Quase tudo abaixo também muda pelo painel, sem abrir arquivo.
   Use `false` se o som sai em caixa de som (sem fone).
 - `[voz] velocidade` e `volume`: criados quando você fala "fala mais devagar", "mais baixo" etc.
 - `[cerebro] modelo`: `qwen3:8b` (recomendado, ~1,2 s), `qwen3.5:9b` (~4 s) ou `qwen3.5:2b` (~0,6 s, mais fraco).
+- `[cerebro] modelo_medio`: `qwen3:4b` (padrão), usado quando a placa de vídeo está cheia sem jogo.
 - `[apelidos]`: o que você fala = nome do programa no Menu Iniciar.
 
 Depois de mudar, use "Reiniciar" no menu do ícone (ou diga "Morrigan, reinicia").

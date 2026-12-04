@@ -258,7 +258,7 @@ begin
 
   PaginaPlaca := CreateInputOptionPage(PaginaVoz.ID, 'Placa de vídeo', 'Qual é a placa de vídeo do seu PC?',
     'Isso escolhe o tamanho do "cérebro" da Morrigan.', True, False);
-  PaginaPlaca.Add('8 GB ou mais (ex.: RX 7600, RTX 3060/4060): mais esperto (5 GB)');
+  PaginaPlaca.Add('8 GB ou mais (ex.: RX 7600, RTX 3060/4060): mais esperto (5 GB + 2,5 GB de reserva)');
   PaginaPlaca.Add('4 a 6 GB (ex.: GTX 1650, RX 580): médio (2,5 GB)');
   PaginaPlaca.Add('Não sei / sem placa de vídeo: leve (1,4 GB)');
   PaginaPlaca.Values[2] := True;
