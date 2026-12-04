@@ -280,6 +280,11 @@ class ControladorJogo:
     def motivo(self) -> str:
         return self.modo.motivo
 
+    @property
+    def jogando(self) -> bool:
+        """Jogo de verdade (jogo aberto, tela cheia ou pedido), não só a placa sem espaço para o cérebro."""
+        return self.modo.ativo and not self.modo.motivo.startswith("placa cheia")
+
     def aplicar(self, ligar: bool, motivo: str = "") -> str:
         with self.trava:
             modelo = self.cerebro.modo_jogo(ligar, self.cfg.jogo_modelo_leve)
