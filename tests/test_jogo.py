@@ -85,13 +85,14 @@ class _CerebroDoJogo:
         self.aquecidas += 1
 
 
-def _controlador(sinal, agora=None, outros=GB):
+def _controlador(sinal, agora=None, outros=GB, na_ram=None):
     import threading
 
     from morrigan.jogo import ControladorJogo, MemoriaPlaca
     cerebro, mudancas = _CerebroDoJogo(), []
+    o = outros if isinstance(outros, list) else [outros]
     ctrl = ControladorJogo(Config(), cerebro, threading.Lock(), ao_mudar=lambda lig, mod: mudancas.append(lig),
-                           verificar=lambda lista: sinal[0], memoria=lambda: MemoriaPlaca(outros_na_placa=outros),
+                           verificar=lambda lista: sinal[0], memoria=lambda: MemoriaPlaca(outros_na_placa=o[0], cerebro_na_ram=(na_ram or [0])[0]),
                            total=lambda: 8 * GB, relogio=lambda: agora[0] if agora else 0.0,
                            em_fundo=lambda f: f())
     return ctrl, cerebro, mudancas
@@ -209,11 +210,16 @@ def test_controlador_jogo_durante_placa_cheia_troca_na_hora():
 
 
 def test_controlador_fim_do_jogo_volta_ao_medio_depois_de_2_checagens():
-    sinal = ["jogo aberto: javaw"]
-    ctrl, cerebro, _ = _controlador(sinal, outros=4 * GB)
+    # Placa já cheia (3 GB de outros programas), o jogo abre (4,5 GB) e depois fecha (volta a 3,1 GB).
+    sinal, outros = [PLACA], [3 * GB]
+    ctrl, cerebro, _ = _controlador(sinal, outros=outros)
     ctrl.passo()
-    assert cerebro.trocas == [(True, True)]
-    sinal[0] = ""
+    sinal[0], outros[0] = "jogo aberto: javaw", int(4.5 * GB)
+    ctrl.passo()
+    ctrl.passo()
+    assert cerebro.trocas == [(True, False), (True, True)]
+    cerebro.trocas = cerebro.trocas[1:]
+    sinal[0], outros[0] = "", int(3.1 * GB)  # o jogo soltou a memória, mas o grande ainda não cabe
     ctrl.passo()
     assert len(cerebro.trocas) == 1
     ctrl.passo()
@@ -283,3 +289,51 @@ def test_painel_diz_o_cerebro(tmp_path, monkeypatch):
     a = Atendente(_morrigan_na_placa_cheia(tmp_path))
     texto = a.atender({"pedido": "diagnostico", "id": 1})["dados"]["servicos"]["ollama"]["texto"]
     assert "médio (qwen3:4b)" in texto
+
+
+def test_controlador_alt_tab_no_jogo_nao_volta_ao_medio():
+    # Jogo em tela cheia fora da lista: sai para o Discord 30 s e volta, várias vezes.
+    # O jogo segue segurando a memória da placa: fica no leve.
+    sinal = ["app em tela cheia"]
+    ctrl, cerebro, _ = _controlador(sinal, outros=4 * GB)
+    ctrl.passo()
+    for s in ["", "", "app em tela cheia"] * 4:
+        sinal[0] = s
+        ctrl.passo()
+    assert cerebro.trocas == [(True, True)] and ctrl.jogando
+
+
+def test_controlador_nao_volta_ao_medio_na_espera_do_modo_jogo():
+    agora, sinal, outros = [1000.0], ["jogo aberto: javaw"], [4 * GB]
+    ctrl, cerebro, _ = _controlador(sinal, agora, outros)
+    ctrl.passo()
+    ctrl.modo._sem_sair_ate = agora[0] + 600  # voltou ao jogo logo depois de sair: espera
+    sinal[0], outros[0] = "", int(2.5 * GB)
+    for _ in range(4):
+        agora[0] += 15
+        ctrl.passo()
+    assert cerebro.trocas == [(True, True)]
+
+
+def test_controlador_medio_transbordando_desce_para_o_leve():
+    # Jogo em janela fora da lista só aparece como "placa cheia": se o médio também não couber, leve.
+    na_ram = [0]
+    ctrl, cerebro, _ = _controlador([PLACA], outros=4 * GB, na_ram=na_ram)
+    ctrl.passo()
+    assert cerebro.trocas == [(True, False)] and cerebro.modelo == "qwen3:4b"
+    na_ram[0] = GB
+    ctrl.passo()
+    assert cerebro.trocas[-1] == (True, True) and not ctrl.jogando
+    for _ in range(4):
+        ctrl.passo()
+    assert len(cerebro.trocas) == 2
+    assert "leve" in ctrl.explicar() and "placa de vídeo está cheia" in ctrl.explicar()
+
+
+def test_explicar_medio_igual_ao_leve():
+    cfg = Config()
+    cfg.ollama_modelo_medio = cfg.jogo_modelo_leve
+    ctrl, cerebro, _ = _controlador(["jogo aberto: javaw"], outros=4 * GB)
+    ctrl.cfg = cfg
+    ctrl.passo()
+    assert "leve" in ctrl.explicar()

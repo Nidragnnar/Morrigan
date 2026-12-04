@@ -272,6 +272,8 @@ class ControladorJogo:
         self.tamanho_cerebro = 6 * 2**30  # atualizado quando o Ollama informa
         self._total_placa: int | None = None
         self._sem_jogo = 0              # checagens seguidas sem jogo, ainda no modo jogo
+        self._pico_no_jogo = 0          # maior uso da placa pelos outros programas durante o jogo
+        self._medio_desceu = False      # o médio também não coube: usa o leve até o regime mudar
         self._parar = threading.Event()
 
     @property
@@ -318,31 +320,46 @@ class ControladorJogo:
         jogo_agora = bool(motivo) and not motivo.startswith("placa cheia")
         acao = self.modo.atualizar(motivo, cabe, m.outros_na_placa, agora)
         if acao:
-            self._sem_jogo = 0
+            self._sem_jogo, self._medio_desceu = 0, False
+            self._pico_no_jogo = m.outros_na_placa
             self.aplicar(acao == "entrar", motivo, jogo_agora)
         elif self.modo.ativo:
-            self._trocar_regime(motivo, jogo_agora)
+            self._trocar_regime(motivo, jogo_agora, m, agora)
 
-    def _trocar_regime(self, motivo: str, jogo_agora: bool) -> None:
-        """Já no modo jogo: placa cheia -> jogo na hora; jogo -> placa cheia só depois de confirmar."""
+    def _trocar_regime(self, motivo: str, jogo_agora: bool, m: MemoriaPlaca, agora: float) -> None:
+        """Já no modo jogo: placa cheia -> jogo na hora; jogo -> placa cheia só quando o jogo soltou a placa."""
         if jogo_agora:
             self._sem_jogo = 0
             if not self.jogando:
-                self.modo.motivo = motivo
+                self.modo.motivo, self._pico_no_jogo = motivo, m.outros_na_placa
                 self.aplicar(True, motivo, jogo=True)
+            else:
+                self._pico_no_jogo = max(self._pico_no_jogo, m.outros_na_placa)
             return
         if not self.jogando:
+            # Jogo em janela fora da lista só aparece como placa cheia: se nem o médio cabe, desce para o leve.
+            if (not self._medio_desceu and self.cerebro.modelo == self.cfg.ollama_modelo_medio
+                    and m.cerebro_na_ram > LIMITE_CEREBRO_NA_RAM):
+                self._medio_desceu = True
+                self.aplicar(True, "o cérebro médio também não coube", jogo=True)
+            return
+        # Alt-tab num jogo em tela cheia tira o sinal, mas o jogo segue segurando a placa: só volta
+        # ao médio quando o jogo soltou memória (fechou) e fora da espera do ModoJogo.
+        soltou = self._pico_no_jogo - m.outros_na_placa >= LIBEROU_O_SUFICIENTE
+        if not soltou or agora < self.modo._sem_sair_ate:
+            self._sem_jogo = 0
             return
         self._sem_jogo += 1
         if self._sem_jogo >= self.CONFIRMAR_FIM_DO_JOGO:
-            self._sem_jogo = 0
+            self._sem_jogo, self._medio_desceu = 0, False
             self.modo.motivo = "placa cheia (depois do jogo)"
             self.aplicar(True, self.modo.motivo, jogo=False)
 
     def explicar(self) -> str:
         """Qual cérebro está em uso e por quê (diagnóstico por voz e no painel)."""
         modelo = self.cerebro.modelo
-        nome = {self.cfg.jogo_modelo_leve: "leve", self.cfg.ollama_modelo_medio: "médio",
+        # Nomes iguais no config: o leve vale mais que o médio, e o grande mais que os dois.
+        nome = {self.cfg.ollama_modelo_medio: "médio", self.cfg.jogo_modelo_leve: "leve",
                 self.cfg.ollama_modelo: "grande"}.get(modelo, "")
         texto = f"{nome} ({modelo})" if nome else modelo
         if getattr(self.cerebro, "so_processador", False):
@@ -380,6 +397,7 @@ class ControladorJogo:
         self.forcado = True
         if not self.jogando:
             self.modo.ativo, self.modo.motivo = True, "pedido"
+            self._pico_no_jogo = 0
             self.aplicar(True, "pedido", jogo=True)
 
     def desligar_manual(self) -> None:
