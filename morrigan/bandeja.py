@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import webbrowser
 from pathlib import Path
 from typing import Callable
 
@@ -61,7 +62,8 @@ class Bandeja:
     def __init__(self, sair: Callable[[], None], reiniciar: Callable[[], None] | None = None,
                  proximos: Callable[[], list[str]] | None = None,
                  corvo: tuple[Callable[[], bool], Callable[[bool], None]] | None = None,
-                 painel: Callable[[], None] | None = None) -> None:
+                 painel: Callable[[], None] | None = None,
+                 versao: Callable[[], tuple[str, str] | None] | None = None) -> None:
         import pystray
         from pystray import Menu, MenuItem as Item
 
@@ -85,9 +87,22 @@ class Bandeja:
             for t in textos[:8]:
                 yield Item(t, None, enabled=False)
 
+        def nova():
+            try:
+                return versao() if versao else None
+            except Exception:
+                return None
+
+        def baixar():
+            # Abre a página da Release; quem baixa e roda o instalador é você
+            v = nova()
+            if v:
+                webbrowser.open(v[1])
+
         menu = Menu(
             Item("Abrir o painel", lambda: painel and painel(), default=True, visible=painel is not None),
             Item(lambda _: f"Morrigan {__version__}: {ESTADOS[self._estado][1]}", None, enabled=False),
+            Item(lambda _: f"Baixar a Morrigan {(nova() or ('', ''))[0]}", baixar, visible=lambda _: nova() is not None),
             Item("Próximos lembretes", Menu(itens_lembretes)),
             Menu.SEPARATOR,
             Item("Abrir configuração", lambda: os.startfile(RAIZ / "config.toml")),
@@ -113,6 +128,13 @@ class Bandeja:
             self.icone.title = f"Morrigan: {ESTADOS[nome][1]}"
         except Exception:  # bandeja indisponível não pode derrubar a Morrigan
             pass
+
+    def atualizar_menu(self) -> None:
+        """No Windows o menu fica montado: remonta quando muda o que ele mostra (versão nova)."""
+        try:
+            self.icone.update_menu()
+        except Exception as e:
+            log.warning("menu do ícone não atualizou: %s", e)
 
     def notificar(self, texto: str) -> None:
         """Notificação do Windows (canto da tela), para lembretes."""

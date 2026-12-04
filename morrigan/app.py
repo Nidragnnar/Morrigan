@@ -52,7 +52,8 @@ class Morrigan:
             from .bandeja import Bandeja
             self.bandeja = Bandeja(self._sair, self.reiniciar, self._proximos_lembretes,
                                    corvo=(lambda: self.cfg.corvo_mostrar, self._mostrar_corvo),
-                                   painel=self.abrir_painel)
+                                   painel=self.abrir_painel,
+                                   versao=lambda: self.versao.nova if getattr(self, "versao", None) else None)
             self._ligar_bandeja()
         except Exception as e:
             log.warning("bandeja indisponível: %s", e)
@@ -85,6 +86,15 @@ class Morrigan:
                                     ao_mudar=lambda ligado, modelo: self._estado("esperando"),
                                     pode_aquecer=lambda: self.tem_cerebro)
         self.jogo.iniciar()
+        # Versão nova: uma pergunta por dia ao GitHub; o aviso é só na tela (bandeja e painel).
+        from .versao import AvisoVersao
+        self.versao = AvisoVersao(cfg, RAIZ / "versao.json",
+                                  lambda texto: self.bandeja.notificar(texto) if self.bandeja else log.info(texto),
+                                  lambda: bool(self.jogo.ativo),
+                                  ao_mudar=lambda: self.bandeja and self.bandeja.atualizar_menu())
+        if self.bandeja:
+            self.bandeja.atualizar_menu()  # versão nova já guardada de outro dia
+        self.versao.iniciar()
         # Vigia: falar por cima dela faz ela parar e ouvir (E4).
         from .ouvido import Vigia
         self.vigia = Vigia(self.mic, self.cortador, self.voz.falando, self._vigia_ligada, self.voz.parar,
@@ -226,6 +236,8 @@ class Morrigan:
         self.sair = True
         if getattr(self, "jogo", None):
             self.jogo.parar()
+        if getattr(self, "versao", None):
+            self.versao.parar()
         self.voz.parar()
         self.acordar.set()
 
