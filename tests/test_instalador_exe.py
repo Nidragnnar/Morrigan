@@ -304,11 +304,26 @@ def test_iss_desinstala_sem_dados_por_padrao():
     assert "MB_DEFBUTTON2" in s and "APAGARDADOS" in s
     apagar = _secao(s, "UninstallDelete")
     for t in (r"{app}\.venv", r"{app}\vozes", r"{app}\.cache", r"{app}\morrigan.ico", r"{app}\morrigan""\"",
-              r"{app}\ferramentas", r"{userprograms}\Morrigan.lnk", r"{userdesktop}\Morrigan.lnk",
-              r"{userstartup}\Morrigan.lnk"):
+              r"{app}\ferramentas", r"{userprograms}\Morrigan.lnk"):
         assert t in apagar, t
     for d in DADOS:
         assert d not in apagar, d
+
+
+def test_desinstalar_so_tira_atalhos_desta_pasta():
+    s = _iss()
+    apagar = _secao(s, "UninstallDelete")
+    # área de trabalho e Inicializar podem ser de uma Morrigan do zip: só saem se apontam para {app}
+    assert "{userdesktop}" not in apagar and "{userstartup}" not in apagar
+    unins = s.split("function InitializeUninstall", 1)[1].split("\nend;", 1)[0]
+    assert "Limpar-AtalhosAntigos" in unins and "instalar_funcoes.ps1" in unins
+    assert r"{userdesktop}\Morrigan.lnk" in unins and r"{userstartup}\Morrigan.lnk" in unins and "{app}" in unins
+
+
+def test_atualizacao_apaga_so_as_pastas_do_programa():
+    linhas = [ln for ln in _secao(_iss(), "InstallDelete").splitlines() if ln.strip() and not ln.startswith(";")]
+    assert linhas == [r'Type: filesandordirs; Name: "{app}\morrigan"',
+                      r'Type: filesandordirs; Name: "{app}\ferramentas"']
 
 
 def test_iss_texto_dos_downloads():

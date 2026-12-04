@@ -42,6 +42,11 @@ Name: "iniciar"; Description: "Iniciar com o Windows"; Flags: unchecked
 Source: "{#Pacote}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#Pacote}\ferramentas\fechar_morrigan.ps1"; Flags: dontcopy
 
+[InstallDelete]
+; Atualização: as pastas do programa vêm inteiras de novo (nada de arquivo de versão velha). Não há dados nelas.
+Type: filesandordirs; Name: "{app}\morrigan"
+Type: filesandordirs; Name: "{app}\ferramentas"
+
 [UninstallDelete]
 ; Só o que o programa baixou ou gerou; os dados ficam (a não ser que a pessoa peça).
 Type: filesandordirs; Name: "{app}\.venv"
@@ -51,8 +56,6 @@ Type: filesandordirs; Name: "{app}\morrigan"
 Type: filesandordirs; Name: "{app}\ferramentas"
 Type: files; Name: "{app}\morrigan.ico"
 Type: files; Name: "{userprograms}\Morrigan.lnk"
-Type: files; Name: "{userdesktop}\Morrigan.lnk"
-Type: files; Name: "{userstartup}\Morrigan.lnk"
 
 [Run]
 Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "-m morrigan"; WorkingDir: "{app}"; Description: "Abrir a Morrigan agora"; Flags: postinstall nowait skipifsilent; Check: InstalouBem
@@ -417,9 +420,25 @@ end;
 
 { ---------------------------------------------------------------- desinstalação }
 
+{ Texto entre aspas simples para o PowerShell }
+function Ps(S: String): String;
+begin
+  Result := S;
+  StringChangeEx(Result, '''', '''''', True);
+  Result := '''' + Result + '''';
+end;
+
 function InitializeUninstall: Boolean;
+var
+  Codigo: Integer;
 begin
   FecharMorrigan(ExpandConstant('{app}\ferramentas\fechar_morrigan.ps1'), ExpandConstant('{app}'));
+  { Atalhos da área de trabalho e de Inicializar só saem se abrem esta Morrigan (podem ser de uma do zip) }
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -ExecutionPolicy Bypass -Command ". ' + Ps(ExpandConstant('{app}\ferramentas\instalar_funcoes.ps1')) +
+    '; Limpar-AtalhosAntigos ' + Ps(ExpandConstant('{app}')) + ' @(' +
+    Ps(ExpandConstant('{userdesktop}\Morrigan.lnk')) + ', ' + Ps(ExpandConstant('{userstartup}\Morrigan.lnk')) + ')"',
+    '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Result := True;
 end;
 
