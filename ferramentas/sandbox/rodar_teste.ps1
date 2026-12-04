@@ -112,11 +112,15 @@ if ($exe) {
     } else {
         # Sem pasta antiga: pasta com espaço e acento, e antes uma tentativa cancelada no meio
         $morrigan = "$destino\Pasta Ação\Morrigan"
-        $c = RodarExe "cancelado" @('/VOZ=piper', '/MODELO=qwen3:1.7b', '/CANCELARTESTE=90')
+        # A cidade vai já aqui: se esta tentativa passar do passo 5, a próxima não é mais "primeira vez"
+        $c = RodarExe "cancelado" @('/VOZ=piper', '/MODELO=qwen3:1.7b', '/CIDADE="São José d''Ávila (SP) & 1^!"', '/CANCELARTESTE=90')
         Start-Sleep 10
         $sobrou = @(Get-CimInstance Win32_Process | Where-Object {
             $_.CommandLine -match 'instalar\.ps1' -or $_.Name -match '^(uv|OllamaSetup|vc_redist)' })
-        Marca "exe cancelado" ($c -eq 1 -and $sobrou.Count -eq 0) ("codigo {0}, sobrou: {1}" -f $c, (($sobrou | ForEach-Object { $_.Name }) -join ', '))
+        # Código 1 por cancelamento de verdade (não por uma falha qualquer antes dos 90 s)
+        $cancelou = [bool](Select-String -Path "$res\setup-cancelado.txt" -Pattern 'foi cancelada' -Quiet)
+        $passo = (Select-String -Path "$res\setup-cancelado.txt" -Pattern 'Cancelado no passo \d+' | Select-Object -Last 1).Matches.Value
+        Marca "exe cancelado" ($c -eq 1 -and $cancelou -and $sobrou.Count -eq 0) ("codigo {0}, {1}, sobrou: {2}" -f $c, $passo, (($sobrou | ForEach-Object { $_.Name }) -join ', '))
     }
     $mais = @('/VOZ=piper', '/MODELO=qwen3:1.7b')
     if ($antiga) { $mais += "/ANTIGA=`"$antiga`"" }
