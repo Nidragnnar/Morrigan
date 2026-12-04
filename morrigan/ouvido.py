@@ -376,12 +376,22 @@ class Vigia:
         self._fim = True
 
 
+def nucleos_reais() -> int:
+    """Núcleos reais do processador para o Whisper (o padrão dele usa só 4).
+
+    Os lógicos (hyperthreading) quase não ajudam: medido 1,55 s com 6 e 1,54 s com 12."""
+    import psutil
+    n = psutil.cpu_count(logical=False) or (psutil.cpu_count() or 8) // 2
+    return max(2, n)
+
+
 class Transcritor:
     def __init__(self, cfg: Config) -> None:
         from faster_whisper import WhisperModel
         self.cfg = cfg
         self.dica = vocabulario(cfg)
         self.modelo = WhisperModel(cfg.modelo_ouvido, device="cpu", compute_type="int8",
+                                   cpu_threads=nucleos_reais(),
                                    download_root=str(RAIZ / ".cache" / "whisper"))
 
     def transcrever(self, audio: np.ndarray) -> str:
