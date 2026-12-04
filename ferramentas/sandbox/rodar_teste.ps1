@@ -101,6 +101,7 @@ function Desinstalar($mais) {
 $exe = Test-Path "$pacote\Morrigan-Setup.exe"
 $versaoNova = if (Test-Path "$pacote\versao-nova.txt") { (Get-Content "$pacote\versao-nova.txt" -Raw).Trim() } else { "" }
 $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Morrigan.lnk"
+$mesa = "$env:USERPROFILE\Desktop\Morrigan.lnk"
 if ($exe) {
     # 1. Primeira instalação pelo .exe (com -Anterior: trazendo os dados da pasta antiga do zip)
     $antiga = ""
@@ -113,7 +114,7 @@ if ($exe) {
     if ($antiga) { $mais += "/ANTIGA=`"$antiga`"" }
     $ti = Get-Date
     $c = RodarExe "primeira" $mais
-    Marca "exe primeira" ($c -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe") -and (Test-Path $menu)) ("{0:N0} s, codigo {1}" -f ((Get-Date) - $ti).TotalSeconds, $c)
+    Marca "exe primeira" ($c -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe") -and (Test-Path $menu) -and (Test-Path $mesa)) ("{0:N0} s, codigo {1}, atalho na area de trabalho {2}" -f ((Get-Date) - $ti).TotalSeconds, $c, (Test-Path $mesa))
     if ($antiga) { Atualizacao "conferir" @($versaoNova) $morrigan "conferir-migrou" }
     else { Atualizacao "semear" @() }
 
@@ -161,7 +162,7 @@ if ($exe) {
     $ficaram = (Test-Path "$morrigan\memoria.json") -and (Test-Path "$morrigan\config.local.toml")
     Marca "desinstalar sem dados" ($ok -and $foram -and $ficaram) ("desinstalou {0}, programa saiu {1}, dados ficaram {2}: {3}" -f $ok, $foram, $ficaram, ((Get-ChildItem $morrigan -Force -Name -ErrorAction SilentlyContinue) -join ', '))
     $c = RodarExe "reinstalar" @()
-    Marca "reinstalar" ($c -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe")) "codigo $c"
+    Marca "reinstalar" ($c -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe") -and (Test-Path $mesa)) "codigo $c, atalho na area de trabalho $(Test-Path $mesa)"
     $ok = Desinstalar @('/APAGARDADOS=1')
     $sumiu = -not (Test-Path $morrigan)
     Marca "desinstalar com dados" ($ok -and $sumiu) ("desinstalou {0}, pasta sumiu {1}: {2}" -f $ok, $sumiu, ((Get-ChildItem $morrigan -Force -Name -ErrorAction SilentlyContinue) -join ', '))

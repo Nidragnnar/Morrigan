@@ -73,7 +73,7 @@ var
   ArqStatus, Avisos, ErroTexto: String;
   PassoAtual: Integer;
   InicioPasso: DWORD;
-  Rodou, Sucesso, ApagarDados: Boolean;
+  Rodou, Sucesso, ApagarDados, JaMarcouIniciar: Boolean;
 
 { ---------------------------------------------------------------- respostas já dadas }
 
@@ -125,6 +125,14 @@ end;
 function Primeira: Boolean;
 begin
   Result := not JaRespondido(WizardDirValue) and not JaRespondido(PastaAntiga);
+end;
+
+{ Atalhos e caixas valem enquanto a instalação nunca terminou bem nesta conta: o atalho do Menu Iniciar
+  só é criado no sucesso (e sai na desinstalação). Cobre a migração do zip, a primeira que parou nos
+  downloads e reinstalar depois de desinstalar. }
+function SemAtalhoNoMenu: Boolean;
+begin
+  Result := not FileExists(ExpandConstant('{userprograms}') + '\Morrigan.lnk');
 end;
 
 function InstalouBem: Boolean;
@@ -184,9 +192,10 @@ begin
     Result := JaRespondido(WizardDirValue)
   else if PageID = PaginaAntiga.ID then
     Result := JaRespondido(WizardDirValue) or not PaginaJaUsava.Values[1]
-  else if (PageID = PaginaVoz.ID) or (PageID = PaginaPlaca.ID) or (PageID = PaginaCidade.ID)
-       or (PageID = wpSelectTasks) then
-    Result := not Primeira;
+  else if (PageID = PaginaVoz.ID) or (PageID = PaginaPlaca.ID) or (PageID = PaginaCidade.ID) then
+    Result := not Primeira
+  else if (PageID = wpSelectTasks) then
+    Result := not SemAtalhoNoMenu;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -271,7 +280,7 @@ begin
   StringChangeEx(Result, '%', '', True);
 end;
 
-procedure CriarAtalhos(Primeiro: Boolean);
+procedure CriarAtalhos(Novo: Boolean);
 var
   Py, App: String;
   Codigo: Integer;
@@ -280,23 +289,24 @@ begin
   Py := App + '\.venv\Scripts\pythonw.exe';
   CreateShellLink(ExpandConstant('{userprograms}\Morrigan.lnk'), 'Morrigan, assistente de voz', Py,
     '-m morrigan', App, App + '\morrigan.ico', 0, SW_SHOWNORMAL);
-  if Primeiro and WizardIsTaskSelected('atalho') then
+  if Novo and WizardIsTaskSelected('atalho') then
     CreateShellLink(ExpandConstant('{userdesktop}\Morrigan.lnk'), 'Morrigan, assistente de voz', Py,
       '-m morrigan', App, App + '\morrigan.ico', 0, SW_SHOWNORMAL);
   { O mesmo atalho que o menu do ícone usa, para os dois concordarem }
-  if Primeiro and WizardIsTaskSelected('iniciar') then
+  if Novo and WizardIsTaskSelected('iniciar') then
     Exec(Py, '-c "from morrigan.bandeja import definir_inicio_com_windows; definir_inicio_com_windows(True)"',
       App, SW_HIDE, ewWaitUntilTerminated, Codigo);
 end;
 
 procedure RodarInstalador;
 var
-  Primeiro: Boolean;
+  Primeiro, Novo: Boolean;
   Params, Voz, Modelo, Cidade, Antiga, Registro: String;
   Codigo, Escolha: Integer;
   Timer: LongWord;
 begin
   Primeiro := Primeira;
+  Novo := SemAtalhoNoMenu;
   Antiga := PastaAntiga;
   ArqStatus := ExpandConstant('{tmp}\status.txt');
   Registro := ExpandConstant('{app}\instalacao.log');
@@ -340,7 +350,7 @@ begin
   Log('instalar.ps1 terminou com o código ' + IntToStr(Codigo));
   if Sucesso then begin
     WizardForm.ProgressGauge.Position := 9;
-    CriarAtalhos(Primeiro);
+    CriarAtalhos(Novo);
   end else begin
     if ErroTexto = '' then ErroTexto := 'O instalador parou no passo ' + IntToStr(PassoAtual) + ' de 9.';
     Log('Falhou: ' + ErroTexto);
@@ -359,6 +369,11 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  { Quem já iniciava com o Windows (ex.: a Morrigan do zip) vem com a caixa marcada }
+  if (CurPageID = wpSelectTasks) and not JaMarcouIniciar then begin
+    JaMarcouIniciar := True;
+    if FileExists(ExpandConstant('{userstartup}') + '\Morrigan.lnk') then WizardSelectTasks('iniciar');
+  end;
   if CurPageID <> wpFinished then exit;
   if not Sucesso then begin
     WizardForm.FinishedHeadingLabel.Caption := 'A instalação não terminou';
