@@ -56,6 +56,9 @@ Type: filesandordirs; Name: "{app}\morrigan"
 Type: filesandordirs; Name: "{app}\ferramentas"
 Type: files; Name: "{app}\morrigan.ico"
 Type: files; Name: "{userprograms}\Morrigan.lnk"
+; Cópia dos dados de voz que a Morrigan faz quando a pasta tem acento (o espeak-ng não abre)
+Type: filesandordirs; Name: "{commonappdata}\Morrigan\espeak"
+Type: dirifempty; Name: "{commonappdata}\Morrigan"
 
 [Run]
 Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "-m morrigan"; WorkingDir: "{app}"; Description: "Abrir a Morrigan agora"; Flags: postinstall nowait skipifsilent; Check: InstalouBem

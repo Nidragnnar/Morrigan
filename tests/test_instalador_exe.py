@@ -350,6 +350,11 @@ def test_desinstalar_so_tira_atalhos_desta_pasta():
     assert r"{userdesktop}\Morrigan.lnk" in unins and r"{userstartup}\Morrigan.lnk" in unins and "{app}" in unins
 
 
+def test_desinstalar_tira_a_copia_do_espeak():
+    # a cópia dos dados de voz (pasta com acento) fica em ProgramData\Morrigan\espeak
+    assert r'Type: filesandordirs; Name: "{commonappdata}\Morrigan\espeak"' in _secao(_iss(), "UninstallDelete")
+
+
 def test_atualizacao_apaga_so_as_pastas_do_programa():
     linhas = [ln for ln in _secao(_iss(), "InstallDelete").splitlines() if ln.strip() and not ln.startswith(";")]
     assert linhas == [r'Type: filesandordirs; Name: "{app}\morrigan"',
