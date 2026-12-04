@@ -45,6 +45,9 @@ windows_voz = "Maria"
 url = "http://127.0.0.1:11434"
 # "qwen3:8b": ~1,2 s por resposta (recomendado). "qwen3.5:9b": ~4 s. "qwen3.5:2b": ~0,6 s, mais fraco.
 modelo = "qwen3:8b"
+# Reserva: com a placa de vídeo cheia (sem jogo), ela usa este no lugar do grande e continua
+# fazendo ações. Só vale se estiver instalado e for diferente do modelo acima.
+modelo_medio = "qwen3:4b"
 
 [jogo]
 # Modo jogo: quando você joga, ela tira o cérebro grande da placa de vídeo (libera ~5,6 GB

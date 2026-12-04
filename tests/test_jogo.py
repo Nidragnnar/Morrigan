@@ -126,3 +126,60 @@ def test_controlador_desligar_manual_pausa_30_minutos():
     agora[0] += 2 * 60
     ctrl.passo()
     assert ctrl.ativo
+
+
+# ---------- Cérebro médio ----------
+
+def test_config_modelo_medio(tmp_path):
+    from morrigan.config import carregar
+    assert Config().ollama_modelo_medio == "qwen3:4b"
+    arq = tmp_path / "config.toml"
+    arq.write_text('[cerebro]\nmodelo_medio = "qwen3:1.7b"\n', encoding="utf-8")
+    assert carregar(arq).ollama_modelo_medio == "qwen3:1.7b"
+
+
+def _cerebro(monkeypatch, instalados):
+    from morrigan.cerebro import Cerebro
+    c = Cerebro(Config())
+    tirados = []
+    monkeypatch.setattr(c, "descarregar", tirados.append)
+    monkeypatch.setattr(c, "instalados", lambda: list(instalados))
+    return c, tirados
+
+
+def test_cerebro_placa_cheia_usa_o_medio_com_acoes(monkeypatch):
+    c, tirados = _cerebro(monkeypatch, ["qwen3:8b", "qwen3:4b", "qwen3:1.7b"])
+    assert c.modo_jogo(True, "qwen3:1.7b", "qwen3:4b", jogo=False) == "qwen3:4b"
+    p = c._pedido("oi", None, False)
+    assert p["model"] == "qwen3:4b" and "num_gpu" not in p["options"]
+    assert len(p["format"]["properties"]["acao"]["enum"]) > 1  # com ações
+    assert tirados == ["qwen3:8b"]
+
+
+def test_cerebro_jogo_sem_leve_usa_o_medio_no_processador(monkeypatch):
+    c, _ = _cerebro(monkeypatch, ["qwen3:8b", "qwen3:4b"])
+    assert c.modo_jogo(True, "qwen3:1.7b", "qwen3:4b", jogo=True) == "qwen3:4b (só processador)"
+    assert c._pedido("oi", None, False)["options"]["num_gpu"] == 0
+
+
+def test_cerebro_placa_para_jogo_descarrega_o_medio(monkeypatch):
+    c, tirados = _cerebro(monkeypatch, ["qwen3:8b", "qwen3:4b", "qwen3:1.7b"])
+    c.modo_jogo(True, "qwen3:1.7b", "qwen3:4b", jogo=False)
+    assert c.modo_jogo(True, "qwen3:1.7b", "qwen3:4b", jogo=True) == "qwen3:1.7b"
+    assert tirados == ["qwen3:8b", "qwen3:4b"]
+    c.modo_jogo(True, "qwen3:1.7b", "qwen3:4b", jogo=True)  # mesma troca: não descarrega de novo
+    assert tirados == ["qwen3:8b", "qwen3:4b"]
+    assert c.modo_jogo(False, "qwen3:1.7b", "qwen3:4b") == "qwen3:8b" and tirados[-1] == "qwen3:1.7b"
+
+
+@pytest.mark.parametrize("medio, instalados", [
+    ("qwen3:4b", ["qwen3:8b", "qwen3:1.7b"]),   # médio não instalado
+    ("", ["qwen3:8b", "qwen3:4b", "qwen3:1.7b"]),  # sem médio no config
+    ("qwen3:8b", ["qwen3:8b", "qwen3:1.7b"]),   # médio igual ao grande
+])
+def test_cerebro_sem_medio_fica_como_hoje(monkeypatch, medio, instalados):
+    c, _ = _cerebro(monkeypatch, instalados)
+    assert c.modo_jogo(True, "qwen3:1.7b", medio, jogo=False) == "qwen3:1.7b"
+    c.modo_jogo(False)
+    c, _ = _cerebro(monkeypatch, [m for m in instalados if m != "qwen3:1.7b"])
+    assert c.modo_jogo(True, "qwen3:1.7b", medio, jogo=False) == "qwen3:8b (só processador)"
