@@ -18,7 +18,20 @@ O QUE PRECISA
 - Internet só na instalação (depois funciona sem, menos pesquisa e clima)
 - Placa de vídeo ajuda muito. Sem ela funciona, mas responde mais devagar.
 
-COMO INSTALAR
+COMO INSTALAR (pelo instalador, o mais fácil)
+1. Dê dois cliques no  Morrigan-Setup-(versão).exe
+   - Se o Windows mostrar "O Windows protegeu o computador", clique em
+     "Mais informações" e depois em "Executar assim mesmo".
+2. Escolha nas janelas: voz, placa de vídeo e cidade.
+   Já usava a Morrigan pelo zip? Na primeira tela escolha "Já usava" e a
+   pasta antiga: suas memórias, lembretes e ajustes vêm junto.
+3. Espere terminar (de 15 a 40 minutos). A tela mostra o passo e o tempo.
+   O Windows pode pedir permissão para o "Visual C++" da Microsoft: clique em "Sim".
+4. A Morrigan fica no Menu Iniciar (e na área de trabalho, se deixou marcado).
+Para atualizar: rode o Morrigan-Setup da versão nova. Ele não pergunta de novo
+e seus dados ficam.
+
+COMO INSTALAR (pelo zip)
 1. Descompacte esta pasta onde quiser (ex.: Documentos\Morrigan).
    Não deixe dentro de Downloads, para não apagar sem querer.
 2. Dê dois cliques em  instalar.bat
@@ -44,11 +57,15 @@ O QUE ELA SABE FAZER: veja o arquivo GUIA.md (abre no Bloco de Notas).
 DEU PROBLEMA?
 - Diga "Morrigan, faz um diagnóstico": ela confere microfone, cérebro e
   internet e fala o que está errado.
-- Rode o instalar.bat de novo: ele pula o que já está pronto.
+- Rode o instalador (ou o instalar.bat) de novo: ele pula o que já está pronto.
 - Abra o painel > Diagnóstico > "Copiar relatório" e cole numa mensagem
   para quem te passou a Morrigan (não leva nada do que você falou).
 - O painel não abre? Veja no GUIA.md, parte "O painel" (WebView2).
 
 PARA DESINSTALAR
-- Apague a pasta da Morrigan e o atalho da área de trabalho.
-- Se quiser, desinstale também o "Ollama" em Configurações > Aplicativos.
+- Instalou pelo Morrigan-Setup: Configurações > Aplicativos > Morrigan.
+  Ele pergunta se apaga também suas memórias, lembretes, histórico e
+  ajustes (se disser Não, eles ficam para quando instalar de novo).
+- Instalou pelo zip: apague a pasta da Morrigan e o atalho da área de trabalho.
+- O "Ollama" (que roda o cérebro) continua instalado. Se quiser, tire também
+  em Configurações > Aplicativos > Ollama.

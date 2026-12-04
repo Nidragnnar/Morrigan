@@ -74,6 +74,21 @@ Vai para a internet **só quando você pede**:
 
 ### Para usar (sem programar)
 
+O jeito mais fácil é o instalador: baixe o **`Morrigan-Setup-<versão>.exe`** da página de Releases e
+dê dois cliques. Ele pergunta a voz, a placa de vídeo e a cidade em janelas, mostra o andamento dos
+downloads e cria a Morrigan no Menu Iniciar (e na área de trabalho, se você deixar marcado). Instala em
+`%LOCALAPPDATA%\Morrigan`, sem pedir administrador.
+- O Windows pode mostrar "O Windows protegeu o computador" (o instalador não tem assinatura paga):
+  clique em **Mais informações** e depois em **Executar assim mesmo**.
+- **Atualizar:** rode o `.exe` da versão nova. Ele fecha a Morrigan, troca o programa, não pergunta de
+  novo e mantém memórias, lembretes, histórico e ajustes.
+- **Desinstalar:** Configurações > Aplicativos > Morrigan. Ele pergunta se apaga também os seus dados
+  (padrão: não). O Ollama fica instalado; tire pelo mesmo lugar se quiser.
+- Já usava pelo zip? Na primeira tela escolha "Já usava a Morrigan pelo zip" e a pasta antiga:
+  os dados, as vozes e o reconhecimento de fala vêm junto, e a pasta antiga não é apagada.
+
+Pelo zip (para quem prefere ou programa):
+
 1. Baixe o projeto (**Code → Download ZIP** ou o `Morrigan.zip` que alguém te mandou) e descompacte
    numa pasta fixa, por exemplo `Documentos\Morrigan`.
 2. Dois cliques em **`instalar.bat`**. Ele instala tudo sozinho: o uv (que já traz o Python),
@@ -81,7 +96,8 @@ Vai para a internet **só quando você pede**:
    certo para a sua placa de vídeo e o reconhecimento de fala.
    No fim, cria um atalho **Morrigan** na área de trabalho.
    Testado num Windows 11 limpo (Windows Sandbox, sem placa de vídeo): ~16 minutos.
-3. Responda as perguntas (voz feminina ou masculina, placa de vídeo, cidade).
+3. Responda as perguntas (voz feminina ou masculina, placa de vídeo, cidade). Rodar de novo
+   (para atualizar ou continuar) não pergunta o que já foi respondido.
 
 O passo a passo para leigos está no **[LEIA-ME.txt](LEIA-ME.txt)**.
 
@@ -293,7 +309,8 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `fontes_painel.py` | baixa de novo as fontes do painel (licença OFL) do repositório google/fonts |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
-| `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas. `-SemWebView2` simula a falta do WebView2; `-Anterior X.zip` testa a atualização: instala a versão do zip, cria memória, lembrete, histórico e ajustes, põe a nova por cima e confere que nada se perdeu |
+| `gerar_exe.ps1` | gera `dist\Morrigan-Setup-<versão>.exe` (o mesmo pacote do zip, com o Inno Setup 6: `winget install JRSoftware.InnoSetup`) e o zip |
+| `sandbox\testar_na_sandbox.ps1` | instala o pacote num Windows limpo (Windows Sandbox, sem GPU nem Python) e faz uma checagem de 9 etapas. `-SemWebView2` simula a falta do WebView2; `-Anterior X.zip` testa a atualização: instala a versão do zip, cria memória, lembrete, histórico e ajustes, põe a nova por cima e confere que nada se perdeu. `-Exe` testa o instalador `.exe`: instalação em silêncio, por cima com a Morrigan aberta, desinstalar sem e com os dados (com `-Anterior`, a primeira instalação traz os dados da pasta do zip) |
 
 ### Desempenho medido
 

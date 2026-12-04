@@ -1,7 +1,9 @@
 ﻿<#
 Gera dist\Morrigan.zip para mandar aos amigos.
 Leva só os arquivos do projeto: sem modelos, caches, lembretes, memória nem a sua cidade.
+-Manter: deixa também a pasta dist\Morrigan (o gerar_exe.ps1 monta o .exe a partir dela).
 #>
+param([switch] $Manter)
 $ErrorActionPreference = 'Stop'
 $Raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $Raiz
@@ -31,5 +33,5 @@ $cfg = $cfg -replace '(?m)^cidade = "[^"]*"', 'cidade = ""'
 $zip = Join-Path $dist 'Morrigan.zip'
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path $tmp -DestinationPath $zip
-Remove-Item $tmp -Recurse -Force
+if (-not $Manter) { Remove-Item $tmp -Recurse -Force }
 Write-Host ("Pacote: {0} ({1:N0} KB, {2} arquivos)" -f $zip, ((Get-Item $zip).Length / 1KB), $arquivos.Count)
