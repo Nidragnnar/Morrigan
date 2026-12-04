@@ -1,6 +1,7 @@
 ﻿<#
 Roda DENTRO do Windows Sandbox (um Windows limpo e descartável).
 Descompacta o Morrigan.zip, roda o instalador no modo automático e faz uma checagem.
+Com Morrigan-Setup.exe no pacote: testa o instalador .exe (primeira, por cima, desinstalar).
 Tudo vai para a pasta "resultados" (mapeada para o PC de verdade).
 #>
 $ErrorActionPreference = 'Continue'
@@ -46,9 +47,10 @@ Marca "inicio" $true ("Windows build " + [Environment]::OSVersion.Version.Build)
 Marca "python no sistema" (-not (Get-Command python -ErrorAction SilentlyContinue)) "esperado: nao existir"
 
 # 1 e 2. Descompactar e rodar o instalador (automático, modelo pequeno, sem atalho)
-function Instalar($zip, $nome, $registro) {
+function Instalar($zip, $nome, $registro, $base = $destino) {
+    $morrigan = "$base\Morrigan"
     try {
-        Expand-Archive $zip -DestinationPath $destino -Force  # por cima: troca os arquivos do programa
+        Expand-Archive $zip -DestinationPath $base -Force  # por cima: troca os arquivos do programa
         Marca "descompactar $nome" (Test-Path "$morrigan\instalar.bat") $morrigan
     } catch { Marca "descompactar $nome" $false $_.Exception.Message; return }
     $ti = Get-Date
@@ -62,15 +64,70 @@ function Instalar($zip, $nome, $registro) {
     } catch { Marca "instalador $nome" $false $_.Exception.Message }
 }
 
-function Atualizacao($modo, $mais) {
-    Copy-Item "$pacote\atualizacao.py" "$morrigan\atualizacao.py" -Force
-    Push-Location $morrigan
-    & "$morrigan\.venv\Scripts\python.exe" -X utf8 atualizacao.py $modo "$res" @mais *>&1 | Tee-Object -FilePath "$res\atualizacao-$modo.txt" | Out-Null
-    Marca "dados $modo" ($LASTEXITCODE -eq 0) "codigo $LASTEXITCODE"
+function Atualizacao($modo, $mais, $pasta = $morrigan, $nome = $modo) {
+    Copy-Item "$pacote\atualizacao.py" "$pasta\atualizacao.py" -Force
+    Push-Location $pasta
+    & "$pasta\.venv\Scripts\python.exe" -X utf8 atualizacao.py $modo "$res" @mais *>&1 | Tee-Object -FilePath "$res\atualizacao-$nome.txt" | Out-Null
+    Marca "dados $nome" ($LASTEXITCODE -eq 0) "codigo $LASTEXITCODE"
     Pop-Location
+    Remove-Item "$pasta\atualizacao.py" -Force  # não fica sobrando na pasta (a desinstalação confere)
 }
 
-if (Test-Path "$pacote\Morrigan-anterior.zip") {
+# Instalador .exe em silêncio; o registro do Inno e o do instalar.ps1 vão para os resultados.
+function RodarExe($nome, $mais) {
+    $a = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$morrigan`"", "/LOG=`"$res\setup-$nome.txt`"") + $mais
+    if (Test-Path "$pacote\sem-webview2.txt") { $a += '/SEMWEBVIEW2=1' }
+    $p = Start-Process "$pacote\Morrigan-Setup.exe" -ArgumentList $a -PassThru
+    $null = $p.Handle  # guarda o código de saída
+    $p.WaitForExit()
+    if (Test-Path "$morrigan\instalacao.log") { Copy-Item "$morrigan\instalacao.log" "$res\instalacao-$nome.txt" -Force }
+    return $p.ExitCode
+}
+
+function MorriganAberta {
+    [bool](Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' or Name='python.exe'" |
+        Where-Object { $_.CommandLine -match '-m\s+morrigan(\s|$)' })
+}
+
+# O desinstalador se relança de uma cópia no Temp: espera o unins000.exe sumir da pasta.
+function Desinstalar($mais) {
+    if (-not (Test-Path "$morrigan\unins000.exe")) { return $false }
+    Start-Process "$morrigan\unins000.exe" -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $mais) | Out-Null
+    for ($i = 0; $i -lt 600 -and (Test-Path "$morrigan\unins000.exe"); $i++) { Start-Sleep 1 }
+    Start-Sleep 5
+    return -not (Test-Path "$morrigan\unins000.exe")
+}
+
+$exe = Test-Path "$pacote\Morrigan-Setup.exe"
+$versaoNova = if (Test-Path "$pacote\versao-nova.txt") { (Get-Content "$pacote\versao-nova.txt" -Raw).Trim() } else { "" }
+$menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Morrigan.lnk"
+if ($exe) {
+    # 1. Primeira instalação pelo .exe (com -Anterior: trazendo os dados da pasta antiga do zip)
+    $antiga = ""
+    if (Test-Path "$pacote\Morrigan-anterior.zip") {
+        Instalar "$pacote\Morrigan-anterior.zip" "anterior" "instalador-anterior.txt" "$destino\Antiga"
+        $antiga = "$destino\Antiga\Morrigan"
+        Atualizacao "semear" @() $antiga "semear-antiga"
+    }
+    $mais = @('/VOZ=piper', '/MODELO=qwen3:1.7b')
+    if ($antiga) { $mais += "/ANTIGA=`"$antiga`"" }
+    $ti = Get-Date
+    $c = RodarExe "primeira" $mais
+    Marca "exe primeira" ($c -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe") -and (Test-Path $menu)) ("{0:N0} s, codigo {1}" -f ((Get-Date) - $ti).TotalSeconds, $c)
+    if ($antiga) { Atualizacao "conferir" @($versaoNova) $morrigan "conferir-migrou" }
+    else { Atualizacao "semear" @() }
+
+    # 2. Por cima, com a Morrigan aberta: fecha, troca os arquivos, não pergunta, dados ficam
+    Start-Process "$morrigan\.venv\Scripts\pythonw.exe" -ArgumentList '-m', 'morrigan' -WorkingDirectory $morrigan | Out-Null
+    Start-Sleep 20
+    $aberta = MorriganAberta
+    $ti = Get-Date
+    $c = RodarExe "por-cima" @()
+    $fechada = -not (MorriganAberta)
+    $modelo = [bool](Select-String -Path "$morrigan\config.local.toml" -Pattern 'qwen3:1.7b' -SimpleMatch -Quiet)
+    Marca "exe por cima" ($c -eq 0 -and $fechada -and $modelo) ("{0:N0} s, codigo {1}, aberta antes {2}, fechada {3}, modelo mantido {4}" -f ((Get-Date) - $ti).TotalSeconds, $c, $aberta, $fechada, $modelo)
+    Atualizacao "conferir" @($versaoNova) $morrigan "conferir-por-cima"
+} elseif (Test-Path "$pacote\Morrigan-anterior.zip") {
     # Atualização: a versão anterior, os dados de um usuário, e a nova por cima.
     Instalar "$pacote\Morrigan-anterior.zip" "anterior" "instalador-anterior.txt"
     Atualizacao "semear" @()
@@ -87,6 +144,7 @@ if (Test-Path "$morrigan\.venv\Scripts\python.exe") {
     & "$morrigan\.venv\Scripts\python.exe" -X utf8 checagem.py "$res" *>&1 | Tee-Object -FilePath "$res\checagem.txt" | Out-Null
     Marca "checagem" ($LASTEXITCODE -eq 0) "codigo $LASTEXITCODE"
     Pop-Location
+    Remove-Item "$morrigan\checagem.py" -Force
 }
 
 # 4. Espaço usado e configuração pessoal gerada
@@ -95,6 +153,19 @@ foreach ($p in $morrigan, "$destino\ollama-models", "$destino\uv-cache", "$env:L
     Marca "espaco" $true ("{0:N2} GB em {1}" -f $gb, $p)
 }
 if (Test-Path "$morrigan\config.local.toml") { Copy-Item "$morrigan\config.local.toml" "$res\config.local.toml" }
+
+# 5. Desinstalar pelo .exe: sem os dados (ficam) e, depois de reinstalar, com os dados (some tudo)
+if ($exe) {
+    $ok = Desinstalar @()
+    $foram = -not (Test-Path "$morrigan\.venv") -and -not (Test-Path "$morrigan\vozes") -and -not (Test-Path "$morrigan\morrigan") -and -not (Test-Path $menu)
+    $ficaram = (Test-Path "$morrigan\memoria.json") -and (Test-Path "$morrigan\config.local.toml")
+    Marca "desinstalar sem dados" ($ok -and $foram -and $ficaram) ("desinstalou {0}, programa saiu {1}, dados ficaram {2}: {3}" -f $ok, $foram, $ficaram, ((Get-ChildItem $morrigan -Force -Name -ErrorAction SilentlyContinue) -join ', '))
+    $c = RodarExe "reinstalar" @()
+    Marca "reinstalar" ($c -eq 0 -and (Test-Path "$morrigan\.venv\Scripts\python.exe")) "codigo $c"
+    $ok = Desinstalar @('/APAGARDADOS=1')
+    $sumiu = -not (Test-Path $morrigan)
+    Marca "desinstalar com dados" ($ok -and $sumiu) ("desinstalou {0}, pasta sumiu {1}: {2}" -f $ok, $sumiu, ((Get-ChildItem $morrigan -Force -Name -ErrorAction SilentlyContinue) -join ', '))
+}
 
 Marca "fim" $true ("{0:N0} s no total" -f ((Get-Date) - $t0).TotalSeconds)
 Stop-Transcript | Out-Null
