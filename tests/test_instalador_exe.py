@@ -112,3 +112,64 @@ def test_limpar_atalhos_antigos(tmp_path):
     r = _ps(criar + f"Limpar-AtalhosAntigos {_q(antiga)} @({_q(a1)}, {_q(a2)}, {_q(tmp_path / 'nao.lnk')})")
     assert r.returncode == 0, r.stderr
     assert not a1.exists() and a2.exists()
+
+
+# ---------------------------------------------------------------- Task 2: instalar.ps1
+
+def _instalar() -> str:
+    return (FERR / "instalar.ps1").read_text(encoding="utf-8-sig")
+
+
+def test_parametros_novos():
+    s = _instalar()
+    param = s.split("param(", 1)[1].split(")\n", 1)[0]
+    for p in ("$Voz", "$Cidade", "$SemPerguntas", "$Status", "$Antiga"):
+        assert p in param, p
+    assert 'instalar_funcoes.ps1"' in s and s.count(". \"$PSScriptRoot\\instalar_funcoes.ps1\"") == 1
+
+
+def test_read_host_so_em_perguntar():
+    s = _instalar()
+    assert s.count("Read-Host") == 1
+    corpo = s.split("function Perguntar", 1)[1].split("\n}\n", 1)[0]
+    assert "Read-Host" in corpo
+    primeira = [ln for ln in corpo.splitlines()[1:] if ln.strip()][0]
+    assert "$SemPerguntas -or $Automatico" in primeira and "throw" in primeira
+
+
+def test_respostas_gravadas_antes_dos_downloads():
+    s = _instalar()
+    sync = s.index("& uv sync")
+    passo6 = s.index("\nPasso 6 ")
+    for trecho in ("Salvar-Pessoal 'voz' 'motor'", "Salvar-Pessoal 'cerebro' 'modelo'"):
+        assert sync < s.index(trecho) < passo6, trecho
+        assert s.count(trecho) == 1, trecho
+
+
+def test_pula_perguntas_ja_respondidas():
+    s = _instalar()
+    assert "Ler-Pessoal $local 'voz' 'motor'" in s and "Ler-Pessoal $local 'cerebro' 'modelo'" in s
+    passo9 = s.split("\nPasso 9 ", 1)[1]
+    assert "$primeira" in passo9.split("Perguntar", 1)[0]
+
+
+def test_pull_so_sem_modelo():
+    s = _instalar()
+    antes = s.split("& $ollama pull", 1)[0].rsplit("\n", 2)[-2:]
+    assert any("if (-not (Tem-Modelo" in ln for ln in antes), antes
+
+
+def test_status_em_passo_aviso_falha():
+    s = _instalar()
+    for f in ("function Passo", "function Aviso", "function Falha"):
+        linha = s.split(f, 1)[1].split("\n", 1)[0]
+        assert "Escrever-Status $Status" in linha, f
+    assert "Escrever-Status $Status 'fim|ok'" in s
+
+
+def test_antiga_antes_do_passo_1():
+    s = _instalar()
+    passo1 = s.index("\nPasso 1 ")
+    for f in ("Copiar-Antiga $Antiga $Raiz", "Limpar-AtalhosAntigos $Antiga"):
+        assert 0 < s.index(f) < passo1, f
+    assert "if ($Antiga)" in s[:passo1]

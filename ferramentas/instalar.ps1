@@ -7,23 +7,43 @@ Parâmetros (para testes):
   -SemAtalho    não cria o atalho na área de trabalho
   -Modelo X     força o modelo do Ollama
   -SemWebView2  finge que falta o WebView2 e que o download falhou (mostra o aviso)
+
+Parâmetros do instalador .exe (Morrigan-Setup):
+  -Voz kokoro|piper  -Cidade "..."  respostas vindas das janelas
+  -SemPerguntas      nunca pergunta no console (o que faltar fica no padrão)
+  -Status arq.txt    escreve o andamento: "n|9|texto", "aviso|texto", "erro|texto" e "fim|ok"
+  -Antiga pasta      traz os dados de uma instalação antiga pelo zip (sem apagar nada lá)
+Voz e modelo já gravados no config.local.toml não são perguntados de novo.
 #>
 param(
     [switch] $Automatico,
     [switch] $SemAtalho,
     [string] $Modelo = "",
-    [switch] $SemWebView2
+    [switch] $SemWebView2,
+    [ValidateSet('', 'kokoro', 'piper')] [string] $Voz = "",
+    [string] $Cidade = "",
+    [switch] $SemPerguntas,
+    [string] $Status = "",
+    [string] $Antiga = ""
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'  # sem isso, downloads no PowerShell 5.1 ficam 30x mais lentos
 $Raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $Raiz
+. "$PSScriptRoot\instalar_funcoes.ps1"
+$local = Join-Path $Raiz 'config.local.toml'
 
-function Passo($n, $msg) { Write-Host ""; Write-Host "[$n/9] $msg" -ForegroundColor Cyan }
+function Passo($n, $msg) { Write-Host ""; Write-Host "[$n/9] $msg" -ForegroundColor Cyan; Escrever-Status $Status "$n|9|$msg" }
 function Ok($msg)        { Write-Host "      $msg" -ForegroundColor Green }
-function Aviso($msg)     { Write-Host "      $msg" -ForegroundColor Yellow }
-function Falha($msg)     { Write-Host ""; Write-Host "ERRO: $msg" -ForegroundColor Red; throw $msg }
+function Aviso($msg)     { Write-Host "      $msg" -ForegroundColor Yellow; Escrever-Status $Status "aviso|$msg" }
+function Falha($msg)     { Write-Host ""; Write-Host "ERRO: $msg" -ForegroundColor Red; Escrever-Status $Status "erro|$msg"; throw $msg }
+
+# Única pergunta no console; o instalador .exe nunca chega aqui.
+function Perguntar($texto) {
+    if ($SemPerguntas -or $Automatico) { throw "Pergunta sem console: $texto" }
+    return Read-Host $texto
+}
 
 function Salvar-Pessoal($secao, $chave, $valor) {
     # O valor vai por variável de ambiente para acentos chegarem certos ao Python.
@@ -44,6 +64,16 @@ Write-Host "  Assistente de voz que roda no seu PC" -ForegroundColor Magenta
 Write-Host "=========================================" -ForegroundColor Magenta
 Write-Host "Vai baixar uns 7 GB no total (a maior parte é o 'cérebro')."
 Write-Host "Pasta: $Raiz"
+
+# Quem usava a Morrigan pelo zip: traz memórias, lembretes, ajustes, vozes e reconhecimento.
+if ($Antiga) {
+    try { $copiados = Copiar-Antiga $Antiga $Raiz } catch { Falha $_.Exception.Message }
+    Limpar-AtalhosAntigos $Antiga @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Morrigan.lnk'),
+                                    (Join-Path ([Environment]::GetFolderPath('Startup')) 'Morrigan.lnk'))
+    Ok ("Trouxe da pasta antiga: " + ($(if ($copiados) { $copiados -join ', ' } else { 'nada novo' })))
+}
+# Primeira vez = voz e cérebro ainda não escolhidos (se a instalação parar no meio, pergunta de novo).
+$primeira = -not ((Ler-Pessoal $local 'voz' 'motor') -and (Ler-Pessoal $local 'cerebro' 'modelo'))
 
 # ---------------------------------------------------------------- 1. Windows
 Passo 1 "Conferindo o Windows"
@@ -152,6 +182,36 @@ if (-not (Tem-VCRedist)) {
 if ($LASTEXITCODE -ne 0) { Falha "uv sync falhou. Veja as mensagens acima." }
 Ok "Programa instalado."
 
+# Respostas: parâmetro > o que já está no config.local.toml > pergunta. Gravadas antes dos downloads.
+$motorVoz = $Voz
+if (-not $motorVoz) { $motorVoz = Ler-Pessoal $local 'voz' 'motor' }
+if (-not $motorVoz) {
+    $motorVoz = 'piper'
+    if (-not ($Automatico -or $SemPerguntas)) {
+        Write-Host "      Qual voz você prefere para a Morrigan?"
+        Write-Host "        1) Feminina (mais natural, começa a falar um pouco depois)"
+        Write-Host "        2) Masculina (a mais rápida)"
+        if ((Perguntar "      Digite 1 ou 2 e aperte Enter") -eq '1') { $motorVoz = 'kokoro' }
+    }
+}
+if (-not $Modelo) { $Modelo = Ler-Pessoal $local 'cerebro' 'modelo' }
+if (-not $Modelo) {
+    if ($Automatico) { $Modelo = 'qwen3:8b' }
+    elseif ($SemPerguntas) { $Modelo = 'qwen3:1.7b' }
+    else {
+        Write-Host "      Qual é a placa de vídeo do seu PC?"
+        Write-Host "        1) 8 GB ou mais (ex.: RX 7600, RTX 3060/4060)  -> mais esperto (5 GB)"
+        Write-Host "        2) 4 a 6 GB (ex.: GTX 1650, RX 580)              -> médio (2,5 GB)"
+        Write-Host "        3) Não sei / sem placa de vídeo                  -> leve (1,4 GB)"
+        $r = Perguntar "      Digite 1, 2 ou 3 e aperte Enter"
+        $Modelo = switch ($r) { '1' { 'qwen3:8b' } '2' { 'qwen3:4b' } default { 'qwen3:1.7b' } }
+    }
+}
+# Escolhas pessoais vão para config.local.toml (o config.toml fica como veio).
+Salvar-Pessoal 'voz' 'motor' $motorVoz
+Salvar-Pessoal 'cerebro' 'modelo' $Modelo
+if ($Cidade) { Salvar-Pessoal 'clima' 'cidade' $Cidade.Replace('"', '') }
+
 # ---------------------------------------------------------------- 6. Voz
 Passo 6 "Baixando as vozes em português (175 MB)"
 $vozes = Join-Path $Raiz 'vozes'
@@ -164,34 +224,16 @@ $kok = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-file
 foreach ($f in 'kokoro-v1.0.int8.onnx', 'voices-v1.0.bin') {
     if (-not (Test-Path "$vozes\$f")) { Invoke-WebRequest "$kok/$f" -OutFile "$vozes\$f" -UseBasicParsing }
 }
-$motorVoz = 'piper'
-if (-not $Automatico) {
-    Write-Host "      Qual voz você prefere para a Morrigan?"
-    Write-Host "        1) Feminina (mais natural, começa a falar um pouco depois)"
-    Write-Host "        2) Masculina (a mais rápida)"
-    if ((Read-Host "      Digite 1 ou 2 e aperte Enter") -eq '1') { $motorVoz = 'kokoro' }
-}
 Ok "Vozes prontas."
 
 # ---------------------------------------------------------------- 7. Cérebro (modelo)
-Passo 7 "Escolhendo e baixando o cérebro"
-if (-not $Modelo) {
-    if ($Automatico) { $Modelo = 'qwen3:8b' }
-    else {
-        Write-Host "      Qual é a placa de vídeo do seu PC?"
-        Write-Host "        1) 8 GB ou mais (ex.: RX 7600, RTX 3060/4060)  -> mais esperto (5 GB)"
-        Write-Host "        2) 4 a 6 GB (ex.: GTX 1650, RX 580)              -> médio (2,5 GB)"
-        Write-Host "        3) Não sei / sem placa de vídeo                  -> leve (1,4 GB)"
-        $r = Read-Host "      Digite 1, 2 ou 3 e aperte Enter"
-        $Modelo = switch ($r) { '1' { 'qwen3:8b' } '2' { 'qwen3:4b' } default { 'qwen3:1.7b' } }
-    }
+Passo 7 "Baixando o cérebro ($Modelo)"
+# Já baixado (atualização): não baixa de novo, e assim funciona até sem internet.
+$lista = & $ollama list
+if (-not (Tem-Modelo $lista $Modelo)) {
+    & $ollama pull $Modelo
+    if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o modelo $Modelo." }
 }
-Write-Host "      Baixando $Modelo (pode demorar)..."
-& $ollama pull $Modelo
-if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o modelo $Modelo." }
-# Escolhas pessoais vão para config.local.toml (o config.toml fica como veio).
-Salvar-Pessoal 'voz' 'motor' $motorVoz
-Salvar-Pessoal 'cerebro' 'modelo' $Modelo
 Ok "Cérebro $Modelo pronto."
 
 # ---------------------------------------------------------------- 8. Reconhecimento de fala
@@ -202,8 +244,8 @@ Ok "Reconhecimento pronto."
 
 # ---------------------------------------------------------------- 9. Cidade, ícone e atalho
 Passo 9 "Últimos ajustes"
-if (-not $Automatico) {
-    $cidade = Read-Host "      Sua cidade, para a previsão do tempo (Enter para pular)"
+if ($primeira -and -not $Cidade -and -not ($Automatico -or $SemPerguntas)) {
+    $cidade = Perguntar "      Sua cidade, para a previsão do tempo (Enter para pular)"
     if ($cidade) { Salvar-Pessoal 'clima' 'cidade' $cidade.Replace('"', '') }
 }
 & "$Raiz\.venv\Scripts\python.exe" -c "from morrigan.bandeja import _imagem; _imagem((150, 80, 200)).save('morrigan.ico', sizes=[(16,16),(32,32),(48,48),(64,64)])"
@@ -227,3 +269,4 @@ Write-Host "=========================================" -ForegroundColor Green
 Write-Host "Abra pelo atalho 'Morrigan' na área de trabalho."
 Write-Host "Espere ela dizer 'Morrigan pronta' e fale: 'Morrigan, que horas são?'"
 Write-Host "O guia completo está em GUIA.md."
+Escrever-Status $Status 'fim|ok'
