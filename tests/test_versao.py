@@ -184,3 +184,15 @@ def test_config_procurar_versao(tmp_path, monkeypatch):
     (tmp_path / "config.toml").write_text("[atualizacao]\nprocurar = false\n", encoding="utf-8")
     monkeypatch.setattr(config_mod, "RAIZ", tmp_path)
     assert config_mod.carregar(tmp_path / "config.toml").procurar_versao is False
+
+
+def test_avisa_a_bandeja_quando_a_versao_nova_muda(tmp_path):
+    """O menu do ícone no Windows fica montado: precisa ser remontado quando aparece versão nova."""
+    g, r, mudou = GitHub(), Relogio(), []
+    a = versao.AvisoVersao(Config(), tmp_path / "versao.json", lambda t: None, lambda: False,
+                           get=g, agora=r, ao_mudar=lambda: mudou.append(a.nova))
+    a.passo()
+    assert mudou == [("9.9.9", PAGINA)]
+    r.t += 25 * 3600
+    a.passo()  # mesma versão: não remonta de novo
+    assert len(mudou) == 1

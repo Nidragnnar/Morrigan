@@ -356,6 +356,8 @@ class Atendente:
             setattr(self.cfg, o.atributo, valor)
             if o.secao == "corvo" and getattr(self.n, "corvo", None) is not None:
                 self.n.corvo.reabrir()  # o corvo lê as opções ao abrir
+            if o.secao == "atualizacao" and getattr(self.n, "bandeja", None) is not None:
+                self.n.bandeja.atualizar_menu()  # o item "Baixar a Morrigan" aparece ou some
         if chave == "voz.volume" and getattr(self.n.voz, "_sapi", None):
             return {"reiniciar": True}  # a voz do Windows (COM) só pega o volume ao recarregar
         return {"reiniciar": not o.na_hora}

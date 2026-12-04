@@ -55,8 +55,10 @@ def consultar(get=httpx.get) -> tuple[str, str] | None:
 
 class AvisoVersao:
     def __init__(self, cfg: Config, arquivo: Path, avisar: Callable[[str], None], em_jogo: Callable[[], bool],
-                 get=httpx.get, agora: Callable[[], float] = time.time) -> None:
+                 get=httpx.get, agora: Callable[[], float] = time.time,
+                 ao_mudar: Callable[[], None] = lambda: None) -> None:
         self.cfg, self.arquivo, self.avisar, self.em_jogo = cfg, arquivo, avisar, em_jogo
+        self.ao_mudar = ao_mudar  # o menu do ícone no Windows só muda se for remontado
         self.get, self.agora = get, agora
         self.estado = self._ler()
         self._parar = threading.Event()
@@ -97,6 +99,7 @@ class AvisoVersao:
     def passo(self) -> None:
         if not self.cfg.procurar_versao:
             return
+        antes = self.nova
         agora = self.agora()
         conferido = self.estado.get("conferido_em")
         # Uma pergunta por dia; relógio que voltou (conferido no futuro) também confere de novo
@@ -107,6 +110,8 @@ class AvisoVersao:
                 self.estado["ultima"], self.estado["pagina"] = achou
             self._gravar()
         nova = self.nova
+        if nova != antes:
+            self.ao_mudar()
         if nova and self.estado.get("avisada") != nova[0] and not self.em_jogo():
             self.estado["avisada"] = nova[0]
             self._gravar()

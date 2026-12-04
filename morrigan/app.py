@@ -90,7 +90,10 @@ class Morrigan:
         from .versao import AvisoVersao
         self.versao = AvisoVersao(cfg, RAIZ / "versao.json",
                                   lambda texto: self.bandeja.notificar(texto) if self.bandeja else log.info(texto),
-                                  lambda: bool(self.jogo.ativo))
+                                  lambda: bool(self.jogo.ativo),
+                                  ao_mudar=lambda: self.bandeja and self.bandeja.atualizar_menu())
+        if self.bandeja:
+            self.bandeja.atualizar_menu()  # versão nova já guardada de outro dia
         self.versao.iniciar()
         # Vigia: falar por cima dela faz ela parar e ouvir (E4).
         from .ouvido import Vigia

@@ -137,3 +137,34 @@ def test_config_toml_instalador_e_documentos():
     leia = (RAIZ / "README.md").read_text(encoding="utf-8")
     assert "versão nova" in leia and "api.github.com" in leia
     assert "Avisar de versão nova" in (RAIZ / "GUIA.md").read_text(encoding="utf-8")
+
+
+def test_bandeja_atualizar_menu(pystray_falso, monkeypatch):
+    from morrigan.bandeja import Bandeja
+    b = Bandeja(lambda: None, versao=lambda: None)
+    chamadas = []
+    b.icone.update_menu = lambda: chamadas.append(1)
+    b.atualizar_menu()
+    assert chamadas == [1]
+
+    def quebra():
+        raise RuntimeError("ícone sumiu")
+    b.icone.update_menu = quebra
+    b.atualizar_menu()  # bandeja com problema não derruba a Morrigan
+
+
+def test_ligar_ou_desligar_pelo_painel_remonta_o_menu(m):
+    class BandejaFalsa:
+        n = 0
+
+        def atualizar_menu(self):
+            self.n += 1
+    m.bandeja = BandejaFalsa()
+    Atendente(m).atender({"pedido": "config_mudar", "id": 1, "chave": "atualizacao.procurar", "valor": False})
+    assert m.bandeja.n == 1
+
+
+def test_app_remonta_o_menu_da_versao():
+    s = (RAIZ / "morrigan/app.py").read_text(encoding="utf-8")
+    trecho = s.split("AvisoVersao(", 1)[1].split("self.versao.iniciar()", 1)[0]
+    assert "ao_mudar=" in trecho and "atualizar_menu" in trecho
