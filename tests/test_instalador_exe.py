@@ -280,3 +280,17 @@ def test_gera_exe():
     assert exe.exists() and exe.stat().st_size > 1_000_000
     assert (RAIZ / "dist" / "Morrigan.zip").exists()
     assert not (RAIZ / "dist" / "Morrigan").exists()
+
+
+# ---------------------------------------------------------------- Task 5: Sandbox testa o .exe
+
+def test_sandbox_modo_exe():
+    sb = FERR / "sandbox"
+    fora = (sb / "testar_na_sandbox.ps1").read_text(encoding="utf-8-sig")
+    assert "[switch] $Exe" in fora and "gerar_exe.ps1" in fora and "Morrigan-Setup.exe" in fora
+    dentro = (sb / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    for marca in ("exe primeira", "exe por cima", "desinstalar sem dados", "desinstalar com dados"):
+        assert f'"{marca}"' in dentro, marca
+    assert "/APAGARDADOS=1" in dentro and "/DIR=" in dentro
+    # o desinstalador se relança de uma cópia: espera o unins000.exe sumir, não o processo
+    assert "Test-Path \"$morrigan\\unins000.exe\"" in dentro
