@@ -1,0 +1,119 @@
+"""Primeiros passos: na primeira abertura ela testa o microfone e ensina 4 pedidos.
+
+Roda se não há a marca (primeiros_passos.json) nem dado de uso (quem só atualizou não vê).
+Textos fixos: são instruções e precisam sair sempre iguais (não passam pela persona)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from pathlib import Path
+
+from .comandos import remover_ativacao
+from .texto import normalizar
+
+log = logging.getLogger(__name__)
+
+ARQUIVO = "primeiros_passos.json"
+DADOS = ("memoria.json", "historico.jsonl", "lembretes.json", "conversa.json")
+TENTATIVAS = 3          # aberturas sem ouvir nada até desistir
+ESCUTA = 15             # segundos para responder ao teste
+ESPERA_ATALHO = 30      # segundos para apertar o atalho
+
+_PULAR = re.compile(r"(?:pula\w*|agora nao|depois|mais tarde|nao quero|nao precisa|deixa pra (?:la|depois))(?: .*)?")
+_EXEMPLOS = ("põe um timer de 5 minutos", "me lembra de beber água daqui a uma hora", "abre o Chrome")
+
+
+class PrimeirosPassos:
+    def __init__(self, nucleo, pasta: Path) -> None:
+        self.n = nucleo
+        self.pasta = Path(pasta)
+        self.arquivo = self.pasta / ARQUIVO
+
+    # ----- a marca -----
+
+    def _ler(self) -> dict:
+        try:
+            d = json.loads(self.arquivo.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"feito": False, "tentativas": 0}
+        if (not isinstance(d, dict) or not isinstance(d.get("feito"), bool)
+                or type(d.get("tentativas", 0)) is not int):
+            return {"feito": False, "tentativas": 0}  # quebrada: conta como nova
+        return {"feito": d["feito"], "tentativas": max(0, d.get("tentativas", 0))}
+
+    def _gravar(self, feito: bool, tentativas: int) -> None:
+        tmp = self.arquivo.with_name(ARQUIVO + ".tmp")
+        try:
+            tmp.write_text(json.dumps({"feito": feito, "tentativas": tentativas}), encoding="utf-8")
+            tmp.replace(self.arquivo)
+        except OSError as e:
+            log.warning("primeiros passos: não gravei a marca (%s)", e)
+
+    def precisa(self) -> bool:
+        if self._ler()["feito"]:
+            return False
+        if any((self.pasta / nome).exists() for nome in DADOS):
+            self._gravar(True, 0)  # já usava (atualizou): nunca mostra
+            return False
+        return True
+
+    # ----- a conversa -----
+
+    def _escutar(self) -> str | None:
+        """O que ouviu no teste. None: nada (silêncio ou atalho não apertado)."""
+        n = self.n
+        if n.cfg.modo == "atalho":
+            n.acordar.clear()
+            if not n.pedido_atalho and not n.acordar.wait(ESPERA_ATALHO):
+                return None
+            if not n.pedido_atalho:
+                return None
+            n.pedido_atalho = False
+        n.mic.limpar()
+        n.bipe()
+        dito = n._ouvir(ESCUTA)
+        if not dito.strip():
+            return None
+        chamou, resto = remover_ativacao(dito, n.cfg.palavras_ativacao)
+        return resto if resto else ("" if chamou else dito)
+
+    def rodar(self) -> None:
+        n = self.n
+        marca = self._ler()
+        atalho = n.cfg.modo == "atalho"
+        if atalho:
+            pedido = f"Aperte {n.cfg.atalho.upper()}, espere o bipe e diga: que horas são?"
+        else:
+            pedido = "Diga: Morrigan, que horas são?"
+        n._falar("Oi! Eu sou a Morrigan. Vamos ver se eu te ouço. " + pedido)
+        dito = None
+        if getattr(n.mic, "funcionando", True):
+            dito = self._escutar()
+            if dito is None:
+                n._falar("Não ouvi nada. Tenta de novo, um pouco mais alto. " + pedido)
+                dito = self._escutar()
+        if dito is None:
+            n._falar("Não estou te ouvindo. Confira se o microfone está ligado e escolhido no painel, "
+                     "em Configurações. Na próxima vez que eu abrir, a gente tenta de novo.")
+            tentativas = marca["tentativas"] + 1
+            self._gravar(marca["feito"] or tentativas >= TENTATIVAS, tentativas)
+            return
+        if _PULAR.fullmatch(normalizar(dito)):
+            n._falar("Tudo bem. Quando quiser, diga: Morrigan, me ensina a te usar.")
+            self._gravar(True, marca["tentativas"])
+            return
+        if dito:
+            n.processar(dito)  # atende de verdade (diz as horas)
+        n._falar("Te ouvi direitinho.")
+        nome = "" if atalho else "Morrigan, "
+        exemplos = [nome + e for e in _EXEMPLOS]
+        n._falar("Agora você pode pedir, por exemplo: " + ". ".join(exemplos)
+                 + f". E {nome}abre o painel, para ver tudo o que eu sei fazer.")
+        if n.bandeja:
+            n.bandeja.notificar("Experimente: " + "; ".join(f"\"{e}\"" for e in exemplos)
+                                + f"; \"{nome}abre o painel\".")
+        quando = "É só apertar o atalho" if atalho else "É só me chamar pelo nome"
+        n._falar(f"Pronto! {quando} quando precisar.")
+        self._gravar(True, marca["tentativas"])
