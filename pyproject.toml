@@ -1,6 +1,6 @@
 [project]
 name = "morrigan"
-version = "0.4.4"
+version = "0.4.5"
 description = "Morrigan: assistente de voz local para o PC (Windows)"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]

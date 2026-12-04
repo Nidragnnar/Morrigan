@@ -1,9 +1,13 @@
-MORRIGAN 0.4.4 - assistente de voz para o PC
+MORRIGAN 0.4.5 - assistente de voz para o PC
 ============================================
 
 Você fala com o computador e ela obedece: abre programas, mexe no volume,
 põe timers e lembretes, diz as horas e o clima, pesquisa na internet e conversa.
 Tudo roda no seu PC: o que você fala não vai para nenhuma empresa.
+
+NOVO NA 0.4.5
+- Na primeira vez que abre, ela confere se te ouve e ensina alguns pedidos.
+  Para repetir: "Morrigan, me ensina a te usar".
 
 NOVO NA 0.4.4
 - Quando sair versão nova, ela avisa na tela (e no menu do ícone perto
