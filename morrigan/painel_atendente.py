@@ -155,6 +155,10 @@ class Atendente:
         except Exception:
             return None
 
+    def _cerebro_em_uso(self) -> str:
+        jogo = getattr(self.n, "jogo", None)
+        return jogo.explicar() if jogo else self.cfg.ollama_modelo
+
     def _ollama(self) -> bool:
         return self._tags() is not None
 
@@ -276,7 +280,7 @@ class Atendente:
         disp = self._dispositivos()
         ollama = self._ollama()
         servicos = {
-            "ollama": {"ok": ollama, "texto": f"rodando, {self.cfg.ollama_modelo}" if ollama else "não responde"},
+            "ollama": {"ok": ollama, "texto": f"rodando, cérebro {self._cerebro_em_uso()}" if ollama else "não responde"},
             "microfone": {"ok": bool(getattr(self.n.mic, "funcionando", True)),
                           "texto": getattr(self.n.mic, "dispositivo", "") or "padrão do Windows"},
             "saida": {"ok": bool(disp["saida_atual"]), "texto": disp["saida_atual"] or "nenhuma"},
