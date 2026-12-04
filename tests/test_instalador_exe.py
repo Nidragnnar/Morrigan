@@ -173,3 +173,31 @@ def test_antiga_antes_do_passo_1():
     for f in ("Copiar-Antiga $Antiga $Raiz", "Limpar-AtalhosAntigos $Antiga"):
         assert 0 < s.index(f) < passo1, f
     assert "if ($Antiga)" in s[:passo1]
+
+
+# ---------------------------------------------------------------- Task 3: fechar a Morrigan
+
+def test_fechar_so_o_modulo_pedido():
+    import sys
+    import time
+    dorme = [sys.executable, "-c", "import time; time.sleep(60)"]
+    alvo = subprocess.Popen(dorme + ["-m", "morrigan_teste_fechar"], creationflags=subprocess.CREATE_NO_WINDOW)
+    outro = subprocess.Popen(dorme + ["-m", "morrigan_teste_outro"], creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        time.sleep(1)
+        # Nunca com o módulo padrão aqui: fecharia a sua Morrigan de verdade.
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                            str(FERR / "fechar_morrigan.ps1"), "-Modulo", "morrigan_teste_fechar"],
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+        assert r.returncode == 0, r.stderr
+        for _ in range(50):
+            if alvo.poll() is not None:
+                break
+            time.sleep(0.1)
+        assert alvo.poll() is not None
+        assert outro.poll() is None
+    finally:
+        for p in (alvo, outro):
+            if p.poll() is None:
+                p.kill()
