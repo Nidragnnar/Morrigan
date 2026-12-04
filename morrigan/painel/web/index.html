@@ -26,6 +26,7 @@
   <!-- VISÃO GERAL -->
   <section class="pagina ativa" id="geral">
     <p class="erro" role="alert" hidden></p>
+    <div class="faixa-versao" id="g-versao" hidden><span></span><button class="botao">Baixar</button></div>
     <div class="geral">
       <div class="janela-gotica">
         <div class="arco"><div class="corvo" role="img" aria-label="O corvo"></div></div>
@@ -201,6 +202,7 @@
         <div class="campo"><label for="c-atalho">Atalho<small>Ex.: ctrl+alt+m</small></label><input id="c-atalho" type="text" maxlength="40" spellcheck="false"></div>
         <div class="campo"><label for="c-cerebro">Cérebro<small>Modelos instalados no Ollama</small></label><select id="c-cerebro"></select></div>
         <div class="campo"><span>Abrir com o Windows</span><button class="chave" role="switch" id="c-inicio" aria-label="Abrir com o Windows"></button></div>
+        <div class="campo"><span>Avisar de versão nova<small>Uma vez por dia pergunta ao GitHub; nada é baixado sozinho</small></span><button class="chave" role="switch" data-chave="atualizacao.procurar" aria-label="Avisar de versão nova"></button></div>
       </section>
       <section>
         <h2>Corvo</h2>

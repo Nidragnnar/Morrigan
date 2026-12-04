@@ -87,6 +87,10 @@ desligadas = []
 # Guarda as conversas dos últimos 30 dias em historico.jsonl (só no seu PC).
 gravar = true
 
+[atualizacao]
+# Uma vez por dia pergunta ao GitHub se saiu versão nova e avisa só na tela (nada é baixado sozinho).
+procurar = true
+
 [clima]
 # Sua cidade, para "como está o tempo?" (ex.: "São Paulo"). Só o nome vai para o Open-Meteo.
 # Melhor pôr no config.local.toml.

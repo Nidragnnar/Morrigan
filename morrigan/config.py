@@ -64,6 +64,7 @@ class Config:
     instrucoes: str = ""  # pedidos seus sobre o jeito dela (vão para o cérebro)
     habilidades_desligadas: list[str] = field(default_factory=list)
     historico_gravar: bool = True
+    procurar_versao: bool = True  # avisa (só na tela) quando sai Release nova
 
 
 _TRAVA_SALVAR = threading.Lock()  # painel, voz e bandeja podem gravar ao mesmo tempo
@@ -229,4 +230,6 @@ def carregar(caminho: Path | None = None) -> Config:
                                 if m in DESLIGAVEIS]
     hist = d.get("historico", {})
     c.historico_gravar = _sim(hist.get("gravar", True)) if isinstance(hist, dict) else True
+    atu = d.get("atualizacao", {})
+    c.procurar_versao = _sim(atu.get("procurar", True)) if isinstance(atu, dict) else True
     return c

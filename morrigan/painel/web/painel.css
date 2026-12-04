@@ -56,6 +56,9 @@ select option { background: #0e0b12; }
 .reiniciar { display: flex; align-items: center; gap: 14px; border-left: 2px solid var(--violeta); background: #150d1c; padding: 8px 14px; margin: 0 0 16px; }
 .reiniciar[hidden], .erro[hidden], .confirmar[hidden] { display: none; }
 .reiniciar span { flex: 1; }
+.faixa-versao { display: flex; align-items: center; gap: 14px; border-left: 2px solid var(--ouro); background: #1a150b; padding: 8px 14px; margin: 0 0 16px; }
+.faixa-versao[hidden] { display: none; }
+.faixa-versao span { flex: 1; }
 .campo { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linha-fraca); }
 .campo label, .campo > span { color: var(--texto); }
 .campo small { display: block; color: var(--apagado); font-size: 13.5px; }

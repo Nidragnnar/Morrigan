@@ -69,6 +69,7 @@ PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "memoria_pausar": {"ligar": lambda v: isinstance(v, bool)},
     "reiniciar": {},
     "inicio_windows": {"ligar": lambda v: isinstance(v, bool)},
+    "baixar_versao": {},
 }
 
 _ESTADOS = frozenset({"esperando", "ouvindo", "pensando", "falando", "jogo"})
