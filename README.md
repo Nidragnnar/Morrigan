@@ -7,7 +7,13 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.4**
+Versão atual: **0.4.5**
+
+## Novidades da 0.4.5
+
+- **Primeiros passos:** na primeira vez que abre, ela confere se te ouve ("diga: Morrigan, que horas são?") e
+  ensina alguns pedidos, também num aviso na tela. Se não te ouvir, explica como conferir o microfone. Quem já
+  usava não vê o guia; para repetir: "Morrigan, me ensina a te usar" ou painel > Diagnóstico.
 
 ## Novidades da 0.4.4
 
