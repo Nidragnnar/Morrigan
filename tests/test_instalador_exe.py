@@ -619,3 +619,26 @@ def test_sandbox_confere_que_cancelou_de_verdade():
     # a cidade vai também na tentativa cancelada (ela pode passar do passo 5 antes de cancelar)
     linha = [ln for ln in sb.splitlines() if "/CANCELARTESTE=" in ln][0]
     assert "/CIDADE=" in linha
+
+
+# ---------------------------------------------------------------- Cérebro médio (reserva)
+
+def test_modelos_para_baixar():
+    r = _ps("(Modelos-Para-Baixar 'qwen3:8b') -join ','; (Modelos-Para-Baixar 'qwen3:4b') -join ','; "
+            "(Modelos-Para-Baixar 'qwen3:1.7b') -join ','")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split() == ["qwen3:8b,qwen3:4b", "qwen3:4b", "qwen3:1.7b"]
+
+
+def test_passo_7_baixa_a_reserva_sem_falhar():
+    texto = (FERR / "instalar.ps1").read_text(encoding="utf-8-sig")
+    passo = texto[texto.index("# ---------------------------------------------------------------- 7."):
+                  texto.index("# ---------------------------------------------------------------- 8.")]
+    assert "Modelos-Para-Baixar $Modelo" in passo
+    assert passo.count("Falha ") == 1          # só o cérebro principal derruba a instalação
+    assert "Aviso" in passo or "Write-Host" in passo
+
+
+def test_opcao_8gb_fala_da_reserva():
+    for arq in ("instalar.ps1", "morrigan.iss"):
+        assert "5 GB + 2,5 GB de reserva" in (FERR / arq).read_text(encoding="utf-8-sig"), arq

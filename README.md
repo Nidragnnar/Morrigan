@@ -145,6 +145,7 @@ O passo a passo para leigos está no **[LEIA-ME.txt](LEIA-ME.txt)**.
 ```powershell
 uv sync                      # cria .venv com Python 3.13 e as dependências
 ollama pull qwen3:8b         # cérebro (precisa do Ollama instalado)
+ollama pull qwen3:4b         # cérebro médio, para quando a placa de vídeo está cheia
 ```
 
 As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` mostra de onde baixar cada uma.

@@ -211,7 +211,7 @@ if (-not $Modelo) {
     elseif ($SemPerguntas) { $Modelo = 'qwen3:1.7b' }
     else {
         Write-Host "      Qual é a placa de vídeo do seu PC?"
-        Write-Host "        1) 8 GB ou mais (ex.: RX 7600, RTX 3060/4060)  -> mais esperto (5 GB)"
+        Write-Host "        1) 8 GB ou mais (ex.: RX 7600, RTX 3060/4060)  -> mais esperto (5 GB + 2,5 GB de reserva)"
         Write-Host "        2) 4 a 6 GB (ex.: GTX 1650, RX 580)              -> médio (2,5 GB)"
         Write-Host "        3) Não sei / sem placa de vídeo                  -> leve (1,4 GB)"
         $r = Perguntar "      Digite 1, 2 ou 3 e aperte Enter"
@@ -239,9 +239,15 @@ Ok "Vozes prontas."
 Passo 7 "Baixando o cérebro ($Modelo)"
 # Já baixado (atualização): não baixa de novo, e assim funciona até sem internet.
 $lista = & $ollama list
-if (-not (Tem-Modelo $lista $Modelo)) {
-    & $ollama pull $Modelo
-    if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o modelo $Modelo." }
+foreach ($m in Modelos-Para-Baixar $Modelo) {
+    if ($m -ne $Modelo -and -not (Tem-Modelo $lista $m)) { Write-Host "      Baixando o cérebro de reserva ($m, 2,5 GB)..." }
+    if (-not (Tem-Modelo $lista $m)) {
+        & $ollama pull $m
+        if ($LASTEXITCODE -eq 0) { continue }
+        # Sem a reserva ela funciona como antes (com a placa cheia usa o leve): só avisa.
+        if ($m -eq $Modelo) { Falha "Não consegui baixar o modelo $m." }
+        Aviso "Não consegui baixar o cérebro de reserva $m. A Morrigan funciona sem ele."
+    }
 }
 Ok "Cérebro $Modelo pronto."
 
