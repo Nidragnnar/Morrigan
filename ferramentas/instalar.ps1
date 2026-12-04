@@ -66,7 +66,7 @@ Write-Host "=========================================" -ForegroundColor Magenta
 Write-Host "  Instalador da Morrigan" -ForegroundColor Magenta
 Write-Host "  Assistente de voz que roda no seu PC" -ForegroundColor Magenta
 Write-Host "=========================================" -ForegroundColor Magenta
-Write-Host "Vai baixar uns 7 GB no total (a maior parte é o 'cérebro')."
+Write-Host "Vai baixar de 7 a 10 GB no total (a maior parte é o 'cérebro')."
 Write-Host "Pasta: $Raiz"
 # O instalador .exe usa o número do processo para o botão Cancelar.
 Escrever-Status $Status "pid|$PID"

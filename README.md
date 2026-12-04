@@ -7,7 +7,15 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.5**
+Versão atual: **0.4.6**
+
+## Novidades da 0.4.6
+
+- **Cérebro médio:** quando a placa de vídeo está cheia sem jogo (navegador, papel de parede animado, Steam),
+  ela usa um cérebro médio (`qwen3:4b`) em vez de cair no leve: continua fazendo ações e responde em 1 a 2 s.
+  No jogo de verdade usa o leve, como antes. O instalador baixa o médio junto com o grande (opção "8 GB ou
+  mais", +2,5 GB). "Morrigan, faz um diagnóstico" diz qual cérebro ela está usando e por quê.
+- O aviso de versão nova não espera mais quando a placa só está cheia: espera apenas jogo aberto ou tela cheia.
 
 ## Novidades da 0.4.5
 
