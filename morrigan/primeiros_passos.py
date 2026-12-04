@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from pathlib import Path
 
 from .comandos import remover_ativacao
@@ -30,6 +31,7 @@ class PrimeirosPassos:
         self.n = nucleo
         self.pasta = Path(pasta)
         self.arquivo = self.pasta / ARQUIVO
+        self.rodando = False  # o guia está acontecendo agora
 
     # ----- a marca -----
 
@@ -62,15 +64,23 @@ class PrimeirosPassos:
     # ----- a conversa -----
 
     def _escutar(self) -> str | None:
-        """O que ouviu no teste. None: nada (silêncio ou atalho não apertado)."""
+        """O que ouviu no teste. None: nada (silêncio, atalho não apertado ou ela vai fechar)."""
         n = self.n
+        dito = n._pegar_interrupcao()  # respondeu por cima da instrução (o eco dela não conta)
+        if dito:
+            return dito
         if n.cfg.modo == "atalho":
-            n.acordar.clear()
-            if not n.pedido_atalho and not n.acordar.wait(ESPERA_ATALHO):
-                return None
-            if not n.pedido_atalho:
-                return None
+            fim = time.monotonic() + ESPERA_ATALHO
+            while not n.pedido_atalho:  # timer ou painel acordando o laço não contam como silêncio
+                resta = fim - time.monotonic()
+                if n.sair or resta <= 0:
+                    return None
+                n.acordar.clear()
+                if not n.acordar.wait(resta):
+                    return None
             n.pedido_atalho = False
+        if n.sair:
+            return None
         n.mic.limpar()
         n.bipe()
         dito = n._ouvir(ESCUTA)
@@ -80,20 +90,31 @@ class PrimeirosPassos:
         return resto if resto else ("" if chamou else dito)
 
     def rodar(self) -> None:
+        if self.rodando:  # "o que você sabe fazer" como resposta ao teste: não começa outro guia
+            return
+        self.rodando = True
+        try:
+            self._conversa()
+        finally:
+            self.rodando = False
+
+    def _conversa(self) -> None:
         n = self.n
         marca = self._ler()
         atalho = n.cfg.modo == "atalho"
         if atalho:
             pedido = f"Aperte {n.cfg.atalho.upper()}, espere o bipe e diga: que horas são?"
         else:
-            pedido = "Diga: Morrigan, que horas são?"
+            pedido = "Quando ouvir o bipe, diga: Morrigan, que horas são?"
         n._falar("Oi! Eu sou a Morrigan. Vamos ver se eu te ouço. " + pedido)
         dito = None
         if getattr(n.mic, "funcionando", True):
             dito = self._escutar()
-            if dito is None:
+            if dito is None and not n.sair:
                 n._falar("Não ouvi nada. Tenta de novo, um pouco mais alto. " + pedido)
                 dito = self._escutar()
+        if n.sair:  # Sair ou Reiniciar no meio: fecha já, sem gravar nada
+            return
         if dito is None:
             n._falar("Não estou te ouvindo. Confira se o microfone está ligado e escolhido no painel, "
                      "em Configurações. Na próxima vez que eu abrir, a gente tenta de novo.")
@@ -106,6 +127,8 @@ class PrimeirosPassos:
             return
         if dito:
             n.processar(dito)  # atende de verdade (diz as horas)
+            if n.sair:  # "Morrigan, reinicia": o processo novo não espera ela acabar o guia
+                return
         n._falar("Te ouvi direitinho.")
         nome = "" if atalho else "Morrigan, "
         exemplos = [nome + e for e in _EXEMPLOS]
@@ -114,6 +137,8 @@ class PrimeirosPassos:
         if n.bandeja:
             n.bandeja.notificar("Experimente: " + "; ".join(f"\"{e}\"" for e in exemplos)
                                 + f"; \"{nome}abre o painel\".")
+        if n.sair:
+            return
         quando = "É só apertar o atalho" if atalho else "É só me chamar pelo nome"
         n._falar(f"Pronto! {quando} quando precisar.")
         self._gravar(True, marca["tentativas"])

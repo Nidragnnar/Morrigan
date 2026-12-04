@@ -597,6 +597,8 @@ class Morrigan:
 
     def pedir_primeiros_passos(self) -> None:
         """Do painel (outra thread): o laço principal conduz o guia."""
+        if self.primeiros.rodando:
+            return  # já está guiando (clique duplo ou pedido por voz)
         self.guia_pendente = True
         self.acordar.set()
 
