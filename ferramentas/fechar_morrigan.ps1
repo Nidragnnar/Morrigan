@@ -1,7 +1,7 @@
 ﻿<#
 Fecha a Morrigan aberta (e o corvo e o painel) antes de atualizar ou desinstalar.
--Pastas "a|b": só a Morrigan que roda pela .venv dessas pastas, com todos os processos filhos dela
-(o Python de base, o corvo, o painel). Uma Morrigan de outra pasta continua aberta.
+-Pastas "a|b": só a Morrigan que roda pela .venv dessas pastas, com os processos Python filhos dela
+(o Python de base, o corvo, o painel). Uma Morrigan de outra pasta e os programas que ela abriu continuam abertos.
 Sem -Pastas não fecha nada. Sai sempre com 0.
 #>
 param([string[]] $Pastas = @())
@@ -17,15 +17,19 @@ $raizes = @($todos | Where-Object {
     $_.CommandLine -match '-m\s+morrigan(\.\S+)?(\s|$)' -and $exe -and
         @($bases | Where-Object { $exe.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
 })
-# Os filhos, netos... (o lançador da .venv abre o Python de base, que abre o corvo e o painel)
+# Os filhos, netos... (o lançador da .venv abre o Python de base, que abre o corvo e o painel).
+# Só os Python: o navegador, o Word ou o Spotify que a Morrigan abriu por voz também são filhos dela
+# e continuam abertos. O filho tem de ser mais novo que o pai (um número de processo pode ser reaproveitado).
 $alvos = @{}
 $fila = New-Object Collections.Queue
-foreach ($r in $raizes) { $fila.Enqueue([int]$r.ProcessId) }
+foreach ($r in $raizes) { $fila.Enqueue($r) }
 while ($fila.Count -gt 0) {
-    $id = $fila.Dequeue()
+    $p = $fila.Dequeue()
+    $id = [int]$p.ProcessId
     if ($alvos.ContainsKey($id)) { continue }
     $alvos[$id] = $true
-    foreach ($f in $todos | Where-Object { $_.ParentProcessId -eq $id }) { $fila.Enqueue([int]$f.ProcessId) }
+    foreach ($f in $todos | Where-Object { $_.ParentProcessId -eq $id -and $_.Name -match '^pythonw?\.exe$' -and
+                                           $_.CreationDate -ge $p.CreationDate }) { $fila.Enqueue($f) }
 }
 foreach ($id in $alvos.Keys) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
 # Espera até 5 s os processos sumirem (o Windows solta os arquivos da .venv).

@@ -228,13 +228,11 @@ Passo 6 "Baixando as vozes em português (175 MB)"
 $vozes = Join-Path $Raiz 'vozes'
 New-Item -ItemType Directory -Force $vozes | Out-Null
 $base = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx'
-if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx")) { Invoke-WebRequest $base -OutFile "$vozes\pt_BR-faber-medium.onnx" -UseBasicParsing }
-if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx.json")) { Invoke-WebRequest "$base.json" -OutFile "$vozes\pt_BR-faber-medium.onnx.json" -UseBasicParsing }
+Baixar $base "$vozes\pt_BR-faber-medium.onnx"
+Baixar "$base.json" "$vozes\pt_BR-faber-medium.onnx.json"
 # Voz feminina (Kokoro, ~115 MB).
 $kok = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0'
-foreach ($f in 'kokoro-v1.0.int8.onnx', 'voices-v1.0.bin') {
-    if (-not (Test-Path "$vozes\$f")) { Invoke-WebRequest "$kok/$f" -OutFile "$vozes\$f" -UseBasicParsing }
-}
+foreach ($f in 'kokoro-v1.0.int8.onnx', 'voices-v1.0.bin') { Baixar "$kok/$f" "$vozes\$f" }
 Ok "Vozes prontas."
 
 # ---------------------------------------------------------------- 7. Cérebro (modelo)

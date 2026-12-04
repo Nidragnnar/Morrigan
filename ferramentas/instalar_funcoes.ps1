@@ -75,11 +75,20 @@ function Copiar-Antiga([string] $antiga, [string] $nova) {
             $para = Join-Path $nova ($pasta + $f.FullName.Substring($de.Length))
             if (Test-Path -LiteralPath $para) { continue }
             New-Item -ItemType Directory -Force (Split-Path $para) | Out-Null
-            Copy-Item -LiteralPath $f.FullName $para
+            # Por um .part: uma cópia interrompida (Cancelar) não fica parecendo pronta.
+            Copy-Item -LiteralPath $f.FullName "$para.part" -Force
+            Move-Item -LiteralPath "$para.part" $para -Force
         }
         $copiados += $pasta
     }
     return $copiados
+}
+
+# Baixa só se o arquivo ainda não existe, por um .part: um download cancelado no meio não fica parecendo pronto.
+function Baixar([string] $url, [string] $arquivo) {
+    if (Test-Path -LiteralPath $arquivo) { return }
+    Invoke-WebRequest -Uri $url -OutFile "$arquivo.part" -UseBasicParsing
+    Move-Item -LiteralPath "$arquivo.part" $arquivo -Force
 }
 
 # Apaga os atalhos que ainda abrem a Morrigan da pasta antiga (não abrem duas).

@@ -252,10 +252,40 @@ def test_fechar_sem_pastas_nao_fecha_nada(tmp_path):
             pa.kill()
 
 
+def _programa_vivo(marca: str) -> list[int]:
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "Get-CimInstance Win32_Process -Filter \"Name='cmd.exe'\" | "
+                        f"Where-Object {{ $_.CommandLine -like '*{marca}*' }} | ForEach-Object {{ $_.ProcessId }}"],
+                       capture_output=True, encoding="utf-8", timeout=60, creationflags=subprocess.CREATE_NO_WINDOW)
+    return [int(x) for x in r.stdout.split()]
+
+
+def test_fechar_deixa_programas_abertos_pela_morrigan(tmp_path):
+    """O navegador ou o Word que a Morrigan abriu por voz é filho dela: atualizar não pode fechá-lo."""
+    a = tmp_path / "a"
+    marca = "marcaProgramaAberto"
+    prog = f"subprocess.Popen('cmd /c ping -n 60 127.0.0.1 > nul & rem {marca}', creationflags=0x08000000)"
+    pai = f"import subprocess, time; {prog}; time.sleep(60)  # {marca}"
+    pa = subprocess.Popen([str(_venv(a)), "-c", pai, "-m", "morrigan"], creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        assert _esperar(lambda: _vivos(marca) >= 2 and len(_programa_vivo(marca)) == 1)
+        r = _fechar(a)
+        assert r.returncode == 0, r.stderr
+        assert _esperar(lambda: _vivos(marca) == 0)
+        assert len(_programa_vivo(marca)) == 1
+    finally:
+        if pa.poll() is None:
+            pa.kill()
+        _fechar(a)
+        for pid in _programa_vivo(marca):
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+
+
 def test_iss_fecha_so_as_pastas_certas():
     s = _iss()
     prep = s.split("function PrepareToInstall", 1)[1].split("\nend;", 1)[0]
-    unins = s.split("function InitializeUninstall", 1)[1].split("\nend;", 1)[0]
+    unins = s.split("procedure FecharETirarAtalhos", 1)[1].split("\nend;", 1)[0]
     assert "{app}" in prep and "PastaAntiga" in prep and "-Pastas" in s
     assert "{app}" in unins
 
@@ -315,7 +345,7 @@ def test_desinstalar_so_tira_atalhos_desta_pasta():
     apagar = _secao(s, "UninstallDelete")
     # área de trabalho e Inicializar podem ser de uma Morrigan do zip: só saem se apontam para {app}
     assert "{userdesktop}" not in apagar and "{userstartup}" not in apagar
-    unins = s.split("function InitializeUninstall", 1)[1].split("\nend;", 1)[0]
+    unins = s.split("procedure FecharETirarAtalhos", 1)[1].split("\nend;", 1)[0]
     assert "Limpar-AtalhosAntigos" in unins and "instalar_funcoes.ps1" in unins
     assert r"{userdesktop}\Morrigan.lnk" in unins and r"{userstartup}\Morrigan.lnk" in unins and "{app}" in unins
 
@@ -507,3 +537,80 @@ def test_sandbox_cancela_e_usa_cidade_e_pasta_dificeis():
     sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
     assert '"exe cancelado"' in sb and "/CANCELARTESTE=" in sb and '"cidade dificil"' in sb
     assert "Pasta Ação" in sb and "São José d''Ávila (SP) & 1^!" in sb
+
+
+# ---------------------------------------------------------------- correções da revisão dos acertos
+
+def test_baixar_usa_arquivo_part(tmp_path):
+    """Download cancelado no meio fica como .part e é baixado de novo; o arquivo final só aparece inteiro."""
+    origem = tmp_path / "origem.bin"
+    origem.write_bytes(b"x" * 1000)
+    destino = tmp_path / "vozes" / "voz.onnx"
+    destino.parent.mkdir()
+    (tmp_path / "vozes" / "voz.onnx.part").write_bytes(b"meio")  # sobra de um cancelamento
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Baixar {_q(origem.as_uri())} {_q(destino)}")
+    assert r.returncode == 0, r.stderr
+    assert destino.read_bytes() == b"x" * 1000
+    assert not (tmp_path / "vozes" / "voz.onnx.part").exists()
+    # falhou: não deixa arquivo final
+    falho = tmp_path / "vozes" / "outra.onnx"
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Baixar {_q((tmp_path / 'nao.bin').as_uri())} {_q(falho)}")
+    assert r.returncode != 0 and not falho.exists()
+    # já existe: não baixa de novo
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Baixar {_q((tmp_path / 'nao.bin').as_uri())} {_q(destino)}")
+    assert r.returncode == 0, r.stderr
+
+
+def test_vozes_baixam_pelo_baixar():
+    s = _instalar()
+    voz = s.split("\nPasso 6 ", 1)[1].split("\nPasso 7 ", 1)[0]
+    assert "Invoke-WebRequest" not in voz and voz.count("Baixar ") == 3
+
+
+def test_copiar_antiga_copia_por_part(tmp_path):
+    antiga = _antiga(tmp_path)
+    nova = tmp_path / "nova"
+    (nova / "vozes").mkdir(parents=True)
+    (nova / "vozes" / "a.onnx.part").write_text("meio", encoding="utf-8")  # cópia interrompida antes
+    r = _ps(f"Copiar-Antiga {_q(antiga)} {_q(nova)}")
+    assert r.returncode == 0, r.stderr
+    assert (nova / "vozes" / "a.onnx").read_text(encoding="utf-8") == "voz"
+    assert not list(nova.rglob("*.part"))
+    corpo = (FERR / "instalar_funcoes.ps1").read_text(encoding="utf-8-sig").split("function Copiar-Antiga", 1)[1]
+    corpo = corpo.split("\n}\n", 1)[0]
+    assert ".part" in corpo and "Move-Item" in corpo
+
+
+def test_iss_cancelar_confere_se_ja_terminou():
+    s = _iss()
+    cancelar = s.split("procedure Cancelar", 1)[1].split("\nend;", 1)[0]
+    # depois do Sim, relê o status: se já terminou (fim| ou erro|) não mata nada
+    assert "if Terminou then exit;" in cancelar
+    terminou = s.split("function Terminou", 1)[1].split("\nend;", 1)[0]
+    assert "AtualizarStatus" in terminou and "Fim or (ErroTexto <> '')" in terminou
+    assert "Campo = 'fim'" in s
+    # só mata se o PID ainda é um PowerShell (o número pode ter sido reaproveitado)
+    assert "IMAGENAME eq powershell.exe" in cancelar
+    rodar = s.split("procedure RodarInstalador", 1)[1].split("\nend;", 1)[0]
+    assert "Sucesso := Rodou and (Codigo = 0);" in rodar
+
+
+def test_desinstalar_mexe_em_atalhos_so_depois_de_confirmar():
+    s = _iss()
+    # o InitializeUninstall roda antes do "Tem certeza?": quem responde Não não pode perder nada
+    assert "function InitializeUninstall" not in s
+    passo = s.split("procedure CurUninstallStepChanged", 1)[1].split("\nend;\n", 1)[0]
+    antes = passo.split("usUninstall", 1)[1].split("usPostUninstall", 1)[0]
+    assert "FecharETirarAtalhos;" in antes
+    corpo = s.split("procedure FecharETirarAtalhos", 1)[1].split("\nend;", 1)[0]
+    assert "FecharMorrigan" in corpo and "Limpar-AtalhosAntigos" in corpo
+
+
+def test_sandbox_confere_que_cancelou_de_verdade():
+    sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    trecho = sb.split("/CANCELARTESTE=", 1)[1].split('"exe cancelado"', 1)[0]
+    assert "'foi cancelada'" in trecho and "Cancelado no passo" in trecho
+    assert "Cancelado no passo" in _iss().split("procedure Cancelar", 1)[1].split("\nend;", 1)[0]
+    # a cidade vai também na tentativa cancelada (ela pode passar do passo 5 antes de cancelar)
+    linha = [ln for ln in sb.splitlines() if "/CANCELARTESTE=" in ln][0]
+    assert "/CIDADE=" in linha
