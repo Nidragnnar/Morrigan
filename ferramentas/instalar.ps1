@@ -68,6 +68,8 @@ Write-Host "  Assistente de voz que roda no seu PC" -ForegroundColor Magenta
 Write-Host "=========================================" -ForegroundColor Magenta
 Write-Host "Vai baixar uns 7 GB no total (a maior parte é o 'cérebro')."
 Write-Host "Pasta: $Raiz"
+# O instalador .exe usa o número do processo para o botão Cancelar.
+Escrever-Status $Status "pid|$PID"
 
 # Quem usava a Morrigan pelo zip: traz memórias, lembretes, ajustes, vozes e reconhecimento.
 if ($Antiga) {
