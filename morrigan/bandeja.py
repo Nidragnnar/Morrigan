@@ -129,6 +129,13 @@ class Bandeja:
         except Exception:  # bandeja indisponível não pode derrubar a Morrigan
             pass
 
+    def atualizar_menu(self) -> None:
+        """No Windows o menu fica montado: remonta quando muda o que ele mostra (versão nova)."""
+        try:
+            self.icone.update_menu()
+        except Exception as e:
+            log.warning("menu do ícone não atualizou: %s", e)
+
     def notificar(self, texto: str) -> None:
         """Notificação do Windows (canto da tela), para lembretes."""
         try:
