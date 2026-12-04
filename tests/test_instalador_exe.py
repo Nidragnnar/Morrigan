@@ -21,7 +21,7 @@ def _ps(script: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
         creationflags=subprocess.CREATE_NO_WINDOW)
 
 
-def _q(p: Path) -> str:
+def _q(p: Path | str) -> str:
     return "'" + str(p).replace("'", "''") + "'"
 
 
@@ -421,3 +421,52 @@ def test_atalhos_quando_nunca_terminou_nesta_conta():
     assert "WizardSelectTasks('iniciar')" in s
     sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
     assert sb.count("Test-Path $mesa") >= 2
+
+
+# ---------------------------------------------------------------- acertos (2): erro com motivo, pasta antiga, barra final
+
+def test_erro_inesperado_vai_para_o_status(tmp_path):
+    arq = tmp_path / "status.txt"
+    r = _ps(f"Erro-Inesperado {_q(arq)} 6 'Impossível conectar ao servidor remoto'")
+    assert r.returncode == 0, r.stderr
+    assert arq.read_text(encoding="utf-8-sig").splitlines() == [
+        "erro|Passo 6: Impossível conectar ao servidor remoto. Confira a internet e rode o instalador de novo."]
+
+
+def test_erro_inesperado_nao_repete_o_do_falha(tmp_path):
+    arq = tmp_path / "status.txt"
+    r = _ps(f"Escrever-Status {_q(arq)} 'erro|uv sync falhou.'; Erro-Inesperado {_q(arq)} 5 'uv sync falhou.'")
+    assert r.returncode == 0, r.stderr
+    assert arq.read_text(encoding="utf-8-sig").splitlines() == ["erro|uv sync falhou."]
+
+
+def test_instalar_tem_trap_com_o_passo():
+    s = _instalar()
+    topo = s.split("\nPasso 1 ", 1)[0]
+    assert "trap {" in topo and "Erro-Inesperado $Status $script:passo" in topo
+    assert "$script:passo = $n" in s.split("function Passo", 1)[1].split("\n", 1)[0]
+
+
+def test_pasta_antiga_com_barra_ou_ponto(tmp_path):
+    antiga = _antiga(tmp_path)
+    for i, jeito in enumerate((str(antiga) + "\\", str(antiga) + "\\.")):
+        nova = tmp_path / f"nova{i}"
+        nova.mkdir()
+        r = _ps(f"Copiar-Antiga {_q(jeito)} {_q(nova)}")  # texto: o Path tiraria o "\." do fim
+        assert r.returncode == 0, r.stderr
+        assert (nova / "vozes" / "a.onnx").exists() and (nova / ".cache" / "whisper" / "m.bin").exists()
+    lnk = tmp_path / "um.lnk"
+    r = _ps("$sh = New-Object -ComObject WScript.Shell; "
+            f"$l = $sh.CreateShortcut({_q(lnk)}); $l.TargetPath = {_q(antiga / 'x.exe')}; $l.Save(); "
+            f"Limpar-AtalhosAntigos {_q(str(antiga) + chr(92) + '.')} @({_q(lnk)})")
+    assert r.returncode == 0, r.stderr
+    assert not lnk.exists()
+
+
+def test_iss_pasta_em_branco_e_barra_final():
+    s = _iss()
+    nxt = s.split("function NextButtonClick", 1)[1].split("\nend;", 1)[0]
+    assert "Trim(PaginaAntiga.Values[0]) = ''" in nxt
+    assert "function SemBarraFinal" in s and "SemBarraFinal(SemAspas(Cidade))" in s
+    assert "ParaLinha(Antiga)" in s and "function ParaLinha" in s
+    assert "% no nome" in s  # o caso que fica de fora está anotado

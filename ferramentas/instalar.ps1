@@ -34,10 +34,14 @@ Set-Location $Raiz
 . "$PSScriptRoot\instalar_funcoes.ps1"
 $local = Join-Path $Raiz 'config.local.toml'
 
-function Passo($n, $msg) { Write-Host ""; Write-Host "[$n/9] $msg" -ForegroundColor Cyan; Escrever-Status $Status "$n|9|$msg" }
+function Passo($n, $msg) { $script:passo = $n; Write-Host ""; Write-Host "[$n/9] $msg" -ForegroundColor Cyan; Escrever-Status $Status "$n|9|$msg" }
 function Ok($msg)        { Write-Host "      $msg" -ForegroundColor Green }
 function Aviso($msg)     { Write-Host "      $msg" -ForegroundColor Yellow; Escrever-Status $Status "aviso|$msg" }
 function Falha($msg)     { Write-Host ""; Write-Host "ERRO: $msg" -ForegroundColor Red; Escrever-Status $Status "erro|$msg"; throw $msg }
+
+# Qualquer erro que não passou pelo Falha (internet caiu, disco cheio...) chega à tela com o passo.
+$script:passo = 0
+trap { Erro-Inesperado $Status $script:passo $_.Exception.Message; break }
 
 # Única pergunta no console; o instalador .exe nunca chega aqui.
 function Perguntar($texto) {
