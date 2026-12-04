@@ -17,6 +17,7 @@ ACOES_DE_HOJE = (
     "memoria_corrigir", "memoria_pausar",  # E3: ações novas entram no fim
     "corvo",  # E5a
     "painel",  # E5b
+    "primeiros_passos",  # primeiros passos
 )
 
 

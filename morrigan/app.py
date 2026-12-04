@@ -116,6 +116,11 @@ class Morrigan:
         self.painel = PontePainel(cfg, Atendente(self), avisar=self._avisar)
         eventos.canal.assinar(self.painel.receber)
         self.painel_ao_iniciar = False  # --abrir-painel: reiniciada pelo painel
+        # Primeiros passos: na primeira abertura ela testa o microfone e ensina 4 pedidos.
+        from .primeiros_passos import PrimeirosPassos
+        self.primeiros = PrimeirosPassos(self, RAIZ)
+        self.reiniciado = False      # --reiniciado: não é a primeira abertura de verdade
+        self.guia_pendente = False   # o painel pediu o guia: o laço principal conduz
 
     # ----- estado e eventos -----
 
@@ -540,14 +545,16 @@ class Morrigan:
         if getattr(self, "painel_ao_iniciar", False):
             self.abrir_painel("config")  # voltou de um "Reiniciar" do painel
         eventos.canal.publicar("assistant.started")
-        nome = self.executor.memoria.nome()
-        self._falar(self.executor.persona.falar(Evento(
-            "morrigan.pronta", f"Oi, {nome}. Morrigan pronta." if nome else "Morrigan pronta.")))
+        self._saudar()
         while True:
             self.acordar.clear()
             if self.sair:
                 return
             self._dar_avisos()
+            if self.guia_pendente:  # pedido pelo painel
+                self.guia_pendente = False
+                self.primeiros.rodar()
+                continue
             dito = self._pegar_interrupcao()  # sobrou de uma fala fora de um pedido ("pronta", "guardei")
             if dito:
                 self._atender(dito)
@@ -578,6 +585,20 @@ class Morrigan:
                 continue
             self._atender(resto)
             self._estado("esperando")  # nenhum estado fica preso depois do pedido
+
+    def _saudar(self) -> None:
+        """Primeira abertura: o guia. Nas outras (e depois de reiniciar): "Morrigan pronta"."""
+        if not self.reiniciado and self.primeiros.precisa():
+            self.primeiros.rodar()
+            return
+        nome = self.executor.memoria.nome()
+        self._falar(self.executor.persona.falar(Evento(
+            "morrigan.pronta", f"Oi, {nome}. Morrigan pronta." if nome else "Morrigan pronta.")))
+
+    def pedir_primeiros_passos(self) -> None:
+        """Do painel (outra thread): o laço principal conduz o guia."""
+        self.guia_pendente = True
+        self.acordar.set()
 
     def _chamou_com_pedido(self) -> None:
         """Nome e pedido numa frase só: avisa que ouviu (o corvo ergue a cabeça) e dá o bipe."""
@@ -629,6 +650,7 @@ def main() -> None:
         return
     m = Morrigan(carregar())
     m.painel_ao_iniciar = "--abrir-painel" in sys.argv
+    m.reiniciado = "--reiniciado" in sys.argv
     try:
         m.rodar()
     except (Encerrar, KeyboardInterrupt):

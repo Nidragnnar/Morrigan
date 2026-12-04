@@ -134,6 +134,9 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
     m.executor.llm = m.cerebro.tarefa
     m.executor.nucleo = m
     m._trava_cerebro = threading.Lock()
+    from morrigan.primeiros_passos import PrimeirosPassos
+    m.primeiros = PrimeirosPassos(m, pasta)
+    m.reiniciado = m.guia_pendente = False
     from morrigan.registro import Registro
     m.registro = Registro()
     from morrigan.historico import Historico

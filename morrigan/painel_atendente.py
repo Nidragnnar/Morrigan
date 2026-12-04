@@ -407,6 +407,10 @@ class Atendente:
         threading.Timer(0.3, depois).start()  # dá tempo da resposta chegar ao painel
         return {}
 
+    def _primeiros_passos(self) -> dict:
+        self.n.pedir_primeiros_passos()  # quem conduz é o laço principal (nunca esta thread)
+        return {}
+
     def _baixar_versao(self) -> dict:
         # Só abre a página que a própria Morrigan achou no GitHub (o painel não manda link)
         nova = self._versao_nova()

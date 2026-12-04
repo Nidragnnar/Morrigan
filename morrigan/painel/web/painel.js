@@ -725,6 +725,12 @@
     setTimeout(() => texto('#d-copiado', ''), 4000);
   });
 
+  $('#d-guia').addEventListener('click', async () => {
+    const r = await pedir('primeiros_passos');
+    texto('#d-copiado', r.ok ? 'Ela vai começar a falar.' : r.erro);
+    setTimeout(() => texto('#d-copiado', ''), 4000);
+  });
+
   // ----- início -----
 
   window.morrigan = { evento, abrir };
