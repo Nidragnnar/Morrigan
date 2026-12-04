@@ -209,19 +209,25 @@ end;
 
 { ---------------------------------------------------------------- fechar a Morrigan aberta }
 
-procedure FecharMorrigan(Script: String);
+{ Só a Morrigan que roda pela .venv destas pastas (separadas por "|"); a de outra pasta fica aberta.
+  A pasta da instalação vai por último: nunca termina em barra, que escaparia a aspa. }
+procedure FecharMorrigan(Script, Pastas: String);
 var
   Codigo: Integer;
 begin
   if FileExists(Script) then
     Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-      '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+      '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -Pastas "' + Pastas + '"', '', SW_HIDE,
+      ewWaitUntilTerminated, Codigo);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   ExtractTemporaryFile('fechar_morrigan.ps1');
-  FecharMorrigan(ExpandConstant('{tmp}\fechar_morrigan.ps1'));
+  if PastaAntiga <> '' then
+    FecharMorrigan(ExpandConstant('{tmp}\fechar_morrigan.ps1'), PastaAntiga + '|' + ExpandConstant('{app}'))
+  else
+    FecharMorrigan(ExpandConstant('{tmp}\fechar_morrigan.ps1'), ExpandConstant('{app}'));
   Result := '';
 end;
 
@@ -394,7 +400,7 @@ end;
 
 function InitializeUninstall: Boolean;
 begin
-  FecharMorrigan(ExpandConstant('{app}\ferramentas\fechar_morrigan.ps1'));
+  FecharMorrigan(ExpandConstant('{app}\ferramentas\fechar_morrigan.ps1'), ExpandConstant('{app}'));
   Result := True;
 end;
 
