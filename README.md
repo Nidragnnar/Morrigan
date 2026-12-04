@@ -7,7 +7,18 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.1**
+Versão atual: **0.4.2**
+
+## Novidades da 0.4.2
+
+- **Instalador `.exe`:** baixe o `Morrigan-Setup-0.4.2.exe` e dê dois cliques. As perguntas (voz, placa de
+  vídeo, cidade) aparecem em janelas, a tela mostra o passo e o tempo dos downloads, e a Morrigan fica no
+  Menu Iniciar.
+- **Atualizar é rodar o `.exe` novo:** ele fecha a Morrigan, troca o programa e não pergunta de novo; memórias,
+  lembretes, histórico e ajustes ficam.
+- **Desinstalar por Configurações > Aplicativos**, escolhendo se os seus dados vão junto (padrão: ficam).
+- **Quem usava pelo zip** escolhe a pasta antiga na primeira tela e traz tudo, sem baixar as vozes de novo.
+- O `instalar.bat` do zip também não pergunta mais o que já foi respondido.
 
 ## Novidades da 0.4.1
 
