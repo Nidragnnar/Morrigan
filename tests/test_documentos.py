@@ -89,3 +89,16 @@ def test_versao_do_pyproject_igual_a_do_programa():
     from morrigan import __version__
     proj = tomllib.loads((RAIZ / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert proj["version"] == __version__
+
+
+def test_documentos_falam_do_exe():
+    leia = (RAIZ / "LEIA-ME.txt").read_text(encoding="utf-8")
+    readme = (RAIZ / "README.md").read_text(encoding="utf-8")
+    guia = (RAIZ / "GUIA.md").read_text(encoding="utf-8")
+    for texto, nome in ((readme, "README"), (leia, "LEIA-ME")):
+        for t in ("Morrigan-Setup", "Mais informações", "Executar assim mesmo"):
+            assert t in texto, (nome, t)
+    assert "Aplicativos > Morrigan" in leia and "Aplicativos > Morrigan" in guia
+    assert "Ollama" in leia.split("PARA DESINSTALAR", 1)[1]
+    assert "gerar_exe.ps1" in readme and "`-Exe`" in readme
+    assert "gerar_exe.ps1" in guia
