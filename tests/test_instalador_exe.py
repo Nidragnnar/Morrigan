@@ -201,3 +201,82 @@ def test_fechar_so_o_modulo_pedido():
         for p in (alvo, outro):
             if p.poll() is None:
                 p.kill()
+
+
+# ---------------------------------------------------------------- Task 4: script do Inno e gerar_exe
+
+DADOS = ("memoria.json", "lembretes.json", "historico.jsonl", "conversa.json", "corvo.json", "painel.json",
+         "config.local.toml", ".log")
+
+
+def _iss() -> str:
+    return (FERR / "morrigan.iss").read_text(encoding="utf-8-sig")
+
+
+def _secao(s: str, nome: str) -> str:
+    return s.split(f"\n[{nome}]\n", 1)[1].split("\n[", 1)[0]
+
+
+def _iscc() -> Path | None:
+    import os
+    for p in (Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
+              Path(os.environ.get("ProgramFiles(x86)", "")) / "Inno Setup 6" / "ISCC.exe"):
+        if p.exists():
+            return p
+    return None
+
+
+def test_iss_basico():
+    s = _iss()
+    for t in ("AppId={{290D0699-93AF-4233-98D4-2A7004E32FC7}", "PrivilegesRequired=lowest",
+              r"DefaultDirName={localappdata}\Morrigan", "BrazilianPortuguese.isl",
+              "OutputBaseFilename=Morrigan-Setup-{#Versao}", "MinVersion=10.0.17763"):
+        assert t in s, t
+
+
+def test_iss_sem_dados():
+    arquivos = _secao(_iss(), "Files")
+    linhas = [ln for ln in arquivos.splitlines() if ln.strip() and not ln.startswith(";")]
+    assert linhas and all(ln.startswith('Source: "{#Pacote}\\') for ln in linhas), linhas
+    for d in DADOS:
+        assert d not in arquivos, d
+
+
+def test_iss_desinstala_sem_dados_por_padrao():
+    s = _iss()
+    assert "MB_DEFBUTTON2" in s and "APAGARDADOS" in s
+    apagar = _secao(s, "UninstallDelete")
+    for t in (r"{app}\.venv", r"{app}\vozes", r"{app}\.cache", r"{app}\morrigan.ico", r"{app}\morrigan""\"",
+              r"{app}\ferramentas", r"{userprograms}\Morrigan.lnk", r"{userdesktop}\Morrigan.lnk",
+              r"{userstartup}\Morrigan.lnk"):
+        assert t in apagar, t
+    for d in DADOS:
+        assert d not in apagar, d
+
+
+def test_iss_texto_dos_downloads():
+    s = _iss()
+    assert "isto pode levar até 40 minutos" in s
+    assert "'há '" in s and "' min" in s
+
+
+def test_empacotar_manter():
+    s = (FERR / "empacotar.ps1").read_text(encoding="utf-8-sig")
+    assert "[switch] $Manter" in s
+    assert "if (-not $Manter) { Remove-Item $tmp -Recurse -Force }" in s
+
+
+def test_gera_exe():
+    import pytest
+    if _iscc() is None:
+        pytest.skip("Inno Setup 6 não instalado")
+    import re
+    versao = re.search(r'__version__ = "([^"]+)"', (RAIZ / "morrigan" / "__init__.py").read_text(encoding="utf-8"))[1]
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                        str(FERR / "gerar_exe.ps1")], capture_output=True, encoding="utf-8", errors="replace",
+                       cwd=RAIZ, timeout=600, creationflags=subprocess.CREATE_NO_WINDOW)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    exe = RAIZ / "dist" / f"Morrigan-Setup-{versao}.exe"
+    assert exe.exists() and exe.stat().st_size > 1_000_000
+    assert (RAIZ / "dist" / "Morrigan.zip").exists()
+    assert not (RAIZ / "dist" / "Morrigan").exists()
