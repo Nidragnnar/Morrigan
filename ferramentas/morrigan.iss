@@ -201,7 +201,8 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if (CurPageID = PaginaAntiga.ID) and not FileExists(AddBackslash(PaginaAntiga.Values[0]) + 'morrigan\__init__.py') then begin
+  if (CurPageID = PaginaAntiga.ID) and ((Trim(PaginaAntiga.Values[0]) = '') or
+     not FileExists(AddBackslash(PaginaAntiga.Values[0]) + 'morrigan\__init__.py')) then begin
     MsgBox('Essa pasta não parece ser da Morrigan (falta a pasta "morrigan" lá dentro). Escolha a pasta onde você descompactou o zip.', mbError, MB_OK);
     Result := False;
   end;
@@ -279,6 +280,21 @@ begin
   AtualizarStatus;
 end;
 
+{ Barra no fim escaparia a aspa que fecha o valor na linha do PowerShell }
+function SemBarraFinal(S: String): String;
+begin
+  Result := Trim(S);
+  while (Length(Result) > 0) and (Result[Length(Result)] = '\') do
+    Result := Copy(Result, 1, Length(Result) - 1);
+end;
+
+{ Pasta para a linha de comando: a raiz (D:\) vira D:\. para não terminar em barra }
+function ParaLinha(Pasta: String): String;
+begin
+  Result := RemoveBackslashUnlessRoot(Pasta);
+  if (Length(Result) > 0) and (Result[Length(Result)] = '\') then Result := Result + '.';
+end;
+
 function SemAspas(S: String): String;
 begin
   Result := S;
@@ -332,9 +348,10 @@ begin
       Cidade := Trim(PaginaCidade.Values[0]);
     end;
     Params := Params + ' -Voz ' + Voz + ' -Modelo ' + Modelo;
-    if SemAspas(Cidade) <> '' then Params := Params + ' -Cidade "' + SemAspas(Cidade) + '"';
+    Cidade := SemBarraFinal(SemAspas(Cidade));
+    if Cidade <> '' then Params := Params + ' -Cidade "' + Cidade + '"';
   end;
-  if Antiga <> '' then Params := Params + ' -Antiga "' + RemoveBackslashUnlessRoot(Antiga) + '"';
+  if Antiga <> '' then Params := Params + ' -Antiga "' + ParaLinha(Antiga) + '"';
   if ExpandConstant('{param:SEMWEBVIEW2|0}') = '1' then Params := Params + ' -SemWebView2';
 
   WizardForm.ProgressGauge.Min := 0;
@@ -347,6 +364,8 @@ begin
   Log('instalar.ps1 ' + Params);
   { O Exec espera o PowerShell; o timer atualiza a tela enquanto isso }
   Timer := SetTimer(0, 0, 500, CreateCallback(@LerStatus));
+  { Fica de fora: um % no nome da pasta do usuário do Windows seria lido pelo cmd como variável
+    (raríssimo; trocar o cmd por outra forma perderia a saída do uv e do ollama no registro). }
   Rodou := Exec(ExpandConstant('{cmd}'), '/c ""' + ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe') +
     '" ' + Params + ' > "' + Registro + '" 2>&1"', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
   KillTimer(0, Timer);
