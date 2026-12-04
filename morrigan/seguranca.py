@@ -38,6 +38,7 @@ _TABELA = {
     "modo_jogo": (L, B, B),
     "nao_perturbe": (L, B, B),
     "diagnostico": (L, B, B),
+    "primeiros_passos": (L, B, B),
     "reiniciar_morrigan": (L, B, B),
     # Memória (E3): nada é guardado sem "lembra que" ou um "sim".
     "memorizar": (L, C, B),

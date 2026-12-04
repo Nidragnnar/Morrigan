@@ -1,4 +1,5 @@
-"""Sobre a própria Morrigan: não me perturbe, repetir, voz, modo jogo, versão, diagnóstico, reiniciar, corvo e painel.
+"""Sobre a própria Morrigan: não me perturbe, repetir, voz, modo jogo, versão, diagnóstico, reiniciar, corvo,
+painel e primeiros passos.
 
 Quase tudo aqui mexe no núcleo (ctx.nucleo = a Morrigan rodando)."""
 
@@ -41,6 +42,9 @@ def _sobre_mim(t: str, original: str) -> Comando | None:
         return Comando("versao")
     if re.search(r"\bdiagnostic\w*\b|\bta tudo (?:bem|funcionando) com voce\b|\bteste (?:do|de) sistema\b|\bverific\w* (?:o )?sistema\b", t):
         return Comando("diagnostico")
+    if re.search(r"\bme ensin\w* a (?:te )?usar\b|\bcomo (?:eu )?(?:te uso|uso voce)\b|\bprimeiros passos\b"
+                 r"|\bo que (?:voce )?sabe fazer\b", t):
+        return Comando("primeiros_passos")
     if re.fullmatch(r"(?:se )?reinici\w*(?: (?:voce|a morrigan|morrigan|se))?|recarreg\w* (?:a )?configurac\w*", t):
         return Comando("reiniciar_morrigan")
     return None
@@ -72,6 +76,9 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
         return Evento("voz.ajustada", frase)
     if c.acao == "diagnostico":
         return n.diagnostico()
+    if c.acao == "primeiros_passos":
+        n.primeiros.rodar()
+        return ""
     if c.acao == "modo_jogo":
         if c.valor:
             n.jogo.ligar_manual()
@@ -102,6 +109,6 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
 
 
 ACOES = ("nao_perturbe", "repetir", "voz_ajuste", "modo_jogo", "versao", "diagnostico", "reiniciar_morrigan",
-         "corvo", "painel")
+         "corvo", "painel", "primeiros_passos")
 REGRAS = (Regra(130, _nao_perturbe), Regra(180, _sobre_mim))
 HABILIDADE = Habilidade("morrigan", ACOES, REGRAS, executar)
