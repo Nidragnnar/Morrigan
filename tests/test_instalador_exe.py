@@ -177,30 +177,87 @@ def test_antiga_antes_do_passo_1():
 
 # ---------------------------------------------------------------- Task 3: fechar a Morrigan
 
-def test_fechar_so_o_modulo_pedido():
+def _venv(pasta: Path) -> Path:
+    """Uma .venv de verdade (sem rede: usa o Python deste teste)."""
     import sys
+    subprocess.run(["uv", "venv", "-q", "--python", sys.executable, str(pasta / ".venv")], check=True,
+                   capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    return pasta / ".venv" / "Scripts" / "python.exe"
+
+
+def _morrigan_falsa(py: Path, marca: str) -> subprocess.Popen:
+    """Imita a Morrigan: "-m morrigan" que abre um filho "-m morrigan.corvo" (marca para achar os dois)."""
+    filho = f"import time; time.sleep(60)  # {marca}"
+    pai = (f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {filho!r}, '-m', 'morrigan.corvo']);"
+           f" time.sleep(60)  # {marca}")
+    return subprocess.Popen([str(py), "-c", pai, "-m", "morrigan"], creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def _vivos(marca: str) -> int:
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "(Get-CimInstance Win32_Process -Filter \"Name='python.exe' or Name='pythonw.exe'\" | "
+                        f"Where-Object {{ $_.CommandLine -like '*{marca}*' }} | Measure-Object).Count"],
+                       capture_output=True, encoding="utf-8", timeout=60, creationflags=subprocess.CREATE_NO_WINDOW)
+    return int(r.stdout.strip() or 0)
+
+
+def _fechar(*pastas: Path) -> subprocess.CompletedProcess:
+    args = ["-Pastas", "|".join(str(p) for p in pastas)] if pastas else []
+    return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                           str(FERR / "fechar_morrigan.ps1"), *args],
+                          capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+                          creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def _esperar(cond, segundos: float = 8) -> bool:
     import time
-    dorme = [sys.executable, "-c", "import time; time.sleep(60)"]
-    alvo = subprocess.Popen(dorme + ["-m", "morrigan_teste_fechar"], creationflags=subprocess.CREATE_NO_WINDOW)
-    outro = subprocess.Popen(dorme + ["-m", "morrigan_teste_outro"], creationflags=subprocess.CREATE_NO_WINDOW)
+    fim = time.monotonic() + segundos
+    while time.monotonic() < fim:
+        if cond():
+            return True
+        time.sleep(0.2)
+    return cond()
+
+
+def test_fechar_so_a_da_pasta(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    pa, pb = _morrigan_falsa(_venv(a), "marcaFecharA"), _morrigan_falsa(_venv(b), "marcaFecharB")
     try:
-        time.sleep(1)
-        # Nunca com o módulo padrão aqui: fecharia a sua Morrigan de verdade.
-        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
-                            str(FERR / "fechar_morrigan.ps1"), "-Modulo", "morrigan_teste_fechar"],
-                           capture_output=True, encoding="utf-8", errors="replace", timeout=60,
-                           creationflags=subprocess.CREATE_NO_WINDOW)
+        # pai e filho, cada um com o "lançador" da .venv e o Python de base: 4 processos por pasta
+        assert _esperar(lambda: _vivos("marcaFecharA") >= 4 and _vivos("marcaFecharB") >= 4)
+        r = _fechar(a)
         assert r.returncode == 0, r.stderr
-        for _ in range(50):
-            if alvo.poll() is not None:
-                break
-            time.sleep(0.1)
-        assert alvo.poll() is not None
-        assert outro.poll() is None
+        assert _esperar(lambda: _vivos("marcaFecharA") == 0)
+        assert _vivos("marcaFecharB") >= 4 and pb.poll() is None
     finally:
-        for p in (alvo, outro):
+        for p in (pa, pb):
             if p.poll() is None:
                 p.kill()
+        _fechar(a, b)
+
+
+def test_fechar_sem_pastas_nao_fecha_nada(tmp_path):
+    a = tmp_path / "a"
+    pa = _morrigan_falsa(_venv(a), "marcaSemPastas")
+    try:
+        assert _esperar(lambda: _vivos("marcaSemPastas") >= 4)
+        r = _fechar()
+        assert r.returncode == 0, r.stderr
+        import time
+        time.sleep(1)
+        assert _vivos("marcaSemPastas") >= 4
+    finally:
+        _fechar(a)
+        if pa.poll() is None:
+            pa.kill()
+
+
+def test_iss_fecha_so_as_pastas_certas():
+    s = _iss()
+    prep = s.split("function PrepareToInstall", 1)[1].split("\nend;", 1)[0]
+    unins = s.split("function InitializeUninstall", 1)[1].split("\nend;", 1)[0]
+    assert "{app}" in prep and "PastaAntiga" in prep and "-Pastas" in s
+    assert "{app}" in unins
 
 
 # ---------------------------------------------------------------- Task 4: script do Inno e gerar_exe

@@ -1,17 +1,36 @@
 ﻿<#
 Fecha a Morrigan aberta (e o corvo e o painel) antes de atualizar ou desinstalar.
-Só pega python/pythonw rodando "-m morrigan" ou "-m morrigan.algo". Sai com 0 mesmo sem achar nada.
--Modulo: outro nome de módulo (os testes usam um falso, para nunca fechar a Morrigan de verdade).
+-Pastas "a|b": só a Morrigan que roda pela .venv dessas pastas, com todos os processos filhos dela
+(o Python de base, o corvo, o painel). Uma Morrigan de outra pasta continua aberta.
+Sem -Pastas não fecha nada. Sai sempre com 0.
 #>
-param([string] $Modulo = 'morrigan')
+param([string[]] $Pastas = @())
 $ErrorActionPreference = 'Continue'
-$padrao = '-m\s+' + [regex]::Escape($Modulo) + '(\.\S+)?(\s|$)'
-$alvos = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' or Name='pythonw.exe'" |
-    Where-Object { $_.CommandLine -and $_.CommandLine -match $padrao })
-foreach ($p in $alvos) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+# Separadas por "|" (não existe em nome de pasta; o -File do PowerShell não passa listas).
+$bases = @($Pastas | ForEach-Object { $_ -split '\|' } | Where-Object { $_.Trim('" ') } | ForEach-Object {
+    ([IO.Path]::GetFullPath($_.Trim('"'))).TrimEnd('\') + '\.venv\' })
+if (-not $bases) { exit 0 }
+
+$todos = @(Get-CimInstance Win32_Process)
+$raizes = @($todos | Where-Object {
+    $exe = $_.ExecutablePath
+    $_.CommandLine -match '-m\s+morrigan(\.\S+)?(\s|$)' -and $exe -and
+        @($bases | Where-Object { $exe.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
+})
+# Os filhos, netos... (o lançador da .venv abre o Python de base, que abre o corvo e o painel)
+$alvos = @{}
+$fila = New-Object Collections.Queue
+foreach ($r in $raizes) { $fila.Enqueue([int]$r.ProcessId) }
+while ($fila.Count -gt 0) {
+    $id = $fila.Dequeue()
+    if ($alvos.ContainsKey($id)) { continue }
+    $alvos[$id] = $true
+    foreach ($f in $todos | Where-Object { $_.ParentProcessId -eq $id }) { $fila.Enqueue([int]$f.ProcessId) }
+}
+foreach ($id in $alvos.Keys) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
 # Espera até 5 s os processos sumirem (o Windows solta os arquivos da .venv).
 for ($i = 0; $i -lt 50; $i++) {
-    if (-not ($alvos | Where-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })) { break }
+    if (-not ($alvos.Keys | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })) { break }
     Start-Sleep -Milliseconds 100
 }
 exit 0
