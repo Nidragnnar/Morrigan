@@ -7,11 +7,22 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.2**
+Versão atual: **0.4.3**
+
+## Novidades da 0.4.3
+
+- **Voz com acento no nome do usuário:** quem tem acento na pasta (ex.: usuário "João") tinha a Morrigan
+  fechando ao falar; agora as duas vozes funcionam.
+- **Botão Cancelar** durante os downloads do instalador; rodar de novo continua de onde parou.
+- **Atualizar fecha só a Morrigan instalada:** o navegador ou o documento que ela abriu por voz continuam
+  abertos, e uma Morrigan de outra pasta também.
+- Se a instalação parar, a mensagem diz em que passo e o motivo.
+- Desinstalar só tira os atalhos da área de trabalho e de Inicializar que abrem esta Morrigan, e só depois
+  do "Tem certeza?".
 
 ## Novidades da 0.4.2
 
-- **Instalador `.exe`:** baixe o `Morrigan-Setup-0.4.2.exe` e dê dois cliques. As perguntas (voz, placa de
+- **Instalador `.exe`:** baixe o `Morrigan-Setup` e dê dois cliques. As perguntas (voz, placa de
   vídeo, cidade) aparecem em janelas, a tela mostra o passo e o tempo dos downloads, e a Morrigan fica no
   Menu Iniciar.
 - **Atualizar é rodar o `.exe` novo:** ele fecha a Morrigan, troca o programa e não pergunta de novo; memórias,
