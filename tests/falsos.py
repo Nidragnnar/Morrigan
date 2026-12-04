@@ -92,7 +92,7 @@ class CerebroFalso:
     def tarefa(self, instrucao, texto):
         return texto
 
-    def modo_jogo(self, ligar, leve=""):
+    def modo_jogo(self, ligar, leve="", medio="", jogo=True):
         self.modelo = leve if ligar else "falso"
         return self.modelo
 

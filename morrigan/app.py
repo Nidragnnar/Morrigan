@@ -221,8 +221,8 @@ class Morrigan:
         except Exception:
             partes.append("Internet: sem conexão. Pesquisa, clima, cotações e notícias não vão funcionar.")
         partes.append(f"Lembretes ativos: {len(self.executor.agenda.listar())}.")
-        if getattr(self, "jogo", None) and self.jogo.ativo:
-            partes.append(f"Modo jogo ligado ({self.jogo.motivo}): conversas usam {self.cerebro.modelo}.")
+        if getattr(self, "jogo", None):
+            partes.append(f"Cérebro em uso: {self.jogo.explicar()}.")
         return " ".join(partes)
 
     def reiniciar(self, abrir_painel: bool = False) -> None:

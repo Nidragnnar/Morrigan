@@ -76,22 +76,22 @@ class _CerebroDoJogo:
         self.modelo = Config().ollama_modelo
         self.trocas, self.aquecidas = [], 0
 
-    def modo_jogo(self, ligar, leve):
-        self.trocas.append(ligar)
-        self.modelo = leve if ligar else Config().ollama_modelo
+    def modo_jogo(self, ligar, leve, medio="", jogo=True):
+        self.trocas.append((ligar, jogo) if ligar else (False, None))
+        self.modelo = (leve if jogo else medio) if ligar else Config().ollama_modelo
         return self.modelo
 
     def aquecer(self):
         self.aquecidas += 1
 
 
-def _controlador(sinal, agora=None):
+def _controlador(sinal, agora=None, outros=GB):
     import threading
 
     from morrigan.jogo import ControladorJogo, MemoriaPlaca
     cerebro, mudancas = _CerebroDoJogo(), []
     ctrl = ControladorJogo(Config(), cerebro, threading.Lock(), ao_mudar=lambda lig, mod: mudancas.append(lig),
-                           verificar=lambda lista: sinal[0], memoria=lambda: MemoriaPlaca(outros_na_placa=GB),
+                           verificar=lambda lista: sinal[0], memoria=lambda: MemoriaPlaca(outros_na_placa=outros),
                            total=lambda: 8 * GB, relogio=lambda: agora[0] if agora else 0.0,
                            em_fundo=lambda f: f())
     return ctrl, cerebro, mudancas
@@ -101,7 +101,7 @@ def test_controlador_entra_com_placa_cheia():
     ctrl, cerebro, mudancas = _controlador(["placa cheia"])
     ctrl.passo()
     assert ctrl.ativo and ctrl.motivo == "placa cheia"
-    assert cerebro.trocas == [True] and mudancas == [True]
+    assert cerebro.trocas == [(True, False)] and mudancas == [True]
 
 
 def test_controlador_nao_aquece_o_grande_se_comeca_em_jogo():
@@ -183,3 +183,103 @@ def test_cerebro_sem_medio_fica_como_hoje(monkeypatch, medio, instalados):
     c.modo_jogo(False)
     c, _ = _cerebro(monkeypatch, [m for m in instalados if m != "qwen3:1.7b"])
     assert c.modo_jogo(True, "qwen3:1.7b", medio, jogo=False) == "qwen3:8b (só processador)"
+
+
+# ---------- Regime: placa cheia (médio) x jogo (leve) ----------
+
+PLACA = "placa cheia (1.3 GB do cérebro na RAM comum)"
+
+
+def test_controlador_placa_cheia_usa_regime_placa():
+    ctrl, cerebro, _ = _controlador([PLACA])
+    ctrl.passo()
+    assert cerebro.trocas == [(True, False)] and ctrl.ativo and not ctrl.jogando
+
+
+def test_controlador_jogo_durante_placa_cheia_troca_na_hora():
+    sinal = [PLACA]
+    ctrl, cerebro, mudancas = _controlador(sinal, outros=4 * GB)
+    ctrl.passo()
+    sinal[0] = "jogo aberto: javaw"
+    ctrl.passo()
+    assert cerebro.trocas[-1] == (True, True) and ctrl.jogando and ctrl.motivo == "jogo aberto: javaw"
+    assert len(mudancas) == 2
+    ctrl.passo()  # segue o jogo: nada muda
+    assert len(cerebro.trocas) == 2
+
+
+def test_controlador_fim_do_jogo_volta_ao_medio_depois_de_2_checagens():
+    sinal = ["jogo aberto: javaw"]
+    ctrl, cerebro, _ = _controlador(sinal, outros=4 * GB)
+    ctrl.passo()
+    assert cerebro.trocas == [(True, True)]
+    sinal[0] = ""
+    ctrl.passo()
+    assert len(cerebro.trocas) == 1
+    ctrl.passo()
+    assert cerebro.trocas[-1] == (True, False) and ctrl.ativo
+    assert ctrl.motivo.startswith("placa cheia") and not ctrl.jogando
+
+
+def test_controlador_tela_cheia_piscando_nao_troca():
+    sinal = ["app em tela cheia"]
+    ctrl, cerebro, _ = _controlador(sinal, outros=4 * GB)
+    ctrl.passo()
+    for i in range(6):
+        sinal[0] = "" if i % 2 == 0 else "app em tela cheia"
+        ctrl.passo()
+    assert cerebro.trocas == [(True, True)]
+
+
+def test_controlador_pedido_e_regime_jogo():
+    ctrl, cerebro, _ = _controlador([PLACA], outros=4 * GB)
+    ctrl.passo()
+    ctrl.ligar_manual()
+    assert cerebro.trocas[-1] == (True, True) and ctrl.motivo == "pedido" and ctrl.jogando
+
+
+@pytest.mark.parametrize("sinal, esperado", [
+    ([""], ["grande", "qwen3:8b"]),
+    ([PLACA], ["médio", "qwen3:4b", "placa de vídeo está cheia"]),
+    (["jogo aberto: javaw"], ["leve", "qwen3:1.7b", "jogando", "javaw"]),
+])
+def test_explicar(sinal, esperado):
+    ctrl, _, _ = _controlador(sinal, outros=4 * GB)
+    ctrl.passo()
+    texto = ctrl.explicar()
+    assert all(e in texto for e in esperado), texto
+
+
+def test_explicar_grande_no_processador():
+    ctrl, cerebro, _ = _controlador(["jogo aberto: javaw"], outros=4 * GB)
+    ctrl.passo()
+    cerebro.modelo, cerebro.so_processador = "qwen3:8b", True
+    assert "grande" in ctrl.explicar() and "processador" in ctrl.explicar()
+
+
+def _morrigan_na_placa_cheia(tmp_path):
+    from tests.falsos import montar_morrigan
+    m = montar_morrigan(Config(), tmp_path)
+    m.jogo.modo.ativo, m.jogo.modo.motivo = True, PLACA
+    m.cerebro.modelo = m.cfg.ollama_modelo_medio
+    return m
+
+
+def test_diagnostico_diz_o_cerebro(tmp_path, monkeypatch):
+    import httpx
+
+    def sem_internet(*a, **k):
+        raise httpx.ConnectError("teste")
+    monkeypatch.setattr(httpx, "get", sem_internet)
+    m = _morrigan_na_placa_cheia(tmp_path)
+    m.mic.funcionando, m.mic.dispositivo = True, "teste"
+    texto = m.diagnostico()
+    assert "Cérebro em uso: médio (qwen3:4b), porque a placa de vídeo está cheia" in texto
+
+
+def test_painel_diz_o_cerebro(tmp_path, monkeypatch):
+    from morrigan.painel_atendente import Atendente
+    monkeypatch.setattr(Atendente, "_ollama", lambda self: True)
+    a = Atendente(_morrigan_na_placa_cheia(tmp_path))
+    texto = a.atender({"pedido": "diagnostico", "id": 1})["dados"]["servicos"]["ollama"]["texto"]
+    assert "médio (qwen3:4b)" in texto

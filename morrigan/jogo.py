@@ -254,6 +254,7 @@ class ControladorJogo:
 
     INTERVALO = 15
     PAUSA_MANUAL = 30 * 60  # "sai do modo jogo": não religa sozinho por 30 min
+    CONFIRMAR_FIM_DO_JOGO = 2  # checagens seguidas sem jogo para voltar do leve ao médio
 
     def __init__(self, cfg, cerebro, trava, ao_mudar=lambda ligado, modelo: None,
                  pode_aquecer=lambda: True, verificar=verificar, memoria=memoria_placa,
@@ -270,6 +271,7 @@ class ControladorJogo:
         self.pausa_ate = -1e9
         self.tamanho_cerebro = 6 * 2**30  # atualizado quando o Ollama informa
         self._total_placa: int | None = None
+        self._sem_jogo = 0              # checagens seguidas sem jogo, ainda no modo jogo
         self._parar = threading.Event()
 
     @property
@@ -285,15 +287,18 @@ class ControladorJogo:
         """Jogo de verdade (jogo aberto, tela cheia ou pedido), não só a placa sem espaço para o cérebro."""
         return self.modo.ativo and not self.modo.motivo.startswith("placa cheia")
 
-    def aplicar(self, ligar: bool, motivo: str = "") -> str:
+    def aplicar(self, ligar: bool, motivo: str = "", jogo: bool = True) -> str:
+        """Liga (jogo=True: leve; jogo=False, placa cheia: médio) ou desliga (grande)."""
         with self.trava:
-            modelo = self.cerebro.modo_jogo(ligar, self.cfg.jogo_modelo_leve)
+            modelo = self.cerebro.modo_jogo(ligar, self.cfg.jogo_modelo_leve, self.cfg.ollama_modelo_medio, jogo)
         log.info("modo jogo %s%s -> cérebro: %s", "ligado" if ligar else "desligado",
                  f" ({motivo})" if motivo else "", modelo)
         eventos.canal.publicar("assistant.game_mode_changed", ligado=ligar)
         self.ao_mudar(ligar, modelo)
-        if not ligar and self.pode_aquecer():
-            self._em_fundo(self.cerebro.aquecer)  # pronto para a próxima conversa
+        # Pronto para a próxima conversa: o grande ao sair, o médio (que faz ações) na placa cheia.
+        medio = ligar and not jogo and modelo == self.cfg.ollama_modelo_medio
+        if (not ligar or medio) and self.pode_aquecer():
+            self._em_fundo(self.cerebro.aquecer)
         return modelo
 
     def passo(self) -> None:
@@ -310,9 +315,43 @@ class ControladorJogo:
         # A conta "cabe" é pessimista (o Windows tira coisas do Edge/papel de parede para
         # abrir espaço): serve só para ajudar a SAIR do modo jogo, nunca para entrar.
         cabe = cabe_o_cerebro(m.outros_na_placa, self.tamanho_cerebro, self._total_placa)
+        jogo_agora = bool(motivo) and not motivo.startswith("placa cheia")
         acao = self.modo.atualizar(motivo, cabe, m.outros_na_placa, agora)
         if acao:
-            self.aplicar(acao == "entrar", motivo)
+            self._sem_jogo = 0
+            self.aplicar(acao == "entrar", motivo, jogo_agora)
+        elif self.modo.ativo:
+            self._trocar_regime(motivo, jogo_agora)
+
+    def _trocar_regime(self, motivo: str, jogo_agora: bool) -> None:
+        """Já no modo jogo: placa cheia -> jogo na hora; jogo -> placa cheia só depois de confirmar."""
+        if jogo_agora:
+            self._sem_jogo = 0
+            if not self.jogando:
+                self.modo.motivo = motivo
+                self.aplicar(True, motivo, jogo=True)
+            return
+        if not self.jogando:
+            return
+        self._sem_jogo += 1
+        if self._sem_jogo >= self.CONFIRMAR_FIM_DO_JOGO:
+            self._sem_jogo = 0
+            self.modo.motivo = "placa cheia (depois do jogo)"
+            self.aplicar(True, self.modo.motivo, jogo=False)
+
+    def explicar(self) -> str:
+        """Qual cérebro está em uso e por quê (diagnóstico por voz e no painel)."""
+        modelo = self.cerebro.modelo
+        nome = {self.cfg.jogo_modelo_leve: "leve", self.cfg.ollama_modelo_medio: "médio",
+                self.cfg.ollama_modelo: "grande"}.get(modelo, "")
+        texto = f"{nome} ({modelo})" if nome else modelo
+        if getattr(self.cerebro, "so_processador", False):
+            texto += " só no processador"
+        if not self.modo.ativo:
+            return texto
+        if self.jogando:
+            return f"{texto}, porque você está jogando ({self.modo.motivo})"
+        return f"{texto}, porque a placa de vídeo está cheia"
 
     def _passo_seguro(self) -> None:
         try:
@@ -339,9 +378,9 @@ class ControladorJogo:
 
     def ligar_manual(self) -> None:
         self.forcado = True
-        if not self.modo.ativo:
+        if not self.jogando:
             self.modo.ativo, self.modo.motivo = True, "pedido"
-            self.aplicar(True, "pedido")
+            self.aplicar(True, "pedido", jogo=True)
 
     def desligar_manual(self) -> None:
         self.forcado = False
