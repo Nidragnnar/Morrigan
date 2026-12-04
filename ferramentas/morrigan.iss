@@ -42,6 +42,11 @@ Name: "iniciar"; Description: "Iniciar com o Windows"; Flags: unchecked
 Source: "{#Pacote}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#Pacote}\ferramentas\fechar_morrigan.ps1"; Flags: dontcopy
 
+[InstallDelete]
+; Atualização: as pastas do programa vêm inteiras de novo (nada de arquivo de versão velha). Não há dados nelas.
+Type: filesandordirs; Name: "{app}\morrigan"
+Type: filesandordirs; Name: "{app}\ferramentas"
+
 [UninstallDelete]
 ; Só o que o programa baixou ou gerou; os dados ficam (a não ser que a pessoa peça).
 Type: filesandordirs; Name: "{app}\.venv"
@@ -51,8 +56,9 @@ Type: filesandordirs; Name: "{app}\morrigan"
 Type: filesandordirs; Name: "{app}\ferramentas"
 Type: files; Name: "{app}\morrigan.ico"
 Type: files; Name: "{userprograms}\Morrigan.lnk"
-Type: files; Name: "{userdesktop}\Morrigan.lnk"
-Type: files; Name: "{userstartup}\Morrigan.lnk"
+; Cópia dos dados de voz que a Morrigan faz quando a pasta tem acento (o espeak-ng não abre)
+Type: filesandordirs; Name: "{commonappdata}\Morrigan\espeak"
+Type: dirifempty; Name: "{commonappdata}\Morrigan"
 
 [Run]
 Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "-m morrigan"; WorkingDir: "{app}"; Description: "Abrir a Morrigan agora"; Flags: postinstall nowait skipifsilent; Check: InstalouBem
@@ -70,10 +76,14 @@ var
   PaginaAntiga: TInputDirWizardPage;
   PaginaCidade: TInputQueryWizardPage;
   Barra: TNewProgressBar;
+  BotaoCancelar: TNewButton;
+  PidPs, CancelarApos: Integer;
+  InicioRun: DWORD;
+  Cancelado: Boolean;
   ArqStatus, Avisos, ErroTexto: String;
   PassoAtual: Integer;
   InicioPasso: DWORD;
-  Rodou, Sucesso, ApagarDados, JaMarcouIniciar: Boolean;
+  Rodou, Sucesso, ApagarDados, JaMarcouIniciar, Fim: Boolean;
 
 { ---------------------------------------------------------------- respostas já dadas }
 
@@ -140,6 +150,87 @@ begin
   Result := Sucesso;
 end;
 
+{ ---------------------------------------------------------------- andamento do instalar.ps1 }
+
+procedure AtualizarStatus;
+var
+  Linhas: TArrayOfString;
+  I, P, N, Novo, Minutos: Integer;
+  Campo, Resto, Texto: String;
+begin
+  if not LoadStringsFromFile(ArqStatus, Linhas) then exit;
+  Avisos := '';
+  Novo := PassoAtual;
+  Texto := '';
+  for I := 0 to GetArrayLength(Linhas) - 1 do begin
+    P := Pos('|', Linhas[I]);
+    if P = 0 then continue;
+    Campo := Copy(Linhas[I], 1, P - 1);
+    Resto := Copy(Linhas[I], P + 1, MaxInt);
+    if Campo = 'pid' then
+      PidPs := StrToIntDef(Resto, 0)
+    else if Campo = 'aviso' then
+      Avisos := Avisos + Resto + #13#10
+    else if Campo = 'erro' then
+      ErroTexto := Resto
+    else if Campo = 'fim' then
+      Fim := True
+    else begin
+      N := StrToIntDef(Campo, 0);
+      if N > 0 then begin
+        Novo := N;
+        Texto := Copy(Resto, Pos('|', Resto) + 1, MaxInt);
+      end;
+    end;
+  end;
+  if Novo <> PassoAtual then begin
+    PassoAtual := Novo;
+    InicioPasso := GetTickCount;
+  end;
+  if PassoAtual = 0 then exit;
+  WizardForm.StatusLabel.Caption := 'Passo ' + IntToStr(PassoAtual) + ' de 9: ' + Texto;
+  WizardForm.ProgressGauge.Position := PassoAtual - 1;
+  Minutos := (GetTickCount - InicioPasso) div 60000;
+  if Minutos >= 1 then
+    WizardForm.FilenameLabel.Caption := 'há ' + IntToStr(Minutos) + ' min — isto pode levar até 40 minutos'
+  else
+    WizardForm.FilenameLabel.Caption := '';
+end;
+
+{ ---------------------------------------------------------------- cancelar }
+
+{ O instalar.ps1 já acabou (fim| ou erro| no status)? }
+function Terminou: Boolean;
+begin
+  AtualizarStatus;
+  Result := Fim or (ErroTexto <> '');
+end;
+
+{ Encerra o PowerShell e tudo o que ele abriu (uv, downloads, instaladores); rodar de novo continua }
+procedure Cancelar(Perguntar: Boolean);
+var
+  Codigo: Integer;
+begin
+  if Cancelado or (PidPs = 0) then exit;
+  if Perguntar and (MsgBox('Cancelar a instalação?' + #13#10#13#10 +
+      'Rode o instalador de novo depois para continuar de onde parou.',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES) then exit;
+  { Com a pergunta aberta o PowerShell pode ter terminado: aí não há o que cancelar }
+  if Terminou then exit;
+  Cancelado := True;
+  Log('Cancelado no passo ' + IntToStr(PassoAtual));
+  BotaoCancelar.Enabled := False;
+  WizardForm.StatusLabel.Caption := 'Cancelando...';
+  { O filtro evita derrubar outro programa que tenha ganhado o mesmo número de processo }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/FI "IMAGENAME eq powershell.exe" /PID ' + IntToStr(PidPs) + ' /T /F',
+    '', SW_HIDE, ewNoWait, Codigo);
+end;
+
+procedure BotaoCancelarClick(Sender: TObject);
+begin
+  Cancelar(True);
+end;
+
 { ---------------------------------------------------------------- páginas }
 
 procedure InitializeWizard;
@@ -183,6 +274,17 @@ begin
   Barra.Height := ScaleY(10);
   Barra.Style := npbstMarquee;
   Barra.Visible := False;
+
+  { Cancelar enquanto o PowerShell roda (o Cancelar do próprio assistente fica desligado nessa hora) }
+  BotaoCancelar := TNewButton.Create(WizardForm);
+  BotaoCancelar.Parent := WizardForm.InstallingPage;
+  BotaoCancelar.Caption := 'Cancelar';
+  BotaoCancelar.Width := ScaleX(90);
+  BotaoCancelar.Height := WizardForm.CancelButton.Height;
+  BotaoCancelar.Left := Barra.Left + Barra.Width - BotaoCancelar.Width;
+  BotaoCancelar.Top := Barra.Top + Barra.Height + ScaleY(16);
+  BotaoCancelar.OnClick := @BotaoCancelarClick;
+  BotaoCancelar.Visible := False;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -201,7 +303,8 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if (CurPageID = PaginaAntiga.ID) and not FileExists(AddBackslash(PaginaAntiga.Values[0]) + 'morrigan\__init__.py') then begin
+  if (CurPageID = PaginaAntiga.ID) and ((Trim(PaginaAntiga.Values[0]) = '') or
+     not FileExists(AddBackslash(PaginaAntiga.Values[0]) + 'morrigan\__init__.py')) then begin
     MsgBox('Essa pasta não parece ser da Morrigan (falta a pasta "morrigan" lá dentro). Escolha a pasta onde você descompactou o zip.', mbError, MB_OK);
     Result := False;
   end;
@@ -209,68 +312,48 @@ end;
 
 { ---------------------------------------------------------------- fechar a Morrigan aberta }
 
-procedure FecharMorrigan(Script: String);
+{ Só a Morrigan que roda pela .venv destas pastas (separadas por "|"); a de outra pasta fica aberta.
+  A pasta da instalação vai por último: nunca termina em barra, que escaparia a aspa. }
+procedure FecharMorrigan(Script, Pastas: String);
 var
   Codigo: Integer;
 begin
   if FileExists(Script) then
     Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-      '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+      '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -Pastas "' + Pastas + '"', '', SW_HIDE,
+      ewWaitUntilTerminated, Codigo);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   ExtractTemporaryFile('fechar_morrigan.ps1');
-  FecharMorrigan(ExpandConstant('{tmp}\fechar_morrigan.ps1'));
-  Result := '';
-end;
-
-{ ---------------------------------------------------------------- andamento do instalar.ps1 }
-
-procedure AtualizarStatus;
-var
-  Linhas: TArrayOfString;
-  I, P, N, Novo, Minutos: Integer;
-  Campo, Resto, Texto: String;
-begin
-  if not LoadStringsFromFile(ArqStatus, Linhas) then exit;
-  Avisos := '';
-  Novo := PassoAtual;
-  Texto := '';
-  for I := 0 to GetArrayLength(Linhas) - 1 do begin
-    P := Pos('|', Linhas[I]);
-    if P = 0 then continue;
-    Campo := Copy(Linhas[I], 1, P - 1);
-    Resto := Copy(Linhas[I], P + 1, MaxInt);
-    if Campo = 'aviso' then
-      Avisos := Avisos + Resto + #13#10
-    else if Campo = 'erro' then
-      ErroTexto := Resto
-    else begin
-      N := StrToIntDef(Campo, 0);
-      if N > 0 then begin
-        Novo := N;
-        Texto := Copy(Resto, Pos('|', Resto) + 1, MaxInt);
-      end;
-    end;
-  end;
-  if Novo <> PassoAtual then begin
-    PassoAtual := Novo;
-    InicioPasso := GetTickCount;
-  end;
-  if PassoAtual = 0 then exit;
-  WizardForm.StatusLabel.Caption := 'Passo ' + IntToStr(PassoAtual) + ' de 9: ' + Texto;
-  WizardForm.ProgressGauge.Position := PassoAtual - 1;
-  Minutos := (GetTickCount - InicioPasso) div 60000;
-  if Minutos >= 1 then
-    WizardForm.FilenameLabel.Caption := 'há ' + IntToStr(Minutos) + ' min — isto pode levar até 40 minutos'
+  if PastaAntiga <> '' then
+    FecharMorrigan(ExpandConstant('{tmp}\fechar_morrigan.ps1'), PastaAntiga + '|' + ExpandConstant('{app}'))
   else
-    WizardForm.FilenameLabel.Caption := '';
+    FecharMorrigan(ExpandConstant('{tmp}\fechar_morrigan.ps1'), ExpandConstant('{app}'));
+  Result := '';
 end;
 
 procedure LerStatus(Janela, Mensagem, Evento, Tempo: LongWord);
 begin
   AtualizarStatus;
+  { Só para a Sandbox: /CANCELARTESTE=segundos cancela sozinho }
+  if (CancelarApos > 0) and (GetTickCount - InicioRun > CancelarApos) then Cancelar(False);
+end;
+
+{ Barra no fim escaparia a aspa que fecha o valor na linha do PowerShell }
+function SemBarraFinal(S: String): String;
+begin
+  Result := Trim(S);
+  while (Length(Result) > 0) and (Result[Length(Result)] = '\') do
+    Result := Copy(Result, 1, Length(Result) - 1);
+end;
+
+{ Pasta para a linha de comando: a raiz (D:\) vira D:\. para não terminar em barra }
+function ParaLinha(Pasta: String): String;
+begin
+  Result := RemoveBackslashUnlessRoot(Pasta);
+  if (Length(Result) > 0) and (Result[Length(Result)] = '\') then Result := Result + '.';
 end;
 
 function SemAspas(S: String): String;
@@ -326,9 +409,10 @@ begin
       Cidade := Trim(PaginaCidade.Values[0]);
     end;
     Params := Params + ' -Voz ' + Voz + ' -Modelo ' + Modelo;
-    if SemAspas(Cidade) <> '' then Params := Params + ' -Cidade "' + SemAspas(Cidade) + '"';
+    Cidade := SemBarraFinal(SemAspas(Cidade));
+    if Cidade <> '' then Params := Params + ' -Cidade "' + Cidade + '"';
   end;
-  if Antiga <> '' then Params := Params + ' -Antiga "' + RemoveBackslashUnlessRoot(Antiga) + '"';
+  if Antiga <> '' then Params := Params + ' -Antiga "' + ParaLinha(Antiga) + '"';
   if ExpandConstant('{param:SEMWEBVIEW2|0}') = '1' then Params := Params + ' -SemWebView2';
 
   WizardForm.ProgressGauge.Min := 0;
@@ -337,16 +421,27 @@ begin
   WizardForm.StatusLabel.Caption := 'Preparando...';
   WizardForm.FilenameLabel.Caption := '';
   Barra.Visible := True;
+  BotaoCancelar.Visible := True;
   PassoAtual := 0;
+  PidPs := 0;
+  Fim := False;
+  CancelarApos := StrToIntDef(ExpandConstant('{param:CANCELARTESTE|0}'), 0) * 1000;
+  InicioRun := GetTickCount;
   Log('instalar.ps1 ' + Params);
   { O Exec espera o PowerShell; o timer atualiza a tela enquanto isso }
   Timer := SetTimer(0, 0, 500, CreateCallback(@LerStatus));
+  { Fica de fora: um % no nome da pasta do usuário do Windows seria lido pelo cmd como variável
+    (raríssimo; trocar o cmd por outra forma perderia a saída do uv e do ollama no registro). }
   Rodou := Exec(ExpandConstant('{cmd}'), '/c ""' + ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe') +
     '" ' + Params + ' > "' + Registro + '" 2>&1"', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
   KillTimer(0, Timer);
   Barra.Visible := False;
+  BotaoCancelar.Visible := False;
   AtualizarStatus;
+  { Morto pelo taskkill sai com 1: código 0 é porque terminou de verdade }
   Sucesso := Rodou and (Codigo = 0);
+  if Cancelado and not Sucesso then
+    ErroTexto := 'A instalação foi cancelada. Rode o instalador de novo para continuar de onde parou.';
   Log('instalar.ps1 terminou com o código ' + IntToStr(Codigo));
   if Sucesso then begin
     WizardForm.ProgressGauge.Position := 9;
@@ -354,7 +449,7 @@ begin
   end else begin
     if ErroTexto = '' then ErroTexto := 'O instalador parou no passo ' + IntToStr(PassoAtual) + ' de 9.';
     Log('Falhou: ' + ErroTexto);
-    if not WizardSilent then
+    if not WizardSilent and not Cancelado then
       if MsgBox('Não consegui terminar a instalação.' + #13#10#13#10 + ErroTexto + #13#10#13#10 +
                 'Feche, abra de novo e rode o instalador outra vez (ele continua de onde parou).' + #13#10#13#10 +
                 'Abrir o registro da instalação?', mbError, MB_YESNO) = IDYES then
@@ -392,10 +487,26 @@ end;
 
 { ---------------------------------------------------------------- desinstalação }
 
-function InitializeUninstall: Boolean;
+{ Texto entre aspas simples para o PowerShell }
+function Ps(S: String): String;
 begin
-  FecharMorrigan(ExpandConstant('{app}\ferramentas\fechar_morrigan.ps1'));
-  Result := True;
+  Result := S;
+  StringChangeEx(Result, '''', '''''', True);
+  Result := '''' + Result + '''';
+end;
+
+{ Fecha a Morrigan desta pasta e tira os atalhos da área de trabalho e de Inicializar só se abrem esta
+  Morrigan (podem ser de uma do zip). Roda depois do "Tem certeza?", com a pasta ferramentas ainda lá. }
+procedure FecharETirarAtalhos;
+var
+  Codigo: Integer;
+begin
+  FecharMorrigan(ExpandConstant('{app}\ferramentas\fechar_morrigan.ps1'), ExpandConstant('{app}'));
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -ExecutionPolicy Bypass -Command ". ' + Ps(ExpandConstant('{app}\ferramentas\instalar_funcoes.ps1')) +
+    '; Limpar-AtalhosAntigos ' + Ps(ExpandConstant('{app}')) + ' @(' +
+    Ps(ExpandConstant('{userdesktop}\Morrigan.lnk')) + ', ' + Ps(ExpandConstant('{userstartup}\Morrigan.lnk')) + ')"',
+    '', SW_HIDE, ewWaitUntilTerminated, Codigo);
 end;
 
 procedure ApagarPadrao(Padrao: String);
@@ -405,11 +516,13 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usUninstall then
+  if CurUninstallStep = usUninstall then begin
+    FecharETirarAtalhos;
     ApagarDados := (ExpandConstant('{param:APAGARDADOS|0}') = '1') or
       (not UninstallSilent and (MsgBox('Apagar também as suas memórias, lembretes, histórico e ajustes?' + #13#10#13#10 +
         'Se escolher Não, eles ficam na pasta ' + ExpandConstant('{app}') + ' para quando você instalar de novo.',
         mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES));
+  end;
   if CurUninstallStep = usPostUninstall then begin
     if ApagarDados then begin
       ApagarPadrao('memoria.json*');

@@ -34,10 +34,14 @@ Set-Location $Raiz
 . "$PSScriptRoot\instalar_funcoes.ps1"
 $local = Join-Path $Raiz 'config.local.toml'
 
-function Passo($n, $msg) { Write-Host ""; Write-Host "[$n/9] $msg" -ForegroundColor Cyan; Escrever-Status $Status "$n|9|$msg" }
+function Passo($n, $msg) { $script:passo = $n; Write-Host ""; Write-Host "[$n/9] $msg" -ForegroundColor Cyan; Escrever-Status $Status "$n|9|$msg" }
 function Ok($msg)        { Write-Host "      $msg" -ForegroundColor Green }
 function Aviso($msg)     { Write-Host "      $msg" -ForegroundColor Yellow; Escrever-Status $Status "aviso|$msg" }
 function Falha($msg)     { Write-Host ""; Write-Host "ERRO: $msg" -ForegroundColor Red; Escrever-Status $Status "erro|$msg"; throw $msg }
+
+# Qualquer erro que não passou pelo Falha (internet caiu, disco cheio...) chega à tela com o passo.
+$script:passo = 0
+trap { Erro-Inesperado $Status $script:passo $_.Exception.Message; break }
 
 # Única pergunta no console; o instalador .exe nunca chega aqui.
 function Perguntar($texto) {
@@ -64,6 +68,8 @@ Write-Host "  Assistente de voz que roda no seu PC" -ForegroundColor Magenta
 Write-Host "=========================================" -ForegroundColor Magenta
 Write-Host "Vai baixar uns 7 GB no total (a maior parte é o 'cérebro')."
 Write-Host "Pasta: $Raiz"
+# O instalador .exe usa o número do processo para o botão Cancelar.
+Escrever-Status $Status "pid|$PID"
 
 # Quem usava a Morrigan pelo zip: traz memórias, lembretes, ajustes, vozes e reconhecimento.
 if ($Antiga) {
@@ -222,13 +228,11 @@ Passo 6 "Baixando as vozes em português (175 MB)"
 $vozes = Join-Path $Raiz 'vozes'
 New-Item -ItemType Directory -Force $vozes | Out-Null
 $base = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx'
-if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx")) { Invoke-WebRequest $base -OutFile "$vozes\pt_BR-faber-medium.onnx" -UseBasicParsing }
-if (-not (Test-Path "$vozes\pt_BR-faber-medium.onnx.json")) { Invoke-WebRequest "$base.json" -OutFile "$vozes\pt_BR-faber-medium.onnx.json" -UseBasicParsing }
+Baixar $base "$vozes\pt_BR-faber-medium.onnx"
+Baixar "$base.json" "$vozes\pt_BR-faber-medium.onnx.json"
 # Voz feminina (Kokoro, ~115 MB).
 $kok = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0'
-foreach ($f in 'kokoro-v1.0.int8.onnx', 'voices-v1.0.bin') {
-    if (-not (Test-Path "$vozes\$f")) { Invoke-WebRequest "$kok/$f" -OutFile "$vozes\$f" -UseBasicParsing }
-}
+foreach ($f in 'kokoro-v1.0.int8.onnx', 'voices-v1.0.bin') { Baixar "$kok/$f" "$vozes\$f" }
 Ok "Vozes prontas."
 
 # ---------------------------------------------------------------- 7. Cérebro (modelo)

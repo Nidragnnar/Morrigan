@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import shutil
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 import sounddevice as sd
@@ -16,6 +19,25 @@ log = logging.getLogger(__name__)
 
 # Fala frase a frase: a primeira começa a tocar antes de sintetizar o resto.
 _FIM_FRASE = re.compile(r"(?<=[.!?…])\s+")
+
+
+def _pasta_ascii(pasta: Path, nome: str) -> str:
+    """O espeak-ng (das vozes Piper e Kokoro) não abre pasta com acento no Windows: cai num caminho da
+    máquina onde foi compilado e fecha a Morrigan. Com acento, usa uma cópia dos dados em
+    ProgramData/Morrigan/espeak/<nome>/espeak-ng-data (o nome curto 8.3 não serve: o Kokoro o
+    desfaz de volta para o nome longo). 'nome' leva a versão do pacote, para não usar dados velhos."""
+    s = str(pasta)
+    if s.isascii():
+        return s
+    base = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "Morrigan" / "espeak"
+    destino = base / nome / "espeak-ng-data"
+    if not destino.is_dir():
+        tmp = base / (nome + ".tmp")
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copytree(pasta, tmp / "espeak-ng-data")
+        shutil.rmtree(base / nome, ignore_errors=True)
+        tmp.rename(base / nome)  # inteira ou nada
+    return str(destino)
 
 
 def limpar_para_fala(texto: str) -> str:
@@ -50,15 +72,25 @@ class Voz:
         motor = cfg.motor_voz
         if motor == "kokoro":
             try:
+                from importlib.metadata import version
+
+                import espeakng_loader
                 from kokoro_onnx import Kokoro
-                self._kokoro = Kokoro(str(cfg.kokoro_modelo), str(cfg.kokoro_vozes))
+                from kokoro_onnx.config import EspeakConfig
+                dados = EspeakConfig(data_path=_pasta_ascii(Path(espeakng_loader.get_data_path()),
+                                                             "kokoro-" + version("espeakng-loader")))
+                self._kokoro = Kokoro(str(cfg.kokoro_modelo), str(cfg.kokoro_vozes), espeak_config=dados)
             except Exception as e:  # sem modelo: cai para a Piper
                 log.warning("Kokoro indisponível (%s); usando Piper.", e)
                 motor = "piper"
         if motor == "piper":
             try:
+                from importlib.metadata import version
+
                 from piper import PiperVoice
-                self._piper = PiperVoice.load(cfg.piper_modelo)
+                from piper.phonemize_espeak import ESPEAK_DATA_DIR
+                self._piper = PiperVoice.load(cfg.piper_modelo,
+                                              espeak_data_dir=_pasta_ascii(ESPEAK_DATA_DIR, "piper-" + version("piper-tts")))
             except Exception as e:  # sem modelo: cai para a voz do Windows
                 log.warning("Piper indisponível (%s); usando voz do Windows.", e)
                 motor = "windows"

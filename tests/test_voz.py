@@ -80,3 +80,71 @@ def test_dividir_frases():
     from morrigan.voz import dividir_frases
     assert dividir_frases("Ok. A capital é Paris. Quer mais alguma coisa?") == [
         "Ok. A capital é Paris.", "Quer mais alguma coisa?"]
+
+
+# ---------------------------------------------------------------- pasta com acento (espeak-ng)
+
+def _copiar_dados(destino):
+    import shutil
+    import piper.phonemize_espeak as pe
+    shutil.copytree(pe.ESPEAK_DATA_DIR, destino)
+    return destino
+
+
+def test_pasta_ascii_copia_para_programdata_so_com_acento(tmp_path, monkeypatch):
+    from morrigan import voz
+    pasta = tmp_path / "Ação" / "espeak-ng-data"
+    (pasta / "voices").mkdir(parents=True)
+    (pasta / "phontab").write_text("x", encoding="utf-8")
+    (pasta / "voices" / "pt").write_text("v", encoding="utf-8")
+    monkeypatch.setenv("ProgramData", str(tmp_path / "pd"))
+    r = voz._pasta_ascii(pasta, "piper-1.0")
+    # o nome "espeak-ng-data" fica no fim (o espeak procura por ele)
+    assert r == str(tmp_path / "pd" / "Morrigan" / "espeak" / "piper-1.0" / "espeak-ng-data")
+    assert (tmp_path / "pd" / "Morrigan" / "espeak" / "piper-1.0" / "espeak-ng-data" / "voices" / "pt").read_text(
+        encoding="utf-8") == "v"
+    assert voz._pasta_ascii(pasta, "piper-1.0") == r  # já copiada: usa a mesma
+    assert not (tmp_path / "pd" / "Morrigan" / "espeak" / "piper-1.0.tmp").exists()
+    simples = tmp_path / "simples"
+    assert voz._pasta_ascii(simples, "piper-1.0") == str(simples)
+
+
+def _rodar(codigo: str, programdata) -> str:
+    import os
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-X", "utf8", "-c", codigo], capture_output=True, encoding="utf-8",
+                       errors="replace", timeout=60, creationflags=subprocess.CREATE_NO_WINDOW,
+                       env={**os.environ, "ProgramData": str(programdata)})
+    assert r.returncode == 0, r.stdout + r.stderr
+    return r.stdout
+
+
+def test_piper_fala_com_os_dados_numa_pasta_com_acento(tmp_path):
+    """O espeak-ng recebia a pasta com acento, caía num caminho de outra máquina e fechava a Morrigan."""
+    dados = _copiar_dados(tmp_path / "Usuário João" / "espeak-ng-data")
+    saida = _rodar("from pathlib import Path; from morrigan.voz import _pasta_ascii; "
+                   "from piper.phonemize_espeak import EspeakPhonemizer; "
+                   f"e = EspeakPhonemizer(_pasta_ascii(Path(r'{dados}'), 'piper-t')); print(e.phonemize('pt-br', 'olá'))",
+                   tmp_path / "pd")
+    assert "l" in saida
+
+
+def test_kokoro_fala_com_os_dados_numa_pasta_com_acento(tmp_path):
+    import shutil
+
+    import espeakng_loader
+    dados = tmp_path / "Usuário João" / "espeak-ng-data"
+    shutil.copytree(espeakng_loader.get_data_path(), dados)
+    saida = _rodar("from pathlib import Path; from morrigan.voz import _pasta_ascii; "
+                   "from kokoro_onnx.tokenizer import Tokenizer; from kokoro_onnx.config import EspeakConfig; "
+                   f"t = Tokenizer(EspeakConfig(data_path=_pasta_ascii(Path(r'{dados}'), 'kokoro-t'))); "
+                   "print(t.phonemize('olá', 'pt-br'))", tmp_path / "pd")
+    assert "l" in saida
+
+
+def test_voz_passa_pasta_ascii_ao_piper_e_ao_kokoro():
+    from pathlib import Path
+    s = (Path(__file__).resolve().parent.parent / "morrigan" / "voz.py").read_text(encoding="utf-8")
+    assert "espeak_data_dir=_pasta_ascii(" in s
+    assert "EspeakConfig(data_path=_pasta_ascii(" in s
