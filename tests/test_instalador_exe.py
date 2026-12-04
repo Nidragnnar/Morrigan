@@ -1,0 +1,366 @@
+"""Instalador .exe: funções do instalar.ps1, o próprio instalar.ps1, o fechar e o script do Inno.
+
+As funções rodam de verdade num PowerShell sem janela; o resto é conferido no texto dos scripts."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+FERR = RAIZ / "ferramentas"
+
+
+def _ps(script: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    """Roda um trecho de PowerShell com as funções do instalador carregadas (sem janela)."""
+    funcoes = str(FERR / "instalar_funcoes.ps1").replace("'", "''")
+    cmd = f"[Console]::OutputEncoding = [Text.Encoding]::UTF8; . '{funcoes}'; {script}"
+    return subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd],
+        capture_output=True, encoding="utf-8", errors="replace", cwd=cwd or RAIZ, timeout=60,
+        creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def _q(p: Path) -> str:
+    return "'" + str(p).replace("'", "''") + "'"
+
+
+# ---------------------------------------------------------------- Task 1: funções
+
+def test_ler_pessoal(tmp_path):
+    arq = tmp_path / "config.local.toml"
+    arq.write_text('[voz]\nmotor = "kokoro"\n\n[cerebro]\nmodelo = "qwen3:4b"\n[clima]\ncidade = "São José"\n',
+                   encoding="utf-8")
+    r = _ps(f"Ler-Pessoal {_q(arq)} 'voz' 'motor'; Ler-Pessoal {_q(arq)} 'cerebro' 'modelo'; "
+            f"Ler-Pessoal {_q(arq)} 'clima' 'cidade'; '[' + (Ler-Pessoal {_q(arq)} 'voz' 'velocidade') + ']'; "
+            f"'[' + (Ler-Pessoal {_q(arq)} 'cerebro' 'motor') + ']'; "
+            f"'[' + (Ler-Pessoal {_q(tmp_path / 'nao.toml')} 'voz' 'motor') + ']'")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.splitlines() == ["kokoro", "qwen3:4b", "São José", "[]", "[]", "[]"]
+
+
+def test_status_acrescenta_linhas_com_bom(tmp_path):
+    arq = tmp_path / "status.txt"
+    r = _ps(f"Escrever-Status {_q(arq)} '5|9|Instalando a Morrigan'; "
+            f"Escrever-Status {_q(arq)} '6|9|Baixando as vozes (175 MB)'; Escrever-Status '' 'nada'")
+    assert r.returncode == 0, r.stderr
+    dados = arq.read_bytes()
+    assert dados.startswith(b"\xef\xbb\xbf")
+    assert dados.decode("utf-8-sig").splitlines() == ["5|9|Instalando a Morrigan", "6|9|Baixando as vozes (175 MB)"]
+
+
+def test_tem_modelo():
+    lista = "@('NAME          ID     SIZE    MODIFIED', 'qwen3:1.7b    abc    1.4 GB  2 days ago')"
+    r = _ps(f"$l = {lista}; Tem-Modelo $l 'qwen3:1.7b'; Tem-Modelo $l 'qwen3:1'; Tem-Modelo $l 'qwen3:8b'")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split() == ["True", "False", "False"]
+
+
+def _antiga(base: Path) -> Path:
+    a = base / "antiga"
+    (a / "morrigan").mkdir(parents=True)
+    (a / "morrigan" / "__init__.py").write_text("", encoding="utf-8")
+    (a / "memoria.json").write_text("velha", encoding="utf-8")
+    (a / "config.local.toml").write_text('[voz]\nmotor = "piper"\n', encoding="utf-8")
+    (a / "vozes").mkdir()
+    (a / "vozes" / "a.onnx").write_text("voz", encoding="utf-8")
+    (a / ".cache" / "whisper").mkdir(parents=True)
+    (a / ".cache" / "whisper" / "m.bin").write_text("modelo", encoding="utf-8")
+    return a
+
+
+def test_copiar_antiga_nao_sobrescreve(tmp_path):
+    antiga = _antiga(tmp_path)
+    nova = tmp_path / "nova"
+    nova.mkdir()
+    (nova / "memoria.json").write_text("nova", encoding="utf-8")
+    r = _ps(f"Copiar-Antiga {_q(antiga)} {_q(nova)}")
+    assert r.returncode == 0, r.stderr
+    assert (nova / "memoria.json").read_text(encoding="utf-8") == "nova"
+    assert (nova / "config.local.toml").read_text(encoding="utf-8") == '[voz]\nmotor = "piper"\n'
+    assert (nova / "vozes" / "a.onnx").read_text(encoding="utf-8") == "voz"
+    assert (nova / ".cache" / "whisper" / "m.bin").read_text(encoding="utf-8") == "modelo"
+    assert "config.local.toml" in r.stdout and "memoria.json" not in r.stdout
+    # a antiga fica como estava
+    assert (antiga / "memoria.json").read_text(encoding="utf-8") == "velha"
+    assert (antiga / "vozes" / "a.onnx").exists()
+
+
+def test_copiar_antiga_recusa_pasta_estranha(tmp_path):
+    estranha = tmp_path / "estranha"
+    estranha.mkdir()
+    (estranha / "memoria.json").write_text("x", encoding="utf-8")
+    nova = tmp_path / "nova"
+    nova.mkdir()
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Copiar-Antiga {_q(estranha)} {_q(nova)}")
+    assert r.returncode != 0
+    assert "não parece ser da Morrigan" in r.stderr + r.stdout
+    assert list(nova.iterdir()) == []
+
+
+def test_limpar_atalhos_antigos(tmp_path):
+    antiga = tmp_path / "Antiga"
+    outra = tmp_path / "Outra"
+    antiga.mkdir()
+    outra.mkdir()
+    a1, a2 = tmp_path / "um.lnk", tmp_path / "dois.lnk"
+    criar = ("$sh = New-Object -ComObject WScript.Shell; "
+             f"$l = $sh.CreateShortcut({_q(a1)}); $l.TargetPath = {_q(antiga / 'x.exe')}; "
+             f"$l.WorkingDirectory = {_q(antiga)}; $l.Save(); "
+             f"$l = $sh.CreateShortcut({_q(a2)}); $l.TargetPath = {_q(outra / 'x.exe')}; "
+             f"$l.WorkingDirectory = {_q(outra)}; $l.Save(); ")
+    r = _ps(criar + f"Limpar-AtalhosAntigos {_q(antiga)} @({_q(a1)}, {_q(a2)}, {_q(tmp_path / 'nao.lnk')})")
+    assert r.returncode == 0, r.stderr
+    assert not a1.exists() and a2.exists()
+
+
+# ---------------------------------------------------------------- Task 2: instalar.ps1
+
+def _instalar() -> str:
+    return (FERR / "instalar.ps1").read_text(encoding="utf-8-sig")
+
+
+def test_parametros_novos():
+    s = _instalar()
+    param = s.split("param(", 1)[1].split(")\n", 1)[0]
+    for p in ("$Voz", "$Cidade", "$SemPerguntas", "$Status", "$Antiga"):
+        assert p in param, p
+    assert 'instalar_funcoes.ps1"' in s and s.count(". \"$PSScriptRoot\\instalar_funcoes.ps1\"") == 1
+
+
+def test_read_host_so_em_perguntar():
+    s = _instalar()
+    assert s.count("Read-Host") == 1
+    corpo = s.split("function Perguntar", 1)[1].split("\n}\n", 1)[0]
+    assert "Read-Host" in corpo
+    primeira = [ln for ln in corpo.splitlines()[1:] if ln.strip()][0]
+    assert "$SemPerguntas -or $Automatico" in primeira and "throw" in primeira
+
+
+def test_respostas_gravadas_antes_dos_downloads():
+    s = _instalar()
+    sync = s.index("& uv sync")
+    passo6 = s.index("\nPasso 6 ")
+    for trecho in ("Salvar-Pessoal 'voz' 'motor'", "Salvar-Pessoal 'cerebro' 'modelo'"):
+        assert sync < s.index(trecho) < passo6, trecho
+        assert s.count(trecho) == 1, trecho
+
+
+def test_pula_perguntas_ja_respondidas():
+    s = _instalar()
+    assert "Ler-Pessoal $local 'voz' 'motor'" in s and "Ler-Pessoal $local 'cerebro' 'modelo'" in s
+    passo9 = s.split("\nPasso 9 ", 1)[1]
+    assert "$primeira" in passo9.split("Perguntar", 1)[0]
+
+
+def test_pull_so_sem_modelo():
+    s = _instalar()
+    antes = s.split("& $ollama pull", 1)[0].rsplit("\n", 2)[-2:]
+    assert any("if (-not (Tem-Modelo" in ln for ln in antes), antes
+
+
+def test_status_em_passo_aviso_falha():
+    s = _instalar()
+    for f in ("function Passo", "function Aviso", "function Falha"):
+        linha = s.split(f, 1)[1].split("\n", 1)[0]
+        assert "Escrever-Status $Status" in linha, f
+    assert "Escrever-Status $Status 'fim|ok'" in s
+
+
+def test_antiga_antes_do_passo_1():
+    s = _instalar()
+    passo1 = s.index("\nPasso 1 ")
+    for f in ("Copiar-Antiga $Antiga $Raiz", "Limpar-AtalhosAntigos $Antiga"):
+        assert 0 < s.index(f) < passo1, f
+    assert "if ($Antiga)" in s[:passo1]
+
+
+# ---------------------------------------------------------------- Task 3: fechar a Morrigan
+
+def test_fechar_so_o_modulo_pedido():
+    import sys
+    import time
+    dorme = [sys.executable, "-c", "import time; time.sleep(60)"]
+    alvo = subprocess.Popen(dorme + ["-m", "morrigan_teste_fechar"], creationflags=subprocess.CREATE_NO_WINDOW)
+    outro = subprocess.Popen(dorme + ["-m", "morrigan_teste_outro"], creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        time.sleep(1)
+        # Nunca com o módulo padrão aqui: fecharia a sua Morrigan de verdade.
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                            str(FERR / "fechar_morrigan.ps1"), "-Modulo", "morrigan_teste_fechar"],
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+        assert r.returncode == 0, r.stderr
+        for _ in range(50):
+            if alvo.poll() is not None:
+                break
+            time.sleep(0.1)
+        assert alvo.poll() is not None
+        assert outro.poll() is None
+    finally:
+        for p in (alvo, outro):
+            if p.poll() is None:
+                p.kill()
+
+
+# ---------------------------------------------------------------- Task 4: script do Inno e gerar_exe
+
+DADOS = ("memoria.json", "lembretes.json", "historico.jsonl", "conversa.json", "corvo.json", "painel.json",
+         "config.local.toml", ".log")
+
+
+def _iss() -> str:
+    return (FERR / "morrigan.iss").read_text(encoding="utf-8-sig")
+
+
+def _secao(s: str, nome: str) -> str:
+    return s.split(f"\n[{nome}]\n", 1)[1].split("\n[", 1)[0]
+
+
+def _iscc() -> Path | None:
+    import os
+    for p in (Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
+              Path(os.environ.get("ProgramFiles(x86)", "")) / "Inno Setup 6" / "ISCC.exe"):
+        if p.exists():
+            return p
+    return None
+
+
+def test_iss_basico():
+    s = _iss()
+    for t in ("AppId={{290D0699-93AF-4233-98D4-2A7004E32FC7}", "PrivilegesRequired=lowest",
+              r"DefaultDirName={localappdata}\Morrigan", "BrazilianPortuguese.isl",
+              "OutputBaseFilename=Morrigan-Setup-{#Versao}", "MinVersion=10.0.17763"):
+        assert t in s, t
+
+
+def test_iss_sem_dados():
+    arquivos = _secao(_iss(), "Files")
+    linhas = [ln for ln in arquivos.splitlines() if ln.strip() and not ln.startswith(";")]
+    assert linhas and all(ln.startswith('Source: "{#Pacote}\\') for ln in linhas), linhas
+    for d in DADOS:
+        assert d not in arquivos, d
+
+
+def test_iss_desinstala_sem_dados_por_padrao():
+    s = _iss()
+    assert "MB_DEFBUTTON2" in s and "APAGARDADOS" in s
+    apagar = _secao(s, "UninstallDelete")
+    for t in (r"{app}\.venv", r"{app}\vozes", r"{app}\.cache", r"{app}\morrigan.ico", r"{app}\morrigan""\"",
+              r"{app}\ferramentas", r"{userprograms}\Morrigan.lnk", r"{userdesktop}\Morrigan.lnk",
+              r"{userstartup}\Morrigan.lnk"):
+        assert t in apagar, t
+    for d in DADOS:
+        assert d not in apagar, d
+
+
+def test_iss_texto_dos_downloads():
+    s = _iss()
+    assert "isto pode levar até 40 minutos" in s
+    assert "'há '" in s and "' min" in s
+
+
+def test_empacotar_manter():
+    s = (FERR / "empacotar.ps1").read_text(encoding="utf-8-sig")
+    assert "[switch] $Manter" in s
+    assert "if (-not $Manter) { Remove-Item $tmp -Recurse -Force }" in s
+
+
+def test_gera_exe():
+    import pytest
+    if _iscc() is None:
+        pytest.skip("Inno Setup 6 não instalado")
+    import re
+    versao = re.search(r'__version__ = "([^"]+)"', (RAIZ / "morrigan" / "__init__.py").read_text(encoding="utf-8"))[1]
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                        str(FERR / "gerar_exe.ps1")], capture_output=True, encoding="utf-8", errors="replace",
+                       cwd=RAIZ, timeout=600, creationflags=subprocess.CREATE_NO_WINDOW)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    exe = RAIZ / "dist" / f"Morrigan-Setup-{versao}.exe"
+    assert exe.exists() and exe.stat().st_size > 1_000_000
+    assert (RAIZ / "dist" / "Morrigan.zip").exists()
+    assert not (RAIZ / "dist" / "Morrigan").exists()
+
+
+# ---------------------------------------------------------------- Task 5: Sandbox testa o .exe
+
+def test_sandbox_modo_exe():
+    sb = FERR / "sandbox"
+    fora = (sb / "testar_na_sandbox.ps1").read_text(encoding="utf-8-sig")
+    assert "[switch] $Exe" in fora and "gerar_exe.ps1" in fora and "Morrigan-Setup.exe" in fora
+    dentro = (sb / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    for marca in ("exe primeira", "exe por cima", "desinstalar sem dados", "desinstalar com dados"):
+        assert f'"{marca}"' in dentro, marca
+    assert "/APAGARDADOS=1" in dentro and "/DIR=" in dentro
+    # o desinstalador se relança de uma cópia: espera o unins000.exe sumir, não o processo
+    assert "Test-Path \"$morrigan\\unins000.exe\"" in dentro
+
+
+# ---------------------------------------------------------------- correções da revisão final
+
+def _travar(caminho: Path, segundos: float):
+    """Abre o arquivo só para leitura, sem deixar escrever (como o Inno lendo o status), por um tempo."""
+    import ctypes
+    import threading
+    k = ctypes.windll.kernel32
+    k.CreateFileW.restype = ctypes.c_void_p
+    # GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING
+    h = k.CreateFileW(str(caminho), 0x80000000, 0x1, None, 3, 0, None)
+    assert h not in (None, ctypes.c_void_p(-1).value)
+    t = threading.Timer(segundos, lambda: k.CloseHandle(ctypes.c_void_p(h)))
+    t.start()
+    return t
+
+
+def test_status_espera_o_leitor_soltar(tmp_path):
+    import time
+    arq = tmp_path / "status.txt"
+    arq.write_bytes(b"\xef\xbb\xbf1|9|Conferindo o Windows\r\n")
+    pronto, vai = tmp_path / "pronto", tmp_path / "vai"
+    # O PowerShell carrega as funções, avisa e espera: a escrita cai com o arquivo travado pelo "leitor".
+    funcoes = str(FERR / "instalar_funcoes.ps1").replace("'", "''")
+    cmd = (f"$ErrorActionPreference = 'Stop'; . '{funcoes}'; Set-Content {_q(pronto)} 'x'; "
+           f"while (-not (Test-Path {_q(vai)})) {{ Start-Sleep -Milliseconds 10 }}; "
+           f"Escrever-Status {_q(arq)} '2|9|Conferindo o WebView2'")
+    p = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+    for _ in range(300):
+        if pronto.exists():
+            break
+        time.sleep(0.05)
+    t = _travar(arq, 0.25)
+    vai.write_text("x", encoding="utf-8")
+    _, erro = p.communicate(timeout=60)
+    t.join()
+    assert p.returncode == 0, erro.decode("utf-8", "replace")
+    assert arq.read_text(encoding="utf-8-sig").splitlines() == ["1|9|Conferindo o Windows", "2|9|Conferindo o WebView2"]
+
+
+def test_status_nunca_derruba_a_instalacao(tmp_path):
+    arq = tmp_path / "status.txt"
+    arq.write_bytes(b"\xef\xbb\xbf")
+    t = _travar(arq, 3)
+    r = _ps(f"$ErrorActionPreference = 'Stop'; Escrever-Status {_q(arq)} 'x|y'; 'seguiu'")
+    t.join()
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "seguiu"
+
+
+def test_visual_cpp_avisa_da_permissao_e_tem_limite():
+    s = _instalar()
+    bloco = s.split("if (-not (Tem-VCRedist)) {", 1)[1].split("\nOk \"Visual C++", 1)[0]
+    antes = bloco.split("-Verb RunAs", 1)[0]
+    assert 'Escrever-Status $Status "5|9|' in antes and "barra de tarefas" in antes
+    assert "$p.WaitForExit()" not in bloco and "WaitForExit(" in bloco
+
+
+def test_atalhos_quando_nunca_terminou_nesta_conta():
+    s = _iss()
+    # tarefas e atalhos por "o atalho do Menu Iniciar (criado só no sucesso) ainda não existe", não pelas respostas
+    assert "function SemAtalhoNoMenu: Boolean" in s
+    assert "(PageID = wpSelectTasks) then\n    Result := not SemAtalhoNoMenu" in s
+    assert "CriarAtalhos(Novo)" in s and "Novo := SemAtalhoNoMenu" in s
+    # quem tinha "Iniciar com o Windows" (ex.: na pasta antiga do zip) já vem com a caixa marcada
+    assert "WizardSelectTasks('iniciar')" in s
+    sb = (FERR / "sandbox" / "rodar_teste.ps1").read_text(encoding="utf-8-sig")
+    assert sb.count("Test-Path $mesa") >= 2

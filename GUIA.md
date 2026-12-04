@@ -240,6 +240,10 @@ A memória entra nas conversas com o cérebro, que também roda no seu PC.
 
 ## Mandar para amigos
 
-Rode `ferramentas\empacotar.ps1` (botão direito > Executar com o PowerShell). Ele gera
-`dist\Morrigan.zip` sem seus dados, sem modelos e com a cidade em branco. O amigo descompacta
-e segue o `LEIA-ME.txt` (dois cliques no `instalar.bat`).
+O mais fácil é mandar o instalador: rode `ferramentas\gerar_exe.ps1` (precisa do Inno Setup 6,
+gratuito: `winget install JRSoftware.InnoSetup`). Ele gera `dist\Morrigan-Setup-<versão>.exe` e o
+`dist\Morrigan.zip`, os dois sem seus dados, sem modelos e com a cidade em branco. O amigo dá dois
+cliques no `.exe`; para desinstalar, Configurações > Aplicativos > Morrigan.
+
+Só o zip: `ferramentas\empacotar.ps1` (botão direito > Executar com o PowerShell). O amigo
+descompacta e segue o `LEIA-ME.txt` (dois cliques no `instalar.bat`).
