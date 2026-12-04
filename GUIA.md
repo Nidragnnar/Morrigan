@@ -243,7 +243,7 @@ O registro guarda até 1 MB e mais 3 arquivos antigos (`morrigan.log.1` a `.3`).
 Quando sai uma versão nova, aparece um aviso no canto da tela, o item **"Baixar a Morrigan …"** no menu do
 ícone perto do relógio e uma faixa na Visão geral do painel. Clicar abre a página da versão no GitHub: baixe o
 `Morrigan-Setup` e dê dois cliques (ele atualiza sem perguntar de novo, e seus dados ficam). Ela confere uma vez
-por dia e avisa uma vez por versão; no modo jogo, espera ele acabar. Para desligar: painel > Configurações >
+por dia e avisa uma vez por versão; se você estiver jogando (jogo aberto ou tela cheia), espera o jogo acabar. Para desligar: painel > Configurações >
 **Avisar de versão nova**.
 
 ## Seus dados

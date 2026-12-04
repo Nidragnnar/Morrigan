@@ -168,3 +168,19 @@ def test_app_remonta_o_menu_da_versao():
     s = (RAIZ / "morrigan/app.py").read_text(encoding="utf-8")
     trecho = s.split("AvisoVersao(", 1)[1].split("self.versao.iniciar()", 1)[0]
     assert "ao_mudar=" in trecho and "atualizar_menu" in trecho
+
+
+# ---------------------------------------------------------------- placa cheia não é jogo
+
+@pytest.mark.parametrize("motivo, jogando", [
+    ("jogo aberto: javaw", True), ("app em tela cheia", True), ("pedido", True),
+    ("placa cheia (1.0 GB do cérebro na RAM comum)", False), ("", False),
+])
+def test_jogando_so_com_jogo_de_verdade(m, motivo, jogando):
+    m.jogo.modo.ativo, m.jogo.modo.motivo = bool(motivo), motivo
+    assert m.jogo.jogando is jogando
+
+
+def test_aviso_de_versao_so_espera_jogo_de_verdade():
+    s = (RAIZ / "morrigan" / "app.py").read_text(encoding="utf-8")
+    assert "lambda: bool(self.jogo.jogando)" in s and "lambda: bool(self.jogo.ativo)," not in s
