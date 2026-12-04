@@ -38,6 +38,7 @@ class Config:
     voz_volume: float = 1.0
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_modelo: str = "qwen3:8b"
+    ollama_modelo_medio: str = "qwen3:4b"  # reserva quando o grande não cabe na placa
     apelidos: dict[str, str] = field(default_factory=dict)
     cidade: str = ""
     # Modo jogo: libera a placa de vídeo quando você joga.
@@ -198,6 +199,7 @@ def carregar(caminho: Path | None = None) -> Config:
     c.voz_volume = float(v.get("volume", c.voz_volume))
     c.ollama_url = b.get("url", c.ollama_url)
     c.ollama_modelo = b.get("modelo", c.ollama_modelo)
+    c.ollama_modelo_medio = str(b.get("modelo_medio", c.ollama_modelo_medio))
     c.apelidos = dict(d.get("apelidos", {}))
     c.cidade = d.get("clima", {}).get("cidade", c.cidade)
     j = d.get("jogo", {})

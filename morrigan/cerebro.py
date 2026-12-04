@@ -290,20 +290,26 @@ class Cerebro:
         except (httpx.HTTPError, ValueError):
             return []
 
-    def modo_jogo(self, ligar: bool, modelo_leve: str = "") -> str:
-        """Liga: tira o modelo grande da placa e passa a usar o leve (ou o grande só no
-        processador, se o leve não estiver instalado). Desliga: volta ao grande. Devolve o modelo em uso."""
+    def modo_jogo(self, ligar: bool, modelo_leve: str = "", modelo_medio: str = "", jogo: bool = True) -> str:
+        """Liga: tira o grande da placa. Placa cheia sem jogo (jogo=False): usa o médio, com ações.
+        Jogo: usa o leve (só conversa); sem o leve, o médio ou o grande só no processador.
+        Desliga: volta ao grande. Devolve o modelo em uso."""
         grande = self.cfg.ollama_modelo
         if ligar:
-            self.descarregar(grande)
-            if modelo_leve and modelo_leve in self.instalados():
-                self.modelo, self.so_processador, self.so_conversa, self.manter = modelo_leve, False, True, "5m"
+            instalados = self.instalados()
+            tem_medio = bool(modelo_medio) and modelo_medio != grande and modelo_medio in instalados
+            if not jogo and tem_medio:
+                novo = (modelo_medio, False, False, "30m")
+            elif modelo_leve and modelo_leve in instalados:
+                novo = (modelo_leve, False, True, "5m")
             else:
-                self.modelo, self.so_processador, self.so_conversa, self.manter = grande, True, False, "5m"
+                novo = (modelo_medio if tem_medio else grande, True, False, "5m")
         else:
-            if self.modelo != grande:
-                self.descarregar(self.modelo)
-            self.modelo, self.so_processador, self.so_conversa, self.manter = grande, False, False, "30m"
+            novo = (grande, False, False, "30m")
+        # Troca de modelo ou de lugar (placa/processador): tira o atual da memória.
+        if (novo[0], novo[1]) != (self.modelo, self.so_processador):
+            self.descarregar(self.modelo)
+        self.modelo, self.so_processador, self.so_conversa, self.manter = novo
         return self.modelo + (" (só processador)" if self.so_processador else "")
 
     def descarregar(self, modelo: str) -> None:
