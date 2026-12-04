@@ -90,3 +90,16 @@ def test_abertura_ligada_no_app():
     s = (RAIZ / "morrigan" / "app.py").read_text(encoding="utf-8")
     assert 'PrimeirosPassos(self, RAIZ)' in s
     assert "self._saudar()" in s and 'm.reiniciado = "--reiniciado" in sys.argv' in s
+
+
+def test_marca_e_arquivo_pessoal():
+    assert "primeiros_passos.json" in (RAIZ / ".gitignore").read_text(encoding="utf-8").splitlines()
+    iss = (RAIZ / "ferramentas" / "morrigan.iss").read_text(encoding="utf-8")
+    assert 'Type: files; Name: "{app}' + chr(92) + 'primeiros_passos.json"' in iss
+
+
+def test_documentos_falam_do_guia():
+    guia = (RAIZ / "GUIA.md").read_text(encoding="utf-8")
+    assert "## Primeiros passos" in guia and "me ensina a te usar" in guia and "primeiros_passos.json" in guia
+    assert "primeira vez" in (RAIZ / "LEIA-ME.txt").read_text(encoding="utf-8").lower()
+    assert "primeiros_passos.py" in (RAIZ / "README.md").read_text(encoding="utf-8")
