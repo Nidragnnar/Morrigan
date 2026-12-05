@@ -218,7 +218,7 @@ def test_coloca_artista_pergunta_a_musica_e_busca_os_dois():
     assert p.perguntas == ["Quer ouvir alguma música específica de Legião Urbana?"]
 
 
-@pytest.mark.parametrize("resposta", ["", "não", "qualquer uma", "tanto faz", "não, pode ser qualquer uma"])
+@pytest.mark.parametrize("resposta", ["não", "qualquer uma", "tanto faz", "não, pode ser qualquer uma"])
 def test_coloca_artista_sem_musica_busca_o_artista(resposta):
     assert resolver("coloca Legião Urbana", _recente("abre o spotify"), _resp(resposta)) == _ctx("spotify", "Legião Urbana")
 

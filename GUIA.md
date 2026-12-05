@@ -39,7 +39,9 @@ pergunta ("Quer mesmo desligar?"), o que você disse é a resposta.
 Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
 Depois de abrir um programa, Spotify, volume, clima, cotação, pesquisa ou próxima música também:
-aí ela só atende o que entender ("fecha ele", "mais um pouco", "e amanhã?"); conversa da sala é ignorada.
+aí ela só atende o que entender ("fecha ele", "mais um pouco", "e amanhã?"), sem baixar o som; conversa
+da sala é ignorada, e para pausar, desligar, fechar ou dizer tchau é preciso dizer o nome. São no máximo
+3 continuações seguidas sem o nome.
 Para desligar: `[escuta] continuar_depois_de_comando = false`. No modo jogo isso não acontece.
 
 **Cor do ícone:** azul-acinzentado = esperando · verde = ouvindo · amarelo = pensando · roxo = falando · cinza escuro = modo jogo.

@@ -43,9 +43,22 @@ curtas, sem mandar a conversa inteira ao modelo e sem agir em suposição perigo
 ## Continuação depois de comandos
 
 Depois de abrir ou ir para um programa, Spotify, clima, cotação, volume, pesquisa e próxima/anterior, ela
-escuta 5 s sem precisar do nome (como já faz depois de conversa). Nessa janela **só atende o que as regras ou
-o contexto entendem**; o resto é ignorado (TV, gente na sala). Não abre no modo jogo.
-Chave nova: `[escuta] continuar_depois_de_comando = true`.
+escuta 5 s sem precisar do nome (como já faz depois de conversa). Não abre no modo jogo (nem com o modo jogo
+ligado sem jogo aberto). Chave nova: `[escuta] continuar_depois_de_comando = true`.
+
+Nessa janela (ajustes da revisão independente):
+
+- só atende continuações e uma lista curta de comandos (abrir, Spotify, clima, cotação, volume, pesquisa,
+  próxima/anterior, hora, data); pausar, fechar, desligar, digitar e "tchau" exigem o nome;
+- frase que o reconhecimento inventa no ruído ("Tchau.", "Obrigado.") é descartada pelo áudio;
+- não abaixa o volume do PC (a música não afunda a cada pedido);
+- no máximo 3 continuações seguidas sem o nome.
+
+Outros ajustes da revisão: silêncio depois de "Quer ouvir alguma música específica de X?" não busca nada;
+"coloca X" só vale quando X parece nome de artista ("coloca no mudo", "põe o filme", "bota fé" não);
+"repete ..." continua sendo falar de novo; "de novo" não duplica lembretes; ação recusada, bloqueada ou de
+habilidade desligada não entra no contexto; "Fechar qual programa?" entende "não"/"nenhum"; a linha das
+últimas ações vai junto da frase, no fim, para o Ollama reaproveitar o começo do texto.
 
 ## Critérios (da auditoria)
 

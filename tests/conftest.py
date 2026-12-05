@@ -35,3 +35,19 @@ def _personalidade_sobria(monkeypatch):
     # test_persona.py muda cfg.personalidade à mão.
     monkeypatch.setattr(Config, "__init__", _init_sobrio)
     monkeypatch.setenv("MORRIGAN_PERSONALIDADE", "sobria")  # para quem usa carregar()
+
+
+@pytest.fixture
+def feitos(monkeypatch):
+    """Troca todas as habilidades por uma que só anota o comando (E1: diálogos sem abrir nem desligar nada)."""
+    from morrigan import habilidades
+    from morrigan.habilidades.base import Habilidade
+    lista = []
+    todas = habilidades.acoes()
+
+    def executar(c, ctx):
+        lista.append(c)
+        return "Feito."
+    falsas = {a: Habilidade("falsa", (a,), executar=executar) for a in todas}
+    monkeypatch.setattr(habilidades, "por_acao", lambda: falsas)
+    return lista

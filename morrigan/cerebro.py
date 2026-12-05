@@ -331,11 +331,12 @@ class Cerebro:
         if not self.so_conversa:
             sistema = sistema.format(acoes=",".join(ACOES)) + LEMBRAR
         sistema += linha_instrucoes(self.cfg)
-        if self.contexto:
-            sistema += "\n" + self.contexto + " Use só se o pedido se referir a isso."
         if fatos:
             sistema += "\nO que o usuário te contou (fala dele, em 1ª pessoa): " + " | ".join(fatos)
-        msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": frase}]
+        # A linha das últimas ações (E1) vai no fim, junto da frase: o começo do texto fica igual entre
+        # uma pergunta e outra e o Ollama reaproveita o que já leu. O histórico guarda só a frase.
+        pedido = frase + (f"\n\n({self.contexto} Use só se o pedido se referir a isso.)" if self.contexto else "")
+        msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": pedido}]
         return {"model": self.modelo, "messages": msgs, "stream": fluxo, "think": False,
                 "format": ESQUEMA_SO_CONVERSA if self.so_conversa else ESQUEMA,
                 "options": self._opcoes(0.3), "keep_alive": self.manter}
