@@ -642,3 +642,32 @@ def test_passo_7_baixa_a_reserva_sem_falhar():
 def test_opcao_8gb_fala_da_reserva():
     for arq in ("instalar.ps1", "morrigan.iss"):
         assert "5 GB + 2,5 GB de reserva" in (FERR / arq).read_text(encoding="utf-8-sig"), arq
+
+
+# ---------------------------------------------------------------- Sobras do Cancelar
+
+def _trecho(s: str, inicio: str) -> str:
+    """Do início do procedimento até o próximo 'end;' de coluna zero."""
+    i = s.index(inicio)
+    return s[i:s.index("\nend;", i)]
+
+
+def test_cancelar_antes_do_pid_fica_pendente():
+    s = _iss()
+    cancelar = _trecho(s, "procedure Cancelar(")
+    assert "CancelarPendente := True" in cancelar  # sem o número do PowerShell ainda: guarda o pedido
+    ler = _trecho(s, "procedure LerStatus(")
+    assert "CancelarPendente and (PidPs <> 0)" in ler
+
+
+def test_cancelar_do_inno_some_enquanto_roda():
+    rodar = _trecho(_iss(), "procedure RodarInstalador;")
+    antes, depois = rodar.split("Rodou := Exec(", 1)
+    assert "WizardForm.CancelButton.Visible := False" in antes
+    assert "WizardForm.CancelButton.Visible := True" in depois
+
+
+def test_texto_do_cancelamento_nao_repete():
+    rodar = _trecho(_iss(), "procedure RodarInstalador;")
+    linha = rodar.split("if Cancelado and not Sucesso then", 1)[1].split(";", 1)[0]
+    assert "Rode o instalador" not in linha  # a página final já diz isso
