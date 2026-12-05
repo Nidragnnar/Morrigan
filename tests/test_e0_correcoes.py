@@ -122,3 +122,16 @@ def test_acontecendo_com_o_pc_nao_e_noticia(frase):
 @pytest.mark.parametrize("frase", ["o que está acontecendo no mundo hoje", "me dá as notícias", "o que tá acontecendo hoje"])
 def test_noticias_continuam(frase):
     assert interpretar(frase).acao == "noticias"
+
+
+# 7. "Modo jogo" pedido por voz com o Ollama fora do ar ficava no processador para sempre.
+def test_modo_jogo_manual_sai_do_processador_quando_o_ollama_volta():
+    from morrigan.config import Config
+    from tests.test_jogo import GB, _controlador
+    ctrl, cerebro, _ = _controlador([""], outros=4 * GB)
+    ctrl.ligar_manual()
+    cerebro.modelo, cerebro.so_processador = Config().ollama_modelo, True  # o que o modo_jogo fez sem Ollama
+    cerebro.instalados = lambda: [Config().ollama_modelo, Config().jogo_modelo_leve]
+    ctrl.passo()
+    assert cerebro.trocas[-1] == (True, True) and len(cerebro.trocas) == 2
+    assert ctrl.forcado  # continua no modo jogo pedido
