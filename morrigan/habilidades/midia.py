@@ -16,7 +16,8 @@ def _volume(t: str, original: str) -> Comando | None:
         return Comando("som")
     # "abaixa o som" também é volume.
     som = re.search(r"\b(?:aument\w*|sob[ae]|sub\w*|abaix\w*|diminu\w*|baix\w*|reduz\w*) (?:o |um pouco o )?som"
-                    r"(?: (?:do (?:pc|computador)|um pouco|um pouquinho|em .+))?$", t)  # "baixa o som da Anitta" é download
+                    r"(?: (?:do (?:pc|computador)|um pouco|um pouquinho|em .+|(?:no|ao) maximo))?$"
+                    r"|\b(?:poe|bota|coloca|deixa) o som (?:no|ao) maximo$", t)  # "baixa o som da Anitta" é download
     if "volume" in t or re.search(r"\b(?:mais|menos) alto\b", t) or som:
         n = _numero(t)
         if n is None and re.search(r"\b(?:no|ao|pro|pra o|para o) maximo$", t) and not re.search(r"\b(?:abaix|diminu|baix|reduz)", t):
