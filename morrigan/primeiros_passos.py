@@ -135,7 +135,10 @@ class PrimeirosPassos:
             n._falar("Tudo bem. Quando quiser, diga: Morrigan, me ensina a te usar.")
             self._gravar(True, marca["tentativas"])
             return
-        if dito:
+        from .ouvido import alucinacao
+        # "Tchau."/"Obrigado." com voz contam como ouvido, mas não viram pedido: se fosse ruído que o
+        # áudio não pegou, "tchau" fecharia a Morrigan logo na primeira vez.
+        if dito and not alucinacao(dito):
             n.processar(dito)  # atende de verdade (diz as horas)
             if n.sair:  # "Morrigan, reinicia": o processo novo não espera ela acabar o guia
                 return

@@ -9,16 +9,30 @@ from morrigan.roteador import interpretar
 
 
 # 1. "daqui a 2 dias às 9" agendava para hoje, com "daqui a 2 dias" no texto.
-@pytest.mark.parametrize("frase, texto, dia", [
-    ("me lembra daqui a 2 dias às 9 de pagar a conta", "pagar a conta", "+2"),
-    ("me lembra daqui a dois dias às 9", "", "+2"),
-    ("me lembra em 3 dias às 10 de ligar pro banco", "ligar pro banco", "+3"),
-    ("daqui a uma semana às 8 me lembra da consulta", "consulta", "+7"),
-    ("me lembra dentro de duas semanas às 9 de renovar o seguro", "renovar o seguro", "+14"),
+@pytest.mark.parametrize("frase, texto, hora, dia", [
+    ("me lembra daqui a 2 dias às 9 de pagar a conta", "pagar a conta", "9:00", "+2"),
+    ("me lembra daqui a dois dias às 9", "", "9:00", "+2"),
+    ("me lembra em 3 dias às 10 de ligar pro banco", "ligar pro banco", "10:00", "+3"),
+    ("daqui a uma semana às 8 me lembra da consulta", "consulta", "8:00", "+7"),
+    ("me lembra dentro de duas semanas às 9 de renovar o seguro", "renovar o seguro", "9:00", "+14"),
+    ("me lembra de pagar a conta daqui a 2 dias às 9", "pagar a conta", "9:00", "+2"),
 ])
-def test_lembrete_daqui_a_n_dias(frase, texto, dia):
+def test_lembrete_daqui_a_n_dias(frase, texto, hora, dia):
     c = interpretar(frase)
-    assert (c.acao, c.alvo, c.hora, c.dia) == ("agendar", texto, "9:00" if "9" in frase else c.hora, dia)
+    assert (c.acao, c.alvo, c.hora, c.dia) == ("agendar", texto, hora, dia)
+
+
+# Revisão: um prazo dentro do texto do lembrete não é a data dele, e o dia dito vale mais.
+@pytest.mark.parametrize("frase, texto, dia", [
+    ("me lembra amanhã às 9 de ver a promoção que acaba em 2 dias", "ver a promoção que acaba em 2 dias", "amanha"),
+    ("me lembra segunda às 9 de ver o prazo que vence em 5 dias", "ver o prazo que vence em 5 dias", "segunda"),
+    ("me lembra amanhã às 9 que o boleto vence daqui a 3 dias", "boleto vence daqui a 3 dias", "amanha"),
+    ("me lembra às 9 de pensar em 2 dias de folga", "pensar em 2 dias de folga", ""),
+    ("me lembra às 9 de tomar o remédio em 3 dias seguidos", "tomar o remédio em 3 dias seguidos", ""),
+])
+def test_prazo_no_texto_nao_vira_data(frase, texto, dia):
+    c = interpretar(frase)
+    assert (c.acao, c.alvo, c.dia) == ("agendar", texto, dia)
 
 
 def test_daqui_a_n_dias_vira_data():
@@ -188,12 +202,28 @@ def test_transcritor_guarda_a_chance_de_nao_haver_fala(monkeypatch):
 
 
 def test_transcritor_guarda_a_chance_tambem_no_antecipado(monkeypatch):
+    import sys
+    import types
+
     import numpy as np
-    t = _transcritor(monkeypatch, [_SegNS("Tchau.", 0.02)])
+
+    from morrigan import ouvido
+    from morrigan.config import Config
+    vistos = []
+
+    class Modelo:
+        def __init__(self, nome, **k):
+            pass
+
+        def transcribe(self, audio, **k):
+            vistos.append(len(audio))
+            return iter([_SegNS("Tchau.", len(audio) / 1e6)]), None  # chance diferente para cada áudio
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=Modelo))
+    t = ouvido.Transcritor(Config())
     a = np.linspace(-0.5, 0.5, 8000).astype(np.float32)
     t.antecipar(a)
     t.transcrever(np.concatenate([a, np.zeros(4800, np.float32)]))
-    assert t.sem_fala == pytest.approx(0.02)
+    assert vistos == [8000] and t.sem_fala == pytest.approx(0.008)  # a do antecipado, sem reconhecer de novo
 
 
 def test_transcritor_sem_texto_nao_tem_chance(monkeypatch):
@@ -221,12 +251,12 @@ def test_guia_aceita_obrigado_falado_de_verdade(tmp_path, dito):
     assert "Te ouvi direitinho" in " | ".join(m.voz.falas)
 
 
-def test_guia_obedece_tchau_falado_de_verdade(tmp_path):
-    # "Tchau" é o pedido de fechar a Morrigan: ouvido de verdade, ela fecha (antes era jogado fora).
-    from morrigan.habilidades.base import Encerrar
+def test_guia_conta_tchau_como_ouvido_sem_fechar(tmp_path):
+    # Revisão: "Tchau." conta como ouvido, mas não é executado no guia. Um "Tchau." inventado num ruído
+    # que o áudio não pegou fecharia a Morrigan na primeira vez que ela abre.
     m, pp = _guia(tmp_path, ["Tchau."], 0.02)
-    with pytest.raises(Encerrar):
-        pp.rodar()
+    pp.rodar()
+    assert "Te ouvi direitinho" in " | ".join(m.voz.falas) and not m.sair
 
 
 def test_guia_ignora_obrigado_repetido_inventado_no_silencio(tmp_path):
