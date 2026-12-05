@@ -314,7 +314,12 @@ class ControladorJogo:
 
     def _passo(self) -> None:
         agora = self._relogio()
-        if not self.cfg.jogo_automatico or self.forcado or agora < self.pausa_ate:
+        if self.forcado:
+            # Pedido por voz com o Ollama fora do ar: troca para o leve quando ele voltar.
+            if self.modo.ativo:
+                self._tentar_sair_do_processador()
+            return
+        if not self.cfg.jogo_automatico or agora < self.pausa_ate:
             return
         if self._total_placa is None:
             self._total_placa = self._total()
