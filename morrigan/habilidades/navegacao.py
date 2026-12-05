@@ -37,6 +37,12 @@ def _pesquisa(t: str, original: str) -> Comando | None:
     return None
 
 
+# "liga o/a X" só abre programa: luz, TV, wi-fi, painel, modo... ficam com o cérebro.
+_NAO_LIGA = re.compile(r"^(?:musicas?|videos?|som|luz(?:es)?|tv|televisao|ar(?: condicionado)?|ventilador|wi ?fi|internet"
+                       r"|bluetooth|microfone|volume|painel|legendas?|modo\b.*|computador|pc|monitor|tela|alarme"
+                       r"|despertador|timer|cobrar)$")
+
+
 def _abrir_fechar(t: str, original: str):
     # Abrir pasta ou programa.
     m = re.match(rf"^(?:me )?{V_ABRIR}\s+(.+)$", t)
@@ -44,6 +50,8 @@ def _abrir_fechar(t: str, original: str):
         alvo = _limpar_alvo(m.group(1))
         alvo_pasta = re.sub(r"^(?:meus|minhas|os|as)\s+", "", alvo)
         alvo_pasta = re.sub(r"^(?:a )?pasta (?:de |do |da |dos |das )?", "", alvo_pasta)
+        if re.match(r"^(?:me )?lig", t) and (alvo_pasta in PASTAS or _NAO_LIGA.match(alvo)):
+            return None
         if alvo_pasta in PASTAS:
             return Comando("pasta", PASTAS[alvo_pasta])
         return Comando("abrir", alvo) if alvo else PARAR

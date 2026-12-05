@@ -69,7 +69,7 @@ class Morrigan:
             self.apps = f_apps.result()
         # Numa pausa curta ela já começa a reconhecer; se a fala continuar, descarta.
         if cfg.antecipar_fala:
-            self.cortador = Cortador(cfg, ao_pausar=self.ouvido.antecipar, ao_retomar=self.ouvido.descartar)
+            self.cortador = Cortador(cfg, ao_pausar=self._antecipar, ao_retomar=self.ouvido.descartar)
         else:
             self.cortador = Cortador(cfg)
         log.info("carregada em %.1fs (%d programas)", time.monotonic() - t0, len(self.apps))
@@ -130,6 +130,12 @@ class Morrigan:
 
     _ESPECIFICO = {"ouvindo": "assistant.listening", "pensando": "assistant.thinking",
                    "falando": "assistant.speaking"}
+
+    def _antecipar(self, audio) -> None:
+        # No jogo a escuta de fundo ouve a conversa com os amigos: não gasta processador antecipando.
+        jogo = getattr(self, "jogo", None)
+        if not (jogo and jogo.jogando):
+            self.ouvido.antecipar(audio)
 
     def _estado(self, nome: str) -> None:
         if nome == "esperando" and getattr(self, "jogo", None) and self.jogo.ativo:

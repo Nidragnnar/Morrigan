@@ -40,7 +40,7 @@ def _sem_saudacao(t: str) -> str:
 def _clima(t: str, original: str) -> Comando | None:
     if re.search(r"\b(?:clima|previsao do tempo|temperatura|vai chover|esta chovendo|como (?:esta|ta) o tempo|tempo (?:hoje|amanha|agora))\b"
                  r"|\bvai fazer (?:sol|frio|calor)\b|\b(?:esta|ta) (?:fazendo )?(?:frio|calor|quente) (?:la fora|ai fora|hoje)\b"
-                 r"|\bguarda chuva\b", t):
+                 r"|\b(?:preciso|devo|tenho que|vou precisar|precisa|e bom) (?:de )?levar (?:o |um )?guarda chuva\b", t):
         return Comando("clima", "amanha" if "amanha" in t else "hoje")
     return None
 

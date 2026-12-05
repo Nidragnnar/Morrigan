@@ -92,7 +92,62 @@ def test_o_que_ja_funcionava(frase, acao):
     ("abre as configurações do windows", "painel"),  # é o Windows, não o painel dela
     ("toca no youtube um vídeo de gato", "spotify"),
     ("me fala sobre o som do violão", "volume_subir"),
+    # Revisão: "máximo" não vence o verbo de abaixar.
+    ("o volume tá no máximo, abaixa", "volume_definir"),
+    ("diminui o volume que tá no máximo", "volume_definir"),
+    ("abaixa o som ao máximo", "volume_definir"),
+    # Guarda-chuva só é clima na pergunta de levar.
+    ("pesquisa guarda-chuva barato", "clima"),
+    ("compra um guarda-chuva", "clima"),
+    ("me lembra de levar o guarda-chuva", "clima"),
+    # "toca X" só com um nome de verdade.
+    ("toca isso", "spotify"),
+    ("toca novamente", "spotify"),
+    ("toca ela de novo", "spotify"),
+    ("toca do começo", "spotify"),
+    ("toca agora", "spotify"),
+    ("toca alto", "spotify"),
+    ("toca pra mim", "spotify"),
+    ("toca aqui", "spotify"),
+    ("toca daqui a pouco", "spotify"),
+    ("toca um alarme", "spotify"),
+    # "liga o/a X" não abre coisa de casa, mídia ou sistema.
+    ("liga a música", "pasta"),
+    ("liga a luz", "abrir"),
+    ("liga a tv", "abrir"),
+    ("liga o ar condicionado", "abrir"),
+    ("liga o computador", "abrir"),
+    ("liga o wifi", "abrir"),
+    ("liga o bluetooth", "abrir"),
+    ("liga o microfone", "abrir"),
+    ("liga o volume", "abrir"),
+    ("liga o painel", "abrir"),
+    ("liga a legenda", "abrir"),
+    ("liga o modo escuro", "abrir"),
+    ("liga a cobrar", "abrir"),
+    ("liga o vídeo", "abrir"),
+    # Ano, mês e hora só de agora.
+    ("pesquisa que ano é esse filme", "data"),
+    ("pesquisa em que ano estamos", "data"),
+    ("que ano é esse carro", "data"),
+    ("me fala a hora que o jogo começa", "hora"),
+    ("me diz as horas do jogo", "hora"),
+    # "baixa o som da Anitta" é baixar música, não volume.
+    ("baixa o som da anitta", "volume_descer"),
 ])
 def test_nao_inventa(frase, acao):
     c = interpretar(frase)
     assert c is None or c.acao != acao
+
+
+@pytest.mark.parametrize("frase, esperado", [
+    ("toca no spotify", Comando("spotify")),  # ela pergunta o quê
+    ("liga a música", Comando("midia_pausar")),
+    ("pesquisa guarda-chuva barato", Comando("pesquisar", "guarda-chuva barato")),
+    ("aumenta o volume no máximo", Comando("volume_definir", valor=100)),
+    ("me diz a hora certa", Comando("hora")),
+    ("abaixa o som do computador", Comando("volume_descer", valor=10)),
+    ("liga o Discord", Comando("abrir", "Discord")),
+])
+def test_revisao_continua_entendendo(frase, esperado):
+    assert interpretar(frase) == esperado

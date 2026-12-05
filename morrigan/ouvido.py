@@ -23,6 +23,8 @@ ANTECIPAR = 0.3
 # Só antecipa com voz suficiente: o nome sozinho ("Morrigan… abre o Chrome") ocuparia o processador
 # e atrasaria o pedido (medido: +0,4 s).
 VOZ_PARA_ANTECIPAR = 0.8
+# Nem fala comprida (ditado): o reconhecimento à toa custaria mais do que ganha.
+ANTECIPAR_ATE = 4.0
 # Palavras que ajudam o Whisper a acertar a grafia de nomes.
 VOCABULARIO = "Morrigan. Chrome, YouTube, Discord, Steam, Spotify, VS Code."
 
@@ -173,6 +175,11 @@ class Cortador:
         except Exception as e:
             log.warning("antecipar o reconhecimento falhou: %s", e)
 
+    def _sem_fala(self, avisado: bool) -> None:
+        if avisado:
+            self._avisar(self.ao_retomar)  # o antecipado não vale mais
+        return None
+
     def limiar(self) -> float:
         return float(self.cfg.limiar_fala) if self.cfg.limiar_fala > 0 else max(350.0, self.ruido * 3.0)
 
@@ -222,35 +229,38 @@ class Cortador:
         fim_silencio = int(self.cfg.silencio_fim * TAXA / QUADRO)
         antecipar = int(ANTECIPAR * TAXA / QUADRO)
         avisado = False
-        voz = sum(1 for q in inicio if _rms(q) >= self.limiar() * 0.7)  # quadros com voz
+        # Quadros com voz; do pré-áudio só o fim (o da Vigia pode ter até 1 s, com o eco dela).
+        voz = sum(1 for q in inicio[-10:] if _rms(q) >= self.limiar() * 0.7)
         maximo = int(15 * TAXA / QUADRO)
         while True:
             if interromper is not None and interromper.is_set():
-                return None
+                return self._sem_fala(avisado)
             q = fonte.ler()
             if q is None:
                 vazios += 1
                 if isinstance(fonte, FonteArquivo) or vazios > 50:
                     if len(fala) > 10:
                         break
-                    return None
+                    return self._sem_fala(avisado)
                 continue
             vazios = 0
             if pausar is not None and pausar.is_set():
                 continue
             fala.append(q)
-            silencio = silencio + 1 if _rms(q) < self.limiar() * 0.7 else 0
+            r = _rms(q)
+            silencio = silencio + 1 if r < self.limiar() * 0.7 else 0
             voz += silencio == 0
-            if silencio == 0 and avisado:
+            # Depois da pausa, até voz baixinha (acima do fundo) invalida o antecipado.
+            if avisado and (silencio == 0 or r >= max(self.ruido * 1.5, self.limiar() * 0.35)):
                 avisado = False
                 self._avisar(self.ao_retomar)
-            elif silencio == antecipar < fim_silencio and voz * QUADRO >= TAXA * VOZ_PARA_ANTECIPAR:
+            elif silencio == antecipar < fim_silencio and voz * QUADRO >= TAXA * VOZ_PARA_ANTECIPAR                     and len(fala) * QUADRO <= TAXA * ANTECIPAR_ATE:
                 avisado = True
                 self._avisar(self.ao_pausar, np.concatenate(fala).astype(np.float32) / 32768.0)
             if silencio >= fim_silencio or len(fala) >= maximo:
                 break
         audio = np.concatenate(fala).astype(np.float32) / 32768.0
-        return audio if audio.size > TAXA * 0.3 else None
+        return audio if audio.size > TAXA * 0.3 else self._sem_fala(avisado)
 
 
 class DetectorVoz:
@@ -438,11 +448,15 @@ class Transcritor:
         self._fila = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ouvido")
         self._trava = threading.Lock()
         self._antecipado: tuple[np.ndarray, object] | None = None
+        self._ultimo = None  # o último antecipado mandado para a fila
 
     def antecipar(self, audio: np.ndarray) -> None:
         """Começa a reconhecer na pausa: se a fala acabar ali, o texto já está (quase) pronto."""
         with self._trava:
-            velho, self._antecipado = self._antecipado, (audio, self._fila.submit(self._reconhecer, audio))
+            if self._ultimo is not None and not self._ultimo.done():
+                return  # um por vez: em conversa com pausas não enfileira reconhecimentos à toa
+            self._ultimo = self._fila.submit(self._reconhecer, audio)
+            velho, self._antecipado = self._antecipado, (audio, self._ultimo)
         if velho is not None:
             velho[1].cancel()  # só cancela se ainda nem começou
 

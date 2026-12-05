@@ -76,10 +76,12 @@ def _timers(t: str, original: str) -> Comando | None:
 
 
 def _hora_data(t: str, original: str) -> Comando | None:
-    if re.search(r"\bque horas\b|\bhoras sao\b|\bhora agora\b|\bque hora e agora\b|\bme (?:diz|diga|fala|fale) (?:a|as) horas?\b", t) \
+    if re.search(r"\bque horas\b|\bhoras sao\b|\bhora agora\b|\bque hora e agora\b"
+                 r"|\bme (?:diz|diga|fala|fale) (?:a|as) horas?(?: (?:certa|agora|pra mim|por favor))?$", t) \
             or re.fullmatch(r"(?:voce )?(?:tem|sabe) (?:as )?horas?", t):
         return Comando("hora")
-    if re.search(r"\bque dia\b|\bdata de hoje\b|\bqual a data\b|\bdia e hoje\b|\bque (?:mes|ano) (?:estamos|e hoje|e esse)\b", t):
+    if re.search(r"\bque dia\b|\bdata de hoje\b|\bqual a data\b|\bdia e hoje\b", t) \
+            or (re.search(r"\bque (?:mes|ano) (?:estamos|e hoje)$", t) and not re.match(r"^(?:pesquis|procur|busc)", t)):
         return Comando("data")
     return None
 
