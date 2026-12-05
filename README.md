@@ -7,7 +7,18 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.6**
+Versão atual: **0.4.7**
+
+## Novidades da 0.4.7
+
+- **Entende mais rápido:** o reconhecimento de fala usa todos os núcleos do processador (no Ryzen 5 5600G,
+  de ~2 s para ~1,5 s por pedido, com o mesmo acerto).
+- **Corvo com mais de um monitor:** em `[corvo] tela` (ou no painel, Configurações) dá para escolher onde ele
+  vive: em todas as telas (como antes), só na principal ou na que você está usando (ele voa junto).
+- **Pequenas correções:** no guia da primeira vez, apertar o atalho enquanto ela explica já vale e frases que
+  o reconhecimento inventa no silêncio ("Obrigado.") não contam como ouvidas; o aviso de versão nova tenta de
+  novo em 1 hora se a internet falhar; o Cancelar do instalador funciona logo no começo e aparece uma vez só;
+  o cérebro médio não fica carregado à toa e sai do processador quando o Ollama volta.
 
 ## Novidades da 0.4.6
 
