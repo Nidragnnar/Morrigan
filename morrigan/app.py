@@ -17,6 +17,7 @@ from . import eventos, pc
 from .comandos import Comando, remover_ativacao
 from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
+from .contexto import resolver
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .habilidades.base import Evento
 from .memoria import sensivel
@@ -27,6 +28,10 @@ from .executor import (  # noqa: F401
 )
 
 log = logging.getLogger("morrigan")
+
+# Depois destes comandos ela escuta 5 s sem o nome ("fecha ele", "mais um pouco", "e amanhã?").
+CONTINUA_APOS = frozenset({"abrir", "focar", "spotify", "clima", "cotacao", "volume_subir", "volume_descer",
+                           "volume_definir", "pesquisar", "youtube", "midia_proxima", "midia_anterior", "mudo", "som"})
 
 # Respostas naturais de "sim" para "Quer que eu guarde...?".
 _ACEITE = r"(?:pode )?guard\w*(?: sim| sim por favor| por favor)?|quero|aham|uhum|isso mesmo|por favor|pode sim|claro que sim"
@@ -82,6 +87,8 @@ class Morrigan:
                                  arquivo_memoria=RAIZ / "memoria.json")
         self.executor.llm = self.cerebro.tarefa
         self.executor.nucleo = self  # para a habilidade "morrigan" (voz, modo jogo, reiniciar...)
+        from .contexto import Recente
+        self.recente = Recente()  # o que ela fez nos últimos 2 min ("fecha ele", "de novo")
         self.mic = Microfone(cfg.microfone)
         # Modo jogo: libera a placa de vídeo quando você joga.
         from .jogo import ControladorJogo
@@ -403,9 +410,13 @@ class Morrigan:
 
     # ----- ação -----
 
-    def processar(self, frase: str) -> bool:
-        """Trata um pedido. Devolve True se foi conversa (abre janela de continuação)."""
+    def processar(self, frase: str, so_entendido: bool = False) -> bool:
+        """Trata um pedido. Devolve True se foi conversa (abre janela de continuação).
+
+        so_entendido: veio da escuta sem o nome depois de um comando; o que as regras e o contexto
+        não entendem é ignorado (não vai para o cérebro)."""
         print(f"Você: {frase}")
+        self._depois_de_comando = False
         try:
             proprio = self.executor.personalizado(frase)
         except Exception as e:
@@ -416,10 +427,22 @@ class Morrigan:
             self._falar(proprio)
             self._anotar(frase, proprio, "personalizado")
             return False
-        cmd = interpretar(frase)
+        recente = getattr(self, "recente", None)
+        ref = resolver(frase, recente, self._perguntar) if recente is not None else None
+        if isinstance(ref, str):  # nada para repetir/desfazer, ou você não escolheu o programa
+            self._falar(ref)
+            if ref:
+                self._anotar(frase, ref)
+            return False
+        cmd = ref if ref is not None else interpretar(frase)
+        if cmd is None and so_entendido:
+            log.info("continuação sem o nome não entendida (ignorada): %r", frase)
+            return False
         resposta = ""
         conversa = False
         if cmd is None:
+            if recente is not None:
+                self.cerebro.contexto = recente.linha()  # uma linha, não a conversa toda
             if not self.tem_cerebro:
                 self.tem_cerebro = self.cerebro.disponivel()
             if not self.tem_cerebro:
@@ -453,6 +476,9 @@ class Morrigan:
             log.info("comando: %s", cmd)
             try:
                 resposta = self.executor.executar(cmd)
+                if recente is not None:
+                    recente.anotar(cmd)
+                    self._depois_de_comando = self._abre_continuacao(cmd)
             except Encerrar:
                 raise
             except Exception as e:
@@ -463,6 +489,12 @@ class Morrigan:
         if not (cmd is not None and cmd.acao == "memoria_esquecer" and cmd.alvo == "ultima"):
             self._anotar(frase, resposta or self.ultima_fala, cmd.acao if cmd is not None else "")
         return conversa
+
+    def _abre_continuacao(self, cmd: Comando) -> bool:
+        """Depois deste comando ela escuta 5 s sem o nome? (não no modo jogo: papo com amigos)"""
+        jogo = getattr(self, "jogo", None)
+        return (cmd.acao in CONTINUA_APOS and getattr(self.cfg, "continuar_comando", True)
+                and not (jogo is not None and getattr(jogo, "jogando", False)))
 
     def _anotar(self, voce: str, ela: str, acao: str = "") -> None:
         """Conversas recentes do painel (memória) e o histórico de 30 dias (o "esquece..." não entra)."""
@@ -492,23 +524,26 @@ class Morrigan:
         if frase and getattr(self, "registro", None) is not None:
             self.registro.ultima_resposta = time.monotonic() - t0
         while True:
+            so_entendido = False
             dito = self._pegar_interrupcao()  # falou por cima dela: é o próximo pedido
             if dito == "":
                 conversa = False  # mandou parar (ou era ruído): fica quieta
                 break
             if dito is None:
-                # Depois de uma conversa, escuta a continuação sem precisar chamar de novo.
-                if not conversa:
+                # Depois de uma conversa (ou de alguns comandos), escuta a continuação sem chamar de novo.
+                depois_de_comando = getattr(self, "_depois_de_comando", False)
+                if not (conversa or depois_de_comando):
                     break
                 self.mic.limpar()
                 seguinte = self._ouvir(5)
                 if not seguinte:
                     break
-                _, dito = remover_ativacao(seguinte, self.cfg.palavras_ativacao)
+                chamou, dito = remover_ativacao(seguinte, self.cfg.palavras_ativacao)
                 if not dito:
                     conversa = False
                     break
-            conversa = self.processar(dito)
+                so_entendido = not conversa and not chamou  # sem o nome, depois de comando: só o que entende
+            conversa = self.processar(dito, so_entendido=so_entendido)
         if conversa:  # terminou em conversa (não em comando): hora de oferecer a lembrança
             self._oferecer_lembranca()
         self._sugestao_pendente = None

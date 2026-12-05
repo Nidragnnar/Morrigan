@@ -231,6 +231,7 @@ class Cerebro:
         self.modelo = cfg.ollama_modelo
         self.so_processador = False
         self.so_conversa = False  # cérebro leve: não escolhe ações, só conversa
+        self.contexto = ""  # uma linha com as últimas ações (E1), posta pelo app antes de cada pergunta
         self.manter = "30m"  # quanto tempo o modelo fica carregado depois de usado
 
     # ----- conversa recente -----
@@ -330,6 +331,8 @@ class Cerebro:
         if not self.so_conversa:
             sistema = sistema.format(acoes=",".join(ACOES)) + LEMBRAR
         sistema += linha_instrucoes(self.cfg)
+        if self.contexto:
+            sistema += "\n" + self.contexto + " Use só se o pedido se referir a isso."
         if fatos:
             sistema += "\nO que o usuário te contou (fala dele, em 1ª pessoa): " + " | ".join(fatos)
         msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": frase}]

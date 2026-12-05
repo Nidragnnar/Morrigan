@@ -38,6 +38,9 @@ pergunta ("Quer mesmo desligar?"), o que você disse é a resposta.
 **Bipes:** subindo = estou ouvindo; descendo = entendi, estou pensando; três bipes = timer ou lembrete.
 Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
+Depois de abrir um programa, Spotify, volume, clima, cotação, pesquisa ou próxima música também:
+aí ela só atende o que entender ("fecha ele", "mais um pouco", "e amanhã?"); conversa da sala é ignorada.
+Para desligar: `[escuta] continuar_depois_de_comando = false`. No modo jogo isso não acontece.
 
 **Cor do ícone:** azul-acinzentado = esperando · verde = ouvindo · amarelo = pensando · roxo = falando · cinza escuro = modo jogo.
 
@@ -85,11 +88,15 @@ iniciar com o Windows, reiniciar e sair.
 | Rotinas e comandos seus | "modo trabalho", "abre meu projeto"... (você cria no `config.local.toml`, veja abaixo) |
 | Modo jogo | liga sozinho quando você joga (ou "Morrigan, modo jogo"); "sai do modo jogo" desliga |
 | Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia", "qual a sua versão?" |
+| Continuar o que ela acabou de fazer (até 2 min) | "fecha ele", "abre ele de novo", "faz de novo", "agora faz o contrário", "mais um pouco", "e amanhã?" (depois do clima), "e o euro?" (depois da cotação), "quanto custa isso?" (depois de uma pesquisa); com o Spotify aberto, "coloca Legião Urbana" (ela pergunta a música e busca as duas coisas) |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
 Quando é o modelo (e não um pedido direto seu) que decide fechar um programa ou janela, digitar
 ou apertar teclas, ela pergunta antes ("Quer mesmo que eu feche o Chrome?"). Desligar e reiniciar
 o PC sempre pedem confirmação; responda "sim" — silêncio ou qualquer outra coisa cancela.
+Pelo "faz de novo" ou "o contrário", o que é sensível (desligar, bloquear, fechar janela, digitar,
+teclas, memória) sempre pergunta antes. Se "ele" puder ser dois programas, ela pergunta qual
+("Fecho o Spotify ou o Chrome?"); se não houver nada recente, ela diz isso em vez de adivinhar.
 
 O jeito dela de falar muda no painel, em **Personalidade** (vale na hora): sóbria (frases fixas),
 discreta (padrão: curta, às vezes uma ironia leve), afiada (mais comentários) ou o seu jeito em
