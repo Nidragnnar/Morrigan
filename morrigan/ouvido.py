@@ -5,6 +5,7 @@ from __future__ import annotations
 import collections
 import logging
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -374,6 +375,19 @@ class Vigia:
 
     def encerrar(self) -> None:
         self._fim = True
+
+
+# Frases que o Whisper inventa em silêncio ou ruído (vêm das legendas de vídeos com que ele foi treinado).
+_ALUCINACAO = re.compile(
+    r"(obrigad[oa]s?( (por|pela) (assistir|atencao|ver))?|tchau( tchau)?|ate a proxima|"
+    r"inscrevase( no canal)?|legendas? (pela comunidade )?amara( org)?|legendado por .*|amara org)")
+
+
+def alucinacao(texto: str) -> bool:
+    """O texto inteiro é uma dessas frases inventadas (e não um pedido de verdade)?"""
+    from .texto import normalizar
+    t = normalizar(texto).replace("inscreva se", "inscrevase")
+    return bool(t) and _ALUCINACAO.fullmatch(t) is not None
 
 
 def nucleos_reais() -> int:
