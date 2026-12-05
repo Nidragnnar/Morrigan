@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 
-from ..comandos import Comando
+from ..comandos import _RE_DIA, Comando
 from ..falas import data_falada, hora_falada
 from .base import Contexto, Etapa, Evento, Habilidade, Regra, conteudo
 
@@ -20,7 +20,8 @@ def _cotacoes_noticias(t: str, original: str) -> Comando | None:
     if re.search(r"\bcotac\w*\b|\bcomo (?:esta|ta)o? (?:o )?cambio\b", t):
         return Comando("cotacao")
     if re.search(r"\bnoticias?\b|\bmanchetes?\b|\bo que (?:esta |ta )?acontec\w* (?:no mundo|no brasil|hoje)\b", t) \
-            and not re.match(r"^(?:pesquis|procur|busc)", t):
+            and not re.match(r"^(?:pesquis|procur|busc)", t) \
+            and not re.search(r"\b(?:com|no|na) (?:o |a |meu |minha |o meu |a minha )?(?:pc|computador|notebook|maquina)\b", t):
         return Comando("noticias")
     return None
 
@@ -41,7 +42,9 @@ def _clima(t: str, original: str) -> Comando | None:
     if re.search(r"\b(?:clima|previsao do tempo|temperatura|vai chover|esta chovendo|como (?:esta|ta) o tempo|tempo (?:hoje|amanha|agora))\b"
                  r"|\bvai fazer (?:sol|frio|calor)\b|\b(?:esta|ta) (?:fazendo )?(?:frio|calor|quente) (?:la fora|ai fora|hoje)\b"
                  r"|\b(?:preciso|devo|tenho que|vou precisar|precisa|e bom) (?:de )?levar (?:o |um )?guarda chuva\b", t):
-        return Comando("clima", "amanha" if "amanha" in t else "hoje")
+        d = _RE_DIA.search(t)  # "no sábado", "depois de amanhã"
+        dia = {"depois de amanha": "depois", "amanha": "amanha"}.get(d.group("d") or "", d.group("s") or "hoje") if d else "hoje"
+        return Comando("clima", dia)
     return None
 
 
