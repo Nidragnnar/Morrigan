@@ -56,7 +56,7 @@ def _timers(t: str, original: str) -> Comando | None:
     if agendado:
         return agendado
     # "time de 5 minutos": o reconhecimento costuma cortar o "r" de "timer".
-    if re.search(r"\b(?:timer|time|temporizador|cronometro|alarme)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
+    if re.search(r"\b(?:timer|time|temporizador|cronometro|alarme|despertador)\b", t) or re.match(r"^(?:marc\w*|cont\w*)\s", t):
         seg = duracao(t)
         if seg:
             # Nome opcional: "timer do arroz de 10 minutos" / "timer de 10 minutos pro bolo".
@@ -76,9 +76,10 @@ def _timers(t: str, original: str) -> Comando | None:
 
 
 def _hora_data(t: str, original: str) -> Comando | None:
-    if re.search(r"\bque horas\b|\bhoras sao\b|\bhora agora\b|\bme diz a hora\b", t):
+    if re.search(r"\bque horas\b|\bhoras sao\b|\bhora agora\b|\bque hora e agora\b|\bme (?:diz|diga|fala|fale) (?:a|as) horas?\b", t) \
+            or re.fullmatch(r"(?:voce )?(?:tem|sabe) (?:as )?horas?", t):
         return Comando("hora")
-    if re.search(r"\bque dia\b|\bdata de hoje\b|\bqual a data\b|\bdia e hoje\b", t):
+    if re.search(r"\bque dia\b|\bdata de hoje\b|\bqual a data\b|\bdia e hoje\b|\bque (?:mes|ano) (?:estamos|e hoje|e esse)\b", t):
         return Comando("data")
     return None
 

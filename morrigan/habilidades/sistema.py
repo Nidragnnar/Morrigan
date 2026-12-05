@@ -17,7 +17,8 @@ def _encerrar(t: str, original: str) -> Comando | None:
 
 
 def _print(t: str, original: str) -> Comando | None:
-    if re.search(r"\b(?:tir\w*|faz\w*|bat\w*) (?:um |uma )?(?:print|captura|screenshot|foto da tela)\b|^print(?: da tela)?$", t):
+    if re.search(r"\b(?:tir\w*|faz\w*|bat\w*) (?:um |uma )?(?:print|captura|screenshot|foto da tela)\b"
+                 r"|^print\w*(?: (?:a |da )?tela| isso)?$|^captur\w* (?:a |da )?tela(?: inteira)?$", t):
         return Comando("print")
     return None
 

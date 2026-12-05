@@ -112,7 +112,7 @@ def duracao(t: str) -> int | None:
 _DIAS = r"segunda|terca|quarta|quinta|sexta|sabado|domingo"
 _NUM_HORA = r"\d{1,2}|" + "|".join(sorted((k for k, v in NUMEROS.items() if 0 < v <= 12), key=len, reverse=True))
 _RE_HORA = re.compile(
-    rf"\b(?:as|a|para as|pras|pra)\s+(?P<h>{_NUM_HORA})"
+    rf"(?<!daqui )\b(?:as|a|para as|pras|pra)\s+(?P<h>{_NUM_HORA})"  # "daqui a 20 minutos" não é hora
     r"(?:\s*h\s*(?P<m1>\d{2})?|\s+horas?(?:\s+e\s+(?P<m2>\d{1,2}|meia))?|\s+e\s+(?P<m3>\d{1,2}|meia)|\s+(?P<m4>\d{2})\b)?"
     r"(?:\s+minutos?)?"
     r"(?:\s+(?:da|de|na)\s+(?P<p>manha|tarde|noite|madrugada))?\b"
@@ -120,7 +120,8 @@ _RE_HORA = re.compile(
 _RE_MEIO = re.compile(r"\b(?:ao |a |as )?(?P<x>meio dia|meia noite)(?:\s+e\s+(?P<m>\d{1,2}|meia))?\b")
 _RE_REPETIR = re.compile(rf"\b(?:todo dia|todos os dias|diariamente)\b|\b(?:toda|todas as|todo|todos os)\s+(?P<d>{_DIAS})s?(?: feiras?)?\b")
 _RE_DIA = re.compile(rf"\b(?P<d>depois de amanha|amanha|hoje)\b|\b(?:na |no |nesta |neste |proxima |proximo )?(?P<s>{_DIAS})(?: feira)?\b")
-_RE_VERBO = re.compile(r"\b(?:me )?(?:lembr\w*|avis\w*|acord\w*|despert\w*)(?: me)?\b|\b(?:coloc\w*|bot\w*|poe|cria\w*|marc\w*)?\s*(?:um )?(?:alarme|despertador)\b(?: para| pra)?")
+_RE_VERBO = re.compile(r"\b(?:me )?(?:lembr\w*|avis\w*|acord\w*|despert\w*)(?: me)?\b|\b(?:coloc\w*|bot\w*|poe|cria\w*|marc\w*)?\s*(?:um )?(?:alarme|despertador)\b(?: para| pra)?"
+                        r"|\bnao me deix\w* esquecer\b")
 
 
 MESES_NOMES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto",
@@ -206,5 +207,5 @@ def _limpar_alvo(t: str) -> str:
     return t.strip()
 
 
-V_ABRIR = r"(?:abr[ae]|abrir|inici[ae]|iniciar|execut[ae]|executar|ligu[ae] o|rod[ae]|rodar|entr[ae] n[oa])"
+V_ABRIR = r"(?:abr[ae]|abrir|inici[ae]|iniciar|execut[ae]|executar|lig(?:u[ae]|a) [oa]|rod[ae]|rodar|entr[ae] n[oa])"
 V_FECHAR = r"(?:fech[aeo]|fechar|encerr[ae] o|encerr[ae] a|sai[ar]? d[oa]|mat[ae]|matar)"

@@ -32,7 +32,8 @@ def _sobre_mim(t: str, original: str) -> Comando | None:
         return Comando("corvo", valor=0)
     if re.search(r"\b(?:mostr\w*|cham\w*|traz\w*|trag\w*|volt\w*|lig\w*) (?:o |esse |aquele )?corvo\b|\bcade o corvo\b", t):
         return Comando("corvo", valor=1)
-    if re.search(r"\b(?:abr\w*|mostr\w*|cham\w*) (?:o |seu |o seu )?painel\b(?! de controle)", t):
+    if re.search(r"\b(?:abr\w*|mostr\w*|cham\w*) (?:o |seu |o seu )?painel\b(?! de controle)"
+                 r"|\b(?:abr\w*|mostr\w*) (?:as |os )?(?:suas|seus|tuas|teus) (?:configuracoes|opcoes|ajustes)\b", t):
         return Comando("painel")
     if re.search(r"\b(?:sai\w*|desativ\w*|deslig\w*|tira\w*|acab\w*) (?:do |o |a )?modo (?:de )?jogo\b|\bacabei de jogar\b|\bparei de jogar\b", t):
         return Comando("modo_jogo", valor=0)

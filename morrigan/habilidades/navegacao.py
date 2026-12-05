@@ -25,6 +25,10 @@ def _pesquisa(t: str, original: str) -> Comando | None:
     m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*)\s+no youtube(?:\s+(?:por|sobre))?\s*(.*)$", t)
     if m:
         return Comando("youtube", _limpar_alvo(m.group(1)))
+    # "joga no google X" / "joga X no google".
+    m = re.match(r"^(?:jog\w*|bot\w*|coloc\w*|poe)\s+(?:no google\s+(.+)|(.+?)\s+no google)$", t)
+    if m:
+        return Comando("pesquisar", _limpar_alvo(m.group(1) or m.group(2)))
     if t in ("pesquisa", "pesquisar", "pesquisa no google", "faz uma pesquisa"):
         return Comando("pesquisar")
     m = re.match(r"^(?:pesquis\w*|procur\w*|busc\w*)(?: (?:no|na) (?:google|internet|web))?(?: (?:sobre|por))?\s+(.+?)(?: no google| na internet)?$", t)
@@ -35,10 +39,11 @@ def _pesquisa(t: str, original: str) -> Comando | None:
 
 def _abrir_fechar(t: str, original: str):
     # Abrir pasta ou programa.
-    m = re.match(rf"^{V_ABRIR}\s+(.+)$", t)
+    m = re.match(rf"^(?:me )?{V_ABRIR}\s+(.+)$", t)
     if m:
         alvo = _limpar_alvo(m.group(1))
-        alvo_pasta = re.sub(r"^(?:a )?pasta (?:de |do |da |dos |das )?", "", alvo)
+        alvo_pasta = re.sub(r"^(?:meus|minhas|os|as)\s+", "", alvo)
+        alvo_pasta = re.sub(r"^(?:a )?pasta (?:de |do |da |dos |das )?", "", alvo_pasta)
         if alvo_pasta in PASTAS:
             return Comando("pasta", PASTAS[alvo_pasta])
         return Comando("abrir", alvo) if alvo else PARAR
