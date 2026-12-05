@@ -413,17 +413,30 @@ class Vigia:
         self._fim = True
 
 
-# Frases que o Whisper inventa em silêncio ou ruído (vêm das legendas de vídeos com que ele foi treinado).
-_ALUCINACAO = re.compile(
-    r"(obrigad[oa]s?( (por|pela) (assistir|atencao|ver))?|tchau( tchau)?|ate a proxima|"
-    r"inscrevase( no canal)?|legendas? (pela comunidade )?amara( org)?|legendado por .*|amara org)")
+# Frases que o Whisper inventa em silêncio ou ruído (vêm das legendas de vídeos com que ele foi treinado),
+# uma vez ou repetidas ("Obrigado. Obrigado.").
+_FRASE = (r"(?:obrigad[oa]s?(?: (?:por|pela) (?:assistir|atencao|ver))?|tchau|ate a proxima|"
+          r"inscrevase(?: no canal)?|legendas? (?:pela comunidade )?amara(?: org)?|legendado por .*|"
+          r"amara org|morrigan com br)")
+_ALUCINACAO = re.compile(rf"{_FRASE}(?: {_FRASE})*")
+# O nome dela vem da dica de vocabulário: sozinho só é invenção se o áudio disser que não havia fala.
+_SO_COM_AUDIO = re.compile(r"morrigan(?: morrigan)*")
+# Chance de não haver fala (no_speech_prob do Whisper). Medido: silêncio e ruído que viraram texto
+# deram 0,72 a 0,89; "obrigado" e "tchau" falados, 0,003 a 0,07.
+SEM_FALA = 0.5
 
 
-def alucinacao(texto: str) -> bool:
-    """O texto inteiro é uma dessas frases inventadas (e não um pedido de verdade)?"""
+def alucinacao(texto: str, sem_fala: float | None = None) -> bool:
+    """O texto inteiro é uma dessas frases inventadas (e não um pedido de verdade)?
+
+    sem_fala: a chance de o áudio não ter fala; None (não sei) decide só pelo texto."""
     from .texto import normalizar
     t = normalizar(texto).replace("inscreva se", "inscrevase")
-    return bool(t) and _ALUCINACAO.fullmatch(t) is not None
+    if not t or (sem_fala is not None and sem_fala < SEM_FALA):
+        return False  # vazio, ou o áudio tinha voz: foi você quem disse
+    if _ALUCINACAO.fullmatch(t):
+        return True
+    return sem_fala is not None and _SO_COM_AUDIO.fullmatch(t) is not None
 
 
 def nucleos_reais() -> int:
@@ -449,6 +462,7 @@ class Transcritor:
         self._trava = threading.Lock()
         self._antecipado: tuple[np.ndarray, object] | None = None
         self._ultimo = None  # o último antecipado mandado para a fila
+        self.sem_fala: float | None = None  # chance de não haver fala no último reconhecido
 
     def antecipar(self, audio: np.ndarray) -> None:
         """Começa a reconhecer na pausa: se a fala acabar ali, o texto já está (quase) pronto."""
@@ -468,6 +482,10 @@ class Transcritor:
             velho[1].cancel()
 
     def transcrever(self, audio: np.ndarray) -> str:
+        texto, self.sem_fala = self._transcrever(audio)
+        return texto
+
+    def _transcrever(self, audio: np.ndarray) -> tuple[str, float | None]:
         with self._trava:
             antecipado, self._antecipado = self._antecipado, None
         if antecipado is not None:
@@ -482,10 +500,13 @@ class Transcritor:
                 futuro.cancel()
         return self._fila.submit(self._reconhecer, audio).result()
 
-    def _reconhecer(self, audio: np.ndarray) -> str:
+    def _reconhecer(self, audio: np.ndarray) -> tuple[str, float | None]:
         segs, _ = self.modelo.transcribe(
             audio, language="pt", beam_size=3, condition_on_previous_text=False,
             initial_prompt=self.dica,
             vad_filter=False, without_timestamps=True,
         )
-        return " ".join(s.text.strip() for s in segs).strip()
+        segs = list(segs)
+        chances = [p for s in segs if (p := getattr(s, "no_speech_prob", None)) is not None]
+        # O trecho mais parecido com fala decide: um pedaço com voz basta para ser você.
+        return " ".join(s.text.strip() for s in segs).strip(), (min(chances) if chances else None)

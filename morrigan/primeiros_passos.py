@@ -68,8 +68,12 @@ class PrimeirosPassos:
         """O que ouviu no teste. None: nada (silêncio, atalho não apertado ou ela vai fechar)."""
         n = self.n
         from .ouvido import alucinacao
+
+        def inventado(texto: str) -> bool:
+            # O áudio do último reconhecimento decide: "obrigado" com voz é você, sem voz é invenção.
+            return alucinacao(texto, getattr(n.ouvido, "sem_fala", None))
         dito = n._pegar_interrupcao()  # respondeu por cima da instrução (o eco dela não conta)
-        if dito and not alucinacao(dito):  # ruído que virou "Obrigado.": escuta de verdade
+        if dito and not inventado(dito):  # ruído que virou "Obrigado.": escuta de verdade
             return dito
         if n.cfg.modo == "atalho":
             fim = time.monotonic() + ESPERA_ATALHO
@@ -88,7 +92,7 @@ class PrimeirosPassos:
         n.bipe()
         dito = n._ouvir(ESCUTA)
         n.pedido_atalho = False  # atalho apertado durante esta escuta já foi atendido por ela
-        if not dito.strip() or alucinacao(dito):  # "Obrigado." inventado no ruído não é você
+        if not dito.strip() or inventado(dito):  # "Obrigado." inventado no ruído não é você
             return None
         chamou, resto = remover_ativacao(dito, n.cfg.palavras_ativacao)
         return resto if resto else ("" if chamou else dito)

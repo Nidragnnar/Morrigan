@@ -135,3 +135,102 @@ def test_modo_jogo_manual_sai_do_processador_quando_o_ollama_volta():
     ctrl.passo()
     assert cerebro.trocas[-1] == (True, True) and len(cerebro.trocas) == 2
     assert ctrl.forcado  # continua no modo jogo pedido
+
+
+# 5 e 6. Frase inventada pelo Whisper: decidida também pelo áudio (no_speech_prob), e repetida também conta.
+# Medido (ferramentas sintéticas, modelo small): silêncio/ruído inventando texto deu 0,72 a 0,89;
+# "obrigado"/"tchau" falados deram 0,003 a 0,07.
+@pytest.mark.parametrize("texto", ["Obrigado. Obrigado.", "Obrigada! Obrigada!", "Tchau. Tchau. Tchau.",
+                                   "Obrigado por assistir. Obrigado.", "Morrigan.com.br"])
+def test_alucinacao_repetida_ou_de_site(texto):
+    from morrigan.ouvido import alucinacao
+    assert alucinacao(texto)
+
+
+def test_alucinacao_decide_pelo_audio():
+    from morrigan.ouvido import alucinacao
+    assert not alucinacao("Obrigado.", sem_fala=0.01)   # você falou de verdade
+    assert not alucinacao("Tchau, tchau.", sem_fala=0.07)
+    assert alucinacao("Obrigado.", sem_fala=0.85)       # silêncio que virou texto
+    assert alucinacao("Morrigan.", sem_fala=0.8)        # a dica de vocabulário inventada no ruído
+    assert not alucinacao("Morrigan.", sem_fala=0.02)
+    assert not alucinacao("Morrigan.")                  # sem o áudio, chamar o nome é chamar
+    assert not alucinacao("que horas são", sem_fala=0.9)  # só as frases conhecidas
+
+
+class _SegNS:
+    def __init__(self, texto, ns):
+        self.text, self.no_speech_prob = texto, ns
+
+
+def _transcritor(monkeypatch, segs):
+    import sys
+    import types
+
+    from morrigan import ouvido
+    from morrigan.config import Config
+
+    class Modelo:
+        def __init__(self, nome, **k):
+            pass
+
+        def transcribe(self, audio, **k):
+            return iter(segs), None
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=Modelo))
+    return ouvido.Transcritor(Config())
+
+
+def test_transcritor_guarda_a_chance_de_nao_haver_fala(monkeypatch):
+    import numpy as np
+    t = _transcritor(monkeypatch, [_SegNS("Obrigado.", 0.8), _SegNS("Obrigado.", 0.6)])
+    assert t.transcrever(np.zeros(16000, np.float32)) == "Obrigado. Obrigado."
+    assert t.sem_fala == pytest.approx(0.6)  # o trecho mais parecido com fala decide
+
+
+def test_transcritor_guarda_a_chance_tambem_no_antecipado(monkeypatch):
+    import numpy as np
+    t = _transcritor(monkeypatch, [_SegNS("Tchau.", 0.02)])
+    a = np.linspace(-0.5, 0.5, 8000).astype(np.float32)
+    t.antecipar(a)
+    t.transcrever(np.concatenate([a, np.zeros(4800, np.float32)]))
+    assert t.sem_fala == pytest.approx(0.02)
+
+
+def test_transcritor_sem_texto_nao_tem_chance(monkeypatch):
+    import numpy as np
+    t = _transcritor(monkeypatch, [])
+    assert t.transcrever(np.zeros(16000, np.float32)) == ""
+    assert t.sem_fala is None
+
+
+def _guia(tmp_path, respostas, sem_fala):
+    from morrigan.config import Config
+    from morrigan.primeiros_passos import PrimeirosPassos
+    from falsos import montar_morrigan
+    from test_primeiros_passos import BandejaFalsa
+    m = montar_morrigan(Config(), tmp_path, respostas_usuario=respostas)
+    m.bandeja = BandejaFalsa()
+    m.ouvido.sem_fala = sem_fala
+    return m, PrimeirosPassos(m, tmp_path)
+
+
+@pytest.mark.parametrize("dito", ["Obrigado.", "Obrigado. Obrigado."])
+def test_guia_aceita_obrigado_falado_de_verdade(tmp_path, dito):
+    m, pp = _guia(tmp_path, [dito], 0.02)
+    pp.rodar()
+    assert "Te ouvi direitinho" in " | ".join(m.voz.falas)
+
+
+def test_guia_obedece_tchau_falado_de_verdade(tmp_path):
+    # "Tchau" é o pedido de fechar a Morrigan: ouvido de verdade, ela fecha (antes era jogado fora).
+    from morrigan.habilidades.base import Encerrar
+    m, pp = _guia(tmp_path, ["Tchau."], 0.02)
+    with pytest.raises(Encerrar):
+        pp.rodar()
+
+
+def test_guia_ignora_obrigado_repetido_inventado_no_silencio(tmp_path):
+    m, pp = _guia(tmp_path, ["Obrigado. Obrigado.", "Obrigado. Obrigado."], 0.85)
+    pp.rodar()
+    falas = " | ".join(m.voz.falas)
+    assert "Te ouvi direitinho" not in falas and "Não estou te ouvindo" in falas
