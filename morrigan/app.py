@@ -68,7 +68,10 @@ class Morrigan:
             self.ouvido = f_ouvido.result()
             self.apps = f_apps.result()
         # Numa pausa curta ela já começa a reconhecer; se a fala continuar, descarta.
-        self.cortador = Cortador(cfg, ao_pausar=self.ouvido.antecipar, ao_retomar=self.ouvido.descartar)
+        if cfg.antecipar_fala:
+            self.cortador = Cortador(cfg, ao_pausar=self.ouvido.antecipar, ao_retomar=self.ouvido.descartar)
+        else:
+            self.cortador = Cortador(cfg)
         log.info("carregada em %.1fs (%d programas)", time.monotonic() - t0, len(self.apps))
         self.cerebro = Cerebro(cfg, RAIZ / "conversa.json")
         self.tem_cerebro = self.cerebro.disponivel()

@@ -20,6 +20,9 @@ TAXA = 16000
 QUADRO = 480  # 30 ms
 # Numa pausa deste tamanho ela já começa a reconhecer; o fim da fala continua em silencio_fim.
 ANTECIPAR = 0.3
+# Só antecipa com voz suficiente: o nome sozinho ("Morrigan… abre o Chrome") ocuparia o processador
+# e atrasaria o pedido (medido: +0,4 s).
+VOZ_PARA_ANTECIPAR = 0.8
 # Palavras que ajudam o Whisper a acertar a grafia de nomes.
 VOCABULARIO = "Morrigan. Chrome, YouTube, Discord, Steam, Spotify, VS Code."
 
@@ -219,6 +222,7 @@ class Cortador:
         fim_silencio = int(self.cfg.silencio_fim * TAXA / QUADRO)
         antecipar = int(ANTECIPAR * TAXA / QUADRO)
         avisado = False
+        voz = sum(1 for q in inicio if _rms(q) >= self.limiar() * 0.7)  # quadros com voz
         maximo = int(15 * TAXA / QUADRO)
         while True:
             if interromper is not None and interromper.is_set():
@@ -236,10 +240,11 @@ class Cortador:
                 continue
             fala.append(q)
             silencio = silencio + 1 if _rms(q) < self.limiar() * 0.7 else 0
+            voz += silencio == 0
             if silencio == 0 and avisado:
                 avisado = False
                 self._avisar(self.ao_retomar)
-            elif silencio == antecipar < fim_silencio and len(fala) * QUADRO > TAXA * 0.3:
+            elif silencio == antecipar < fim_silencio and voz * QUADRO >= TAXA * VOZ_PARA_ANTECIPAR:
                 avisado = True
                 self._avisar(self.ao_pausar, np.concatenate(fala).astype(np.float32) / 32768.0)
             if silencio >= fim_silencio or len(fala) >= maximo:
