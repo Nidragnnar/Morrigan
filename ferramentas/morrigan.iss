@@ -81,7 +81,7 @@ var
   BotaoCancelar: TNewButton;
   PidPs, CancelarApos: Integer;
   InicioRun: DWORD;
-  Cancelado: Boolean;
+  Cancelado, CancelarPendente: Boolean;
   ArqStatus, Avisos, ErroTexto: String;
   PassoAtual: Integer;
   InicioPasso: DWORD;
@@ -213,16 +213,21 @@ procedure Cancelar(Perguntar: Boolean);
 var
   Codigo: Integer;
 begin
-  if Cancelado or (PidPs = 0) then exit;
+  if Cancelado or CancelarPendente then exit;
   if Perguntar and (MsgBox('Cancelar a instalação?' + #13#10#13#10 +
       'Rode o instalador de novo depois para continuar de onde parou.',
       mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES) then exit;
   { Com a pergunta aberta o PowerShell pode ter terminado: aí não há o que cancelar }
   if Terminou then exit;
-  Cancelado := True;
-  Log('Cancelado no passo ' + IntToStr(PassoAtual));
   BotaoCancelar.Enabled := False;
   WizardForm.StatusLabel.Caption := 'Cancelando...';
+  if PidPs = 0 then begin
+    { Primeiros segundos: o PowerShell ainda não disse o número dele. Cancela assim que disser (LerStatus) }
+    CancelarPendente := True;
+    exit;
+  end;
+  Cancelado := True;
+  Log('Cancelado no passo ' + IntToStr(PassoAtual));
   { O filtro evita derrubar outro programa que tenha ganhado o mesmo número de processo }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/FI "IMAGENAME eq powershell.exe" /PID ' + IntToStr(PidPs) + ' /T /F',
     '', SW_HIDE, ewNoWait, Codigo);
@@ -339,6 +344,10 @@ end;
 procedure LerStatus(Janela, Mensagem, Evento, Tempo: LongWord);
 begin
   AtualizarStatus;
+  if CancelarPendente and (PidPs <> 0) then begin
+    CancelarPendente := False;
+    Cancelar(False);
+  end;
   { Só para a Sandbox: /CANCELARTESTE=segundos cancela sozinho }
   if (CancelarApos > 0) and (GetTickCount - InicioRun > CancelarApos) then Cancelar(False);
 end;
@@ -426,7 +435,10 @@ begin
   BotaoCancelar.Visible := True;
   PassoAtual := 0;
   PidPs := 0;
+  CancelarPendente := False;
   Fim := False;
+  { Só o nosso Cancelar enquanto o PowerShell roda (o do assistente ficaria lá, desligado) }
+  WizardForm.CancelButton.Visible := False;
   CancelarApos := StrToIntDef(ExpandConstant('{param:CANCELARTESTE|0}'), 0) * 1000;
   InicioRun := GetTickCount;
   Log('instalar.ps1 ' + Params);
@@ -437,13 +449,14 @@ begin
   Rodou := Exec(ExpandConstant('{cmd}'), '/c ""' + ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe') +
     '" ' + Params + ' > "' + Registro + '" 2>&1"', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
   KillTimer(0, Timer);
+  WizardForm.CancelButton.Visible := True;
   Barra.Visible := False;
   BotaoCancelar.Visible := False;
   AtualizarStatus;
   { Morto pelo taskkill sai com 1: código 0 é porque terminou de verdade }
   Sucesso := Rodou and (Codigo = 0);
   if Cancelado and not Sucesso then
-    ErroTexto := 'A instalação foi cancelada. Rode o instalador de novo para continuar de onde parou.';
+    ErroTexto := 'A instalação foi cancelada.';  { a página final já diz para rodar de novo }
   Log('instalar.ps1 terminou com o código ' + IntToStr(Codigo));
   if Sucesso then begin
     WizardForm.ProgressGauge.Position := 9;
