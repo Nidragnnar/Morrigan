@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 TAXA = 16000
 QUADRO = 480  # 30 ms
+# Numa pausa deste tamanho ela já começa a reconhecer; o fim da fala continua em silencio_fim.
+ANTECIPAR = 0.3
 # Palavras que ajudam o Whisper a acertar a grafia de nomes.
 VOCABULARIO = "Morrigan. Chrome, YouTube, Discord, Steam, Spotify, VS Code."
 
@@ -153,9 +155,20 @@ def _rms(q: np.ndarray) -> float:
 class Cortador:
     """Separa as falas do ruído de fundo pelo volume."""
 
-    def __init__(self, cfg: Config) -> None:
+    def __init__(self, cfg: Config, ao_pausar: Callable[[np.ndarray], None] | None = None,
+                 ao_retomar: Callable[[], None] | None = None) -> None:
         self.cfg = cfg
         self.ruido = 150.0  # estimativa do fundo, ajustada em tempo real
+        self.ao_pausar = ao_pausar  # recebe o áudio até a pausa (float32)
+        self.ao_retomar = ao_retomar  # você voltou a falar: o áudio da pausa não serve mais
+
+    def _avisar(self, gancho, *args) -> None:
+        if gancho is None:
+            return
+        try:
+            gancho(*args)
+        except Exception as e:
+            log.warning("antecipar o reconhecimento falhou: %s", e)
 
     def limiar(self) -> float:
         return float(self.cfg.limiar_fala) if self.cfg.limiar_fala > 0 else max(350.0, self.ruido * 3.0)
@@ -204,6 +217,8 @@ class Cortador:
         fala = list(inicio)
         silencio, vazios = 0, 0
         fim_silencio = int(self.cfg.silencio_fim * TAXA / QUADRO)
+        antecipar = int(ANTECIPAR * TAXA / QUADRO)
+        avisado = False
         maximo = int(15 * TAXA / QUADRO)
         while True:
             if interromper is not None and interromper.is_set():
@@ -221,6 +236,12 @@ class Cortador:
                 continue
             fala.append(q)
             silencio = silencio + 1 if _rms(q) < self.limiar() * 0.7 else 0
+            if silencio == 0 and avisado:
+                avisado = False
+                self._avisar(self.ao_retomar)
+            elif silencio == antecipar < fim_silencio and len(fala) * QUADRO > TAXA * 0.3:
+                avisado = True
+                self._avisar(self.ao_pausar, np.concatenate(fala).astype(np.float32) / 32768.0)
             if silencio >= fim_silencio or len(fala) >= maximo:
                 break
         audio = np.concatenate(fala).astype(np.float32) / 32768.0
@@ -407,8 +428,42 @@ class Transcritor:
         self.modelo = WhisperModel(cfg.modelo_ouvido, device="cpu", compute_type="int8",
                                    cpu_threads=nucleos_reais(),
                                    download_root=str(RAIZ / ".cache" / "whisper"))
+        # Um reconhecimento por vez, na ordem; o antecipado na pausa fica em _antecipado.
+        from concurrent.futures import ThreadPoolExecutor
+        self._fila = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ouvido")
+        self._trava = threading.Lock()
+        self._antecipado: tuple[np.ndarray, object] | None = None
+
+    def antecipar(self, audio: np.ndarray) -> None:
+        """Começa a reconhecer na pausa: se a fala acabar ali, o texto já está (quase) pronto."""
+        with self._trava:
+            velho, self._antecipado = self._antecipado, (audio, self._fila.submit(self._reconhecer, audio))
+        if velho is not None:
+            velho[1].cancel()  # só cancela se ainda nem começou
+
+    def descartar(self) -> None:
+        """Você voltou a falar: o antecipado não vale mais."""
+        with self._trava:
+            velho, self._antecipado = self._antecipado, None
+        if velho is not None:
+            velho[1].cancel()
 
     def transcrever(self, audio: np.ndarray) -> str:
+        with self._trava:
+            antecipado, self._antecipado = self._antecipado, None
+        if antecipado is not None:
+            inicio, futuro = antecipado
+            # Mesmo começo e só silêncio depois (o Cortador descarta se a voz voltar).
+            if len(inicio) <= len(audio) and np.array_equal(audio[:len(inicio)], inicio):
+                try:
+                    return futuro.result()
+                except Exception as e:
+                    log.warning("reconhecimento antecipado falhou: %s", e)
+            else:
+                futuro.cancel()
+        return self._fila.submit(self._reconhecer, audio).result()
+
+    def _reconhecer(self, audio: np.ndarray) -> str:
         segs, _ = self.modelo.transcribe(
             audio, language="pt", beam_size=3, condition_on_previous_text=False,
             initial_prompt=self.dica,
