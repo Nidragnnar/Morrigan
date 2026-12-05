@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--velocidade", default="normal")
     p.add_argument("--frequencia", default="calmo")
     p.add_argument("--no-jogo", default="canto")
+    p.add_argument("--tela", default="todas")
     p.add_argument("--posicao", type=Path, default=RAIZ / "corvo.json")
     p.add_argument("--trava", default="Local\\MorriganCorvo")
     p.add_argument("--espera", type=float, default=3.0)
@@ -45,7 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         raiz = tk.Tk()
         raiz.withdraw()
-        Corvo(raiz, entrada, saida, Opcoes(a.tamanho, a.velocidade, a.frequencia, a.no_jogo, a.posicao))
+        Corvo(raiz, entrada, saida,
+              Opcoes(a.tamanho, a.velocidade, a.frequencia, a.no_jogo, tela=a.tela, posicao=a.posicao))
         raiz.update()
         win.devolver_foco(anterior)  # o corvo nunca fica com o foco
     except Exception:

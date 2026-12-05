@@ -150,8 +150,9 @@ Um corvo pousa em cima da barra de tarefas e acompanha a Morrigan:
 - O corvo nunca rouba o foco da janela em que você está e o clique passa pelo espaço vazio em volta dele.
 
 Ajustes em `[corvo]`: `tamanho` (1 pequeno, 2 médio, 3 grande), `velocidade` (`devagar`, `normal`,
-`rapido`), `frequencia` (quanto troca de lugar: `calmo`, `normal`, `agitado`) e `no_jogo`
-(`canto` ou `esconder`). Esconder ou mostrar pela voz, menu ou ícone fica gravado.
+`rapido`), `frequencia` (quanto troca de lugar: `calmo`, `normal`, `agitado`), `no_jogo`
+(`canto` ou `esconder`) e `tela`, para quem tem mais de um monitor: `todas` (passeia por todos, o padrão),
+`principal` ou `ativa` (fica no monitor da janela em que você está e voa junto quando você muda de monitor). Esconder ou mostrar pela voz, menu ou ícone fica gravado.
 Também dá para mudar tudo isso no painel, em Configurações, sem reiniciar.
 
 ## O painel

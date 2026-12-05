@@ -61,6 +61,15 @@ def janela_da_frente() -> int:
     return user32.GetForegroundWindow() or 0
 
 
+def ponto_da_janela_ativa() -> tuple[int, int] | None:
+    """Meio da janela em que você está (para o corvo ficar no mesmo monitor); None se não houver."""
+    h = user32.GetForegroundWindow()
+    r = wintypes.RECT()
+    if not h or not user32.GetWindowRect(h, ctypes.byref(r)):
+        return None
+    return (r.left + r.right) // 2, (r.top + r.bottom) // 2
+
+
 def devolver_foco(anterior: int) -> bool:
     """Com o usuário parado, o Windows deixa uma janela nova tomar o foco ao nascer (mesmo
     sem ativar): se foi o corvo que ficou na frente, devolve para quem estava."""

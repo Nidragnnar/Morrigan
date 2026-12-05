@@ -143,3 +143,34 @@ def test_canto_jogo():
 def test_valores_invalidos_viram_padrao():
     pl = Planejador([PRINCIPAL], random.Random(1), "turbo", "sempre")
     assert pl.velocidade == "normal" and pl.frequencia == "calmo"
+
+
+# ----- em qual tela ele vive ([corvo] tela) -----
+
+def _na(m, p):
+    return m.area[0] <= p[0] <= m.area[2] and m.area[1] <= p[1] <= m.area[3]
+
+
+def test_tela_todas_passeia_pelos_dois():
+    ps = _plan().poleiros(W, PE)
+    assert any(_na(PRINCIPAL, p) for p in ps) and any(_na(ESQUERDA, p) for p in ps)
+
+
+def test_tela_principal_so_no_principal():
+    pl = Planejador([PRINCIPAL, ESQUERDA], random.Random(1), tela="principal")
+    assert all(_na(PRINCIPAL, p) for p in pl.poleiros(W, PE))
+    assert pl.fora_de_casa((-900, 900)) and not pl.fora_de_casa((500, 900))
+
+
+def test_tela_ativa_segue_a_janela_da_frente():
+    pl = Planejador([PRINCIPAL, ESQUERDA], random.Random(1), tela="ativa")
+    pl.ativo = (-640, 500)  # você está trabalhando no monitor da esquerda
+    assert all(_na(ESQUERDA, p) for p in pl.poleiros(W, PE))
+    assert _na(ESQUERDA, pl.canto_jogo(W, PE)) and pl.fora_de_casa((500, 900))
+    pl.ativo = None  # não sei qual é: o principal
+    assert all(_na(PRINCIPAL, p) for p in pl.poleiros(W, PE))
+
+
+def test_tela_desconhecida_vira_todas():
+    pl = Planejador([PRINCIPAL, ESQUERDA], random.Random(1), tela="tv")
+    assert pl.tela == "todas" and not pl.fora_de_casa((-900, 900))
