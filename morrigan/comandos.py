@@ -153,6 +153,14 @@ def _data_falada(t: str) -> str:
     return ""
 
 
+def _prazo_do_lembrete(resto: str, d: re.Match) -> bool:
+    """'daqui a 2 dias' é a data só no começo do pedido ou, com 'daqui'/'dentro de', no fim;
+    no meio é parte do texto ('tomar o remédio em 3 dias seguidos')."""
+    if not _RE_VERBO.sub(" ", resto[:d.start()]).split():
+        return True
+    return not resto[d.end():].split() and not d.group(0).startswith("em")
+
+
 def _num(x: str | None) -> int:
     if not x:
         return 0
@@ -189,7 +197,7 @@ def _agendar(t: str, original: str) -> Comando | None:
         repetir = "semanal" if r.group("d") else "diario"
         dia = r.group("d") or ""
         resto = resto[:r.start()] + " " + resto[r.end():]
-    elif (d := _RE_DAQUI.search(resto)):
+    elif (d := _RE_DAQUI.search(resto)) and not _RE_DIA.search(resto) and _prazo_do_lembrete(resto, d):
         dia = f"+{_num(d.group('n')) * (7 if d.group('u').startswith('semana') else 1)}"
         resto = resto[:d.start()] + " " + resto[d.end():]
     else:
