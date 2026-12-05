@@ -35,3 +35,90 @@ def test_daqui_a_n_dias_vira_data():
 def test_despertador_com_artigo_sem_texto(frase):
     c = interpretar(frase)
     assert (c.acao, c.alvo, c.hora) == ("agendar", "", "7:00")
+
+
+# 3. "vai fazer calor no sábado" respondia o clima de hoje.
+@pytest.mark.parametrize("frase, dia", [
+    ("vai fazer calor no sábado", "sabado"),
+    ("vai chover no sábado", "sabado"),
+    ("previsão do tempo para sexta-feira", "sexta"),
+    ("vai chover depois de amanhã", "depois"),
+    ("vai chover amanhã", "amanha"),
+    ("como está o tempo", "hoje"),
+])
+def test_clima_de_outro_dia(frase, dia):
+    c = interpretar(frase)
+    assert (c.acao, c.alvo) == ("clima", dia)
+
+
+def _previsao_falsa():
+    # 05/12/2026 é sábado; 7 dias a partir de hoje.
+    return {"current": {"temperature_2m": 20.4, "weather_code": 0},
+            "daily": {"time": [f"2026-12-{d:02d}" for d in range(5, 12)],
+                      "temperature_2m_max": [30, 31, 32, 33, 34, 35, 36],
+                      "temperature_2m_min": [10, 11, 12, 13, 14, 15, 16],
+                      "precipitation_probability_max": [0, 10, 20, 30, 40, 50, 60],
+                      "weather_code": [0, 0, 0, 0, 0, 0, 0]}}
+
+
+@pytest.mark.parametrize("dia, comeco, maxima", [
+    ("hoje", "Agora em Toledo", 30),
+    ("sabado", "Agora em Toledo", 30),     # hoje é sábado
+    ("amanha", "Amanhã em Toledo", 31),
+    ("domingo", "Amanhã em Toledo", 31),
+    ("depois", "Depois de amanhã em Toledo", 32),
+    ("quarta", "Na quarta-feira em Toledo", 34),
+    ("sexta", "Na sexta-feira em Toledo", 36),
+])
+def test_frase_do_clima_pelo_dia(dia, comeco, maxima):
+    from morrigan.clima import montar_frase
+    frase = montar_frase(_previsao_falsa(), "Toledo", dia)
+    assert frase.startswith(comeco) and f"máxima de {maxima}" in frase
+
+
+def test_clima_pede_a_semana(monkeypatch):
+    import morrigan.clima as clima
+    pedidos = []
+
+    class Resp:
+        def __init__(self, dados):
+            self.dados = dados
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.dados
+
+    class Cliente:
+        def __init__(self, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def get(self, url, params=None):
+            pedidos.append(params)
+            return Resp(_previsao_falsa())
+    monkeypatch.setattr(clima.httpx, "Client", Cliente)
+    monkeypatch.setattr(clima, "_local", lambda cidade, http: (0.0, 0.0, "Toledo"))
+    assert clima.previsao("Toledo", "sexta").startswith("Na sexta-feira")
+    assert pedidos[-1]["forecast_days"] == 7
+
+
+# 4. "o que está acontecendo hoje com meu PC?" virava notícias.
+@pytest.mark.parametrize("frase", [
+    "o que está acontecendo hoje com meu PC?", "o que tá acontecendo hoje com o computador",
+    "o que está acontecendo no meu notebook hoje",
+])
+def test_acontecendo_com_o_pc_nao_e_noticia(frase):
+    c = interpretar(frase)
+    assert c is None or c.acao != "noticias"
+
+
+@pytest.mark.parametrize("frase", ["o que está acontecendo no mundo hoje", "me dá as notícias", "o que tá acontecendo hoje"])
+def test_noticias_continuam(frase):
+    assert interpretar(frase).acao == "noticias"
