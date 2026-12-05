@@ -196,3 +196,41 @@ def test_avisa_a_bandeja_quando_a_versao_nova_muda(tmp_path):
     r.t += 25 * 3600
     a.passo()  # mesma versão: não remonta de novo
     assert len(mudou) == 1
+
+
+# ---------- Sobras ----------
+
+def test_sem_internet_tenta_de_novo_em_uma_hora(tmp_path):
+    g, r = GitHub(erro=OSError("sem internet")), Relogio()
+    a, _ = _aviso(tmp_path, g, r)
+    a.passo()
+    r.t += 59 * 60
+    a.passo()
+    assert g.n == 1
+    r.t += 2 * 60
+    g.erro = None
+    a.passo()
+    assert g.n == 2 and a.nova == ("9.9.9", PAGINA)
+    r.t += 3600  # deu certo: agora só amanhã
+    a.passo()
+    assert g.n == 2
+
+
+def test_404_falha_em_silencio():
+    assert versao.consultar(GitHub(status=404)) is None
+
+
+def test_conferido_em_nan_confere_de_novo(tmp_path):
+    (tmp_path / "versao.json").write_text('{"conferido_em": NaN}', encoding="utf-8")
+    g = GitHub()
+    a, _ = _aviso(tmp_path, g)
+    a.passo()
+    assert g.n == 1
+
+
+def test_pagina_parecida_com_releases_vira_a_fixa(tmp_path):
+    (tmp_path / "versao.json").write_text(json.dumps(
+        {"conferido_em": 1_000_000.0, "ultima": "9.9.9",
+         "pagina": "https://github.com/Nidragnnar/Morrigan/releases.golpe"}), encoding="utf-8")
+    a, _ = _aviso(tmp_path, GitHub())
+    assert a.nova == ("9.9.9", "https://github.com/Nidragnnar/Morrigan/releases")
