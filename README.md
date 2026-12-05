@@ -7,7 +7,21 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.7**
+Versão atual: **0.4.8**
+
+## Novidades da 0.4.8
+
+- **Mais jeitos de falar:** frases do dia a dia para som, música, hora, clima, abrir, pesquisa, print e painel
+  ("põe o som no máximo", "bota uma música", "passa essa", "que horas são agora?", "abre minhas pastas",
+  "joga no google receita de bolo", "printa a tela", "abre suas configurações").
+- **Responde mais cedo:** numa pausa de 0,3 s ela já começa a reconhecer o que você disse; se a fala acabou ali,
+  o pedido sai ~0,3 a 0,4 s antes. Para desligar: `[escuta] antecipar = false`.
+- **Correções:** "me lembra daqui a 2 dias às 9" (e "em uma semana") cai no dia certo; "põe o despertador pra 7"
+  não grava mais "põe o" como texto; clima de qualquer dia da semana e de depois de amanhã (até 7 dias);
+  "o que está acontecendo com meu PC" não vira notícias; o modo jogo pedido por voz sai do processador quando
+  o Ollama volta; no guia da primeira vez, "obrigado" dito de verdade conta como ouvido e o "Obrigado. Obrigado."
+  que o reconhecimento inventa no silêncio não (ela confere no áudio se havia voz).
+- **Transparência:** a tabela de Privacidade agora cita o teste de internet do diagnóstico.
 
 ## Novidades da 0.4.7
 

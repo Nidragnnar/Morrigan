@@ -5,15 +5,15 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 
 
-def test_versao_047():
+def test_versao_048():
     from morrigan import DATA_VERSAO, __version__
-    assert __version__ == "0.4.7" and DATA_VERSAO == "2026-12-05"
+    assert __version__ == "0.4.8" and DATA_VERSAO == "2026-12-05"
     leia = (RAIZ / "README.md").read_text(encoding="utf-8")
-    assert "Versão atual: **0.4.7**" in leia and "## Novidades da 0.4.7" in leia
-    for v in ("0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0"):  # as anteriores continuam
+    assert "Versão atual: **0.4.8**" in leia and "## Novidades da 0.4.8" in leia
+    for v in ("0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0"):  # as anteriores continuam
         assert f"## Novidades da {v}" in leia, v
     texto = (RAIZ / "LEIA-ME.txt").read_text(encoding="utf-8")
-    assert "MORRIGAN 0.4.7" in texto and "NOVO NA 0.4.7" in texto and "NOVO NA 0.4.6" in texto
+    assert "MORRIGAN 0.4.8" in texto and "NOVO NA 0.4.8" in texto and "NOVO NA 0.4.7" in texto
 
 
 # Frases do GUIA que só viram comando com contexto (e por quê).
