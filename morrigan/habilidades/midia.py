@@ -15,10 +15,11 @@ def _volume(t: str, original: str) -> Comando | None:
     if re.search(r"\bdesmut\w*|\bvolt[ae] o som\b|\bativ\w* o som\b|\bliga o som\b", t):
         return Comando("som")
     # "abaixa o som" também é volume.
-    som = re.search(r"\b(?:aument\w*|sob[ae]|sub\w*|abaix\w*|diminu\w*|baix\w*|reduz\w*) (?:o |um pouco o )?som\b", t)
+    som = re.search(r"\b(?:aument\w*|sob[ae]|sub\w*|abaix\w*|diminu\w*|baix\w*|reduz\w*) (?:o |um pouco o )?som"
+                    r"(?: (?:do (?:pc|computador)|um pouco|um pouquinho|em .+))?$", t)  # "baixa o som da Anitta" é download
     if "volume" in t or re.search(r"\b(?:mais|menos) alto\b", t) or som:
         n = _numero(t)
-        if n is None and re.search(r"\bmaximo\b", t):
+        if n is None and re.search(r"\b(?:no|ao|pro|pra o|para o) maximo$", t) and not re.search(r"\b(?:abaix|diminu|baix|reduz)", t):
             return Comando("volume_definir", valor=100)
         if re.search(r"\b(?:aument\w*|sub\w*|sob[ae]|mais alto|mais)\b", t):
             return Comando("volume_subir", valor=n or 10)
@@ -35,7 +36,8 @@ def _midia(t: str, original: str) -> Comando | None:
         return Comando("midia_proxima")
     if re.search(r"\b(?:musica|faixa) anterior\b|\bvolt[ae] a musica\b|\banterior\b", t):
         return Comando("midia_anterior")
-    if re.fullmatch(r"(?:paus\w*|para|parar|continu\w*|play|toc\w*|retom\w*|despaus\w*)(?: (?:a|o)? ?(?:musica|video|som|midia|spotify))?", t):
+    if re.fullmatch(r"(?:paus\w*|para|parar|continu\w*|play|toc\w*|retom\w*|despaus\w*)(?: (?:a|o)? ?(?:musica|video|som|midia|spotify))?"
+                    r"|lig[ae] (?:a musica|o video|a midia)", t):
         return Comando("midia_pausar")
     return None
 
@@ -48,9 +50,10 @@ def _tocando_spotify(t: str, original: str) -> Comando | None:
     if m:
         return Comando("spotify", _limpar_alvo(m.group(1)))
     # "bota uma música" (ela pergunta o quê) e "toca Legião Urbana" sem dizer "no Spotify".
-    if re.fullmatch(r"(?:toc\w*|bot\w*|coloc\w*|poe) (?:uma|um|alguma) (?:musica|som|coisa)", t):
+    if re.fullmatch(r"(?:toc\w*|bot\w*|coloc\w*|poe) (?:uma|um|alguma) (?:musica|som|coisa)|toca no spotify", t):
         return Comando("spotify")
-    m = re.match(r"^toca (?!(?:a|o|as|os|essa|esta|esse|este|de|mais|outra|outro|musica|video|som|midia|spotify"
+    m = re.match(r"^toca (?!(?:a|o|as|os|essa|esta|esse|este|isso|isto|aqui|ai|agora|novamente|ela|ele|de|do|da|no|na"
+                 r"|daqui|mais|outra|outro|um|uma|pra|para|alto|baixo|baixinho|musica|video|som|midia|spotify"
                  r"|alarme|despertador)\b)(.+)$", t)
     if m and "youtube" not in t:
         return Comando("spotify", _limpar_alvo(m.group(1)))

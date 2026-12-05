@@ -15,7 +15,8 @@ limiar_fala = 0
 # quem faz pausas longas. Para medir pela sua voz: ferramentas\analisar_pausas.py
 silencio_fim = 0.6
 # Numa pausa de 0,3 s ela já começa a reconhecer e, se a fala acabou ali, responde uns 0,3 s
-# mais cedo. Se você continuar com só uma ou duas palavras, pode atrasar até 0,8 s. false = desliga.
+# mais cedo. Se você continuar com só uma ou duas palavras depois da pausa, pode atrasar perto
+# de 1 s. Não vale no jogo nem em falas com mais de 4 s. false = desliga.
 antecipar = true
 # Baixa o volume do PC enquanto ela escuta seu pedido (e devolve depois).
 abaixar_ao_ouvir = true
