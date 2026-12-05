@@ -27,21 +27,35 @@ class Monitor:
 class Planejador:
     VELOCIDADES = {"devagar": 250, "normal": 400, "rapido": 600}  # px/s a 100%
     ESPERAS = {"calmo": (30, 120), "normal": (20, 60), "agitado": (10, 30)}
+    TELAS = ("todas", "principal", "ativa")
 
     def __init__(self, monitores: list[Monitor], rng: random.Random, velocidade: str = "normal",
-                 frequencia: str = "calmo") -> None:
+                 frequencia: str = "calmo", tela: str = "todas") -> None:
         self.monitores = monitores
         self.rng = rng
         self.velocidade = velocidade if velocidade in self.VELOCIDADES else "normal"
         self.frequencia = frequencia if frequencia in self.ESPERAS else "calmo"
+        self.tela = tela if tela in self.TELAS else "todas"
+        self.ativo: tuple[int, int] | None = None  # meio da janela da frente (tela "ativa")
 
     def _principal(self) -> Monitor:
         return next((m for m in self.monitores if m.principal), self.monitores[0])
 
+    def casa(self) -> list[Monitor]:
+        """Onde ele pode pousar: todos os monitores, só o principal ou o da janela em que você está."""
+        if self.tela == "todas":
+            return list(self.monitores)
+        if self.tela == "ativa" and self.ativo is not None:
+            return [self._monitor_de(self.ativo)]
+        return [self._principal()]
+
+    def fora_de_casa(self, p: tuple[int, int]) -> bool:
+        return self._monitor_de(p) not in self.casa()
+
     def poleiros(self, w: int, pe: int) -> list[tuple[int, int]]:
         """Pontos em cima da barra de tarefas (base da área útil) de cada monitor, cantos incluídos."""
         pontos = []
-        for m in self.monitores:
+        for m in self.casa():
             esq, _, dir_, base = m.area
             livre = dir_ - esq - w
             if livre < 0:
@@ -99,6 +113,7 @@ class Planejador:
         return pontos
 
     def canto_jogo(self, w: int, pe: int) -> tuple[int, int]:
-        """Canto de baixo à direita do monitor principal: lá ele fica quieto durante o jogo."""
-        esq, _, dir_, base = self._principal().area
+        """Canto de baixo à direita da casa dele (o principal, ou o da janela da frente): lá ele fica
+        quieto durante o jogo."""
+        esq, _, dir_, base = self.casa()[0].area
         return max(esq, dir_ - w - 8), base - pe

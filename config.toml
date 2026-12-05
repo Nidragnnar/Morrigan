@@ -68,6 +68,9 @@ tamanho = 2              # 1 pequeno, 2 médio, 3 grande
 velocidade = "normal"    # "devagar", "normal" ou "rapido"
 frequencia = "calmo"     # quanto ele troca de lugar sozinho: "calmo", "normal" ou "agitado"
 no_jogo = "canto"        # no modo jogo: "canto" (fica quieto no canto) ou "esconder"
+# Com mais de um monitor: "todas" (passeia por todos), "principal" ou "ativa" (fica no monitor da
+# janela em que você está e voa junto quando você muda de monitor).
+tela = "todas"
 
 [personalidade]
 # Jeito de falar: "sobria" (frases fixas, sem comentários), "discreta" (quase sempre curta,

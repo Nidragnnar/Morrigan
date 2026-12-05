@@ -102,7 +102,7 @@ class PonteCorvo:
         c = self.cfg
         return [_python(), "-m", "morrigan.corvo", "--tamanho", str(c.corvo_tamanho),
                 "--velocidade", c.corvo_velocidade, "--frequencia", c.corvo_frequencia,
-                "--no-jogo", c.corvo_no_jogo]
+                "--no-jogo", c.corvo_no_jogo, "--tela", c.corvo_tela]
 
     def _abrir(self):
         try:

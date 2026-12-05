@@ -54,6 +54,22 @@ def test_config_corvo(tmp_path, caplog):
     assert "tamanho" in caplog.text and "frequencia" in caplog.text
 
 
+def test_config_corvo_tela(tmp_path):
+    assert Config().corvo_tela == "todas"
+    for valor, esperado in (("ativa", "ativa"), ("principal", "principal"), ("tv", "todas")):
+        (tmp_path / "config.toml").write_text(f'[corvo]\ntela = "{valor}"\n', encoding="utf-8")
+        assert config.carregar(tmp_path / "config.toml").corvo_tela == esperado
+
+
+def test_ponte_passa_a_tela():
+    cfg = Config()
+    cfg.corvo_tela = "ativa"
+    p, abertos, _ = _ponte(cfg=cfg)
+    p.iniciar()
+    cmd = abertos[0][0]
+    assert cmd[cmd.index("--tela") + 1] == "ativa"
+
+
 def test_config_toml_do_projeto_tem_corvo():
     c = config.carregar(config.RAIZ / "config.toml")
     assert c.corvo_tamanho == 2 and c.corvo_mostrar

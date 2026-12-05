@@ -50,6 +50,7 @@ class Config:
     corvo_velocidade: str = "normal"  # devagar | normal | rapido
     corvo_frequencia: str = "calmo"   # calmo | normal | agitado (quanto troca de poleiro)
     corvo_no_jogo: str = "canto"      # canto (quieto no canto) | esconder
+    corvo_tela: str = "todas"         # todas | principal | ativa (monitor da janela em que você está)
     jogo_processos: list[str] = field(default_factory=list)
     # "modo trabalho" = ["abre o VS Code", "volume em 30"]: frases executadas em ordem.
     rotinas: dict[str, list[str]] = field(default_factory=dict)
@@ -215,6 +216,7 @@ def carregar(caminho: Path | None = None) -> Config:
     c.corvo_frequencia = _opcao("corvo", "frequencia", k.get("frequencia", c.corvo_frequencia),
                                 ("calmo", "normal", "agitado"), "calmo")
     c.corvo_no_jogo = _opcao("corvo", "no_jogo", k.get("no_jogo", c.corvo_no_jogo), ("canto", "esconder"), "canto")
+    c.corvo_tela = _opcao("corvo", "tela", k.get("tela", c.corvo_tela), ("todas", "principal", "ativa"), "todas")
     c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items()}
     c.comandos = {k: str(v) for k, v in d.get("comandos", {}).items()}
     pers = d.get("personalidade", {})

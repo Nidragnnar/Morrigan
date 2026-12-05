@@ -110,4 +110,5 @@ OPCOES: dict[str, Opcao] = dict([
     _o("corvo.velocidade", "corvo_velocidade", _uma_de("devagar", "normal", "rapido"), True),
     _o("corvo.frequencia", "corvo_frequencia", _uma_de("calmo", "normal", "agitado"), True),
     _o("corvo.no_jogo", "corvo_no_jogo", _uma_de("canto", "esconder"), True),
+    _o("corvo.tela", "corvo_tela", _uma_de("todas", "principal", "ativa"), True),
 ])

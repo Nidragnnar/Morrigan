@@ -44,6 +44,7 @@ class Opcoes:
     velocidade: str = "normal"
     frequencia: str = "calmo"
     no_jogo: str = "canto"  # canto | esconder
+    tela: str = "todas"     # todas | principal | ativa (o monitor da janela em que você está)
     posicao: Path = field(default_factory=lambda: RAIZ / "corvo.json")
 
 
@@ -86,13 +87,17 @@ class Posicao:
 class Corvo:
     def __init__(self, raiz: tk.Tk, entrada: TextIO | None, saida: TextIO, op: Opcoes,
                  monitores: Callable[[], list] = win.monitores, mostrar: bool = True,
-                 relogio: Callable[[], float] = time.monotonic, rng: random.Random | None = None) -> None:
+                 relogio: Callable[[], float] = time.monotonic, rng: random.Random | None = None,
+                 janela_ativa: Callable[[], tuple[int, int] | None] = win.ponto_da_janela_ativa) -> None:
         self.raiz, self.saida, self.op = raiz, saida, op
         self.relogio = relogio
         self.rng = rng or random.Random()
         self.maq = Maquina()
         self._monitores = monitores
-        self.plan = Planejador(monitores(), self.rng, op.velocidade, op.frequencia)
+        self.plan = Planejador(monitores(), self.rng, op.velocidade, op.frequencia, op.tela)
+        self._janela_ativa = janela_ativa
+        if op.tela == "ativa":
+            self._ler_janela_ativa()
         self.fila: queue.Queue = queue.Queue()
         self._cache: dict = {}
         self.posicao = Posicao(op.posicao)
@@ -148,6 +153,8 @@ class Corvo:
             self._tique()
             self._vigiar_fila()
             raiz.after(10_000, self._reler_monitores)
+            if op.tela == "ativa":
+                raiz.after(1000, self._seguir_janela_ativa)
 
     # ----- entrada (thread) -----
 
@@ -196,6 +203,20 @@ class Corvo:
         except Exception:
             log.exception("vigiar fila")
         self.raiz.after(100, self._vigiar_fila)
+
+    def _ler_janela_ativa(self) -> None:
+        try:
+            ponto = self._janela_ativa()
+        except Exception as e:  # nunca derruba o corvo
+            log.warning("janela ativa: %s", e)
+            return
+        if ponto is not None:
+            self.plan.ativo = ponto
+
+    def _seguir_janela_ativa(self) -> None:
+        """Tela "ativa": a cada segundo vê em qual monitor você está (o voo para lá é no _passo)."""
+        self._ler_janela_ativa()
+        self.raiz.after(1000, self._seguir_janela_ativa)
 
     def _reler_monitores(self) -> None:
         try:
@@ -308,6 +329,11 @@ class Corvo:
             self.proximo_voo = agora + self.plan.espera_ocio()
             self._voar_para(self._outro_poleiro())
             return True
+        if vis is Visual.IDLE and not self.quieto and self.plan.fora_de_casa(self.pos):
+            alvo = self._outro_poleiro()  # você foi para outro monitor (ou ele foi arrastado para fora)
+            if alvo != self.pos:
+                self._voar_para(alvo)
+                return True
         if self.anim == "cabeca":
             self.q += 1
             if self.q < sprites.ANIMACOES["cabeca"]:

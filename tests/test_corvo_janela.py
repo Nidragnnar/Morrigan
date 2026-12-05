@@ -219,3 +219,20 @@ def test_desenhar_segue_a_sequencia(raiz, tmp_path):
         c.q = q
         c._desenhar()
         assert c.rotulo.cget("image") == str(qs[esperado])
+
+
+LADO_A_LADO = [Monitor(0, 0, 1920, 1080, area=(0, 0, 1920, 1040), principal=True),
+        Monitor(1920, 0, 1920, 1080, area=(1920, 0, 3840, 1040))]
+
+
+def test_tela_ativa_voa_para_o_monitor_da_janela(raiz, tmp_path):
+    from morrigan.corvo.estados import Visual
+    ativo = [(2900, 500)]
+    op = Opcoes(posicao=tmp_path / "corvo.json", tela="ativa")
+    c = Corvo(raiz, io.StringIO(""), io.StringIO(), op, monitores=lambda: LADO_A_LADO, mostrar=False,
+              janela_ativa=lambda: ativo[0])
+    c.pos = (200, 1040 - c.pe)
+    c.proximo_voo = 1e12  # não é hora de passear: só a troca de monitor faz voar
+    c._seguir_janela_ativa()
+    c._passo(Visual.IDLE, 0.0)
+    assert c.fase == "decolando" and c.trajeto[-1][0] >= 1920
