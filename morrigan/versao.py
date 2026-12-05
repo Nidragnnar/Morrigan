@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import threading
 import time
@@ -24,6 +25,7 @@ log = logging.getLogger(__name__)
 URL = "https://api.github.com/repos/Nidragnnar/Morrigan/releases/latest"
 RELEASES = "https://github.com/Nidragnnar/Morrigan/releases"
 DIA = 24 * 3600
+NOVA_TENTATIVA = 3600  # sem internet (ou GitHub fora do ar): tenta de novo em 1 hora
 ESPERA_INICIAL = 120  # não disputa com o carregamento
 INTERVALO = 60  # o laço confere a cada minuto (a pergunta ao GitHub, no máximo uma vez por dia)
 
@@ -72,7 +74,8 @@ class AvisoVersao:
         if not isinstance(d, dict):
             return {}
         limpo = {}
-        if isinstance(d.get("conferido_em"), (int, float)) and not isinstance(d.get("conferido_em"), bool):
+        c = d.get("conferido_em")
+        if isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c):  # NaN travaria a conta
             limpo["conferido_em"] = float(d["conferido_em"])
         for k in ("ultima", "pagina", "avisada"):
             if isinstance(d.get(k), str):
@@ -94,7 +97,7 @@ class AvisoVersao:
         if not self.cfg.procurar_versao or not numeros(ultima) or numeros(ultima) <= numeros(__version__):
             return None
         pagina = self.estado.get("pagina", "")
-        return ultima, pagina if pagina.startswith(RELEASES) else RELEASES
+        return ultima, pagina if pagina == RELEASES or pagina.startswith(RELEASES + "/") else RELEASES
 
     def passo(self) -> None:
         if not self.cfg.procurar_versao:
@@ -105,9 +108,12 @@ class AvisoVersao:
         # Uma pergunta por dia; relógio que voltou (conferido no futuro) também confere de novo
         if conferido is None or agora - conferido >= DIA or conferido > agora:
             achou = consultar(self.get)
-            self.estado["conferido_em"] = agora
+            novo = dict(self.estado)  # troca tudo de uma vez: o menu (outra thread) nunca lê pela metade
+            # Falhou: finge que conferiu há 23 h, para tentar de novo em 1 hora (e não só amanhã).
+            novo["conferido_em"] = agora if achou else agora - DIA + NOVA_TENTATIVA
             if achou:
-                self.estado["ultima"], self.estado["pagina"] = achou
+                novo["ultima"], novo["pagina"] = achou
+            self.estado = novo
             self._gravar()
         nova = self.nova
         if nova != antes:
