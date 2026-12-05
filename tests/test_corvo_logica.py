@@ -174,3 +174,11 @@ def test_tela_ativa_segue_a_janela_da_frente():
 def test_tela_desconhecida_vira_todas():
     pl = Planejador([PRINCIPAL, ESQUERDA], random.Random(1), tela="tv")
     assert pl.tela == "todas" and not pl.fora_de_casa((-900, 900))
+
+
+def test_ponto_da_janela_ativa_ignora_a_area_de_trabalho():
+    from morrigan.corvo.win import escolher_ponto
+    assert escolher_ponto("Progman", (0, 0, 3840, 1080)) is None
+    assert escolher_ponto("WorkerW", (0, 0, 3840, 1080)) is None
+    assert escolher_ponto("Chrome_WidgetWin_1", (1920, 0, 3840, 1080)) == (2880, 540)  # meio do monitor
+    assert escolher_ponto("Notepad", None) is None

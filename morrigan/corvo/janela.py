@@ -85,6 +85,8 @@ class Posicao:
 
 
 class Corvo:
+    MUDAR_DE_TELA = 3  # leituras seguidas (1 por segundo) no outro monitor antes de voar para lá
+
     def __init__(self, raiz: tk.Tk, entrada: TextIO | None, saida: TextIO, op: Opcoes,
                  monitores: Callable[[], list] = win.monitores, mostrar: bool = True,
                  relogio: Callable[[], float] = time.monotonic, rng: random.Random | None = None,
@@ -96,6 +98,8 @@ class Corvo:
         self._monitores = monitores
         self.plan = Planejador(monitores(), self.rng, op.velocidade, op.frequencia, op.tela)
         self._janela_ativa = janela_ativa
+        self._candidato: tuple | None = None  # outro monitor visto, ainda esperando confirmar
+        self._vezes = 0
         if op.tela == "ativa":
             self._ler_janela_ativa()
         self.fila: queue.Queue = queue.Queue()
@@ -210,8 +214,18 @@ class Corvo:
         except Exception as e:  # nunca derruba o corvo
             log.warning("janela ativa: %s", e)
             return
-        if ponto is not None:
-            self.plan.ativo = ponto
+        if ponto is None:
+            return
+        atual = self.plan.ativo
+        if atual is None or self.plan._monitor_de(ponto) == self.plan._monitor_de(atual):
+            self.plan.ativo, self._candidato, self._vezes = ponto, None, 0
+            return
+        # Outro monitor: só muda depois de 3 leituras seguidas (3 s), para um alt-tab rápido não fazer voar.
+        novo = self.plan._monitor_de(ponto)
+        self._vezes = self._vezes + 1 if self._candidato == novo else 1
+        self._candidato = novo
+        if self._vezes >= self.MUDAR_DE_TELA:
+            self.plan.ativo, self._candidato, self._vezes = ponto, None, 0
 
     def _seguir_janela_ativa(self) -> None:
         """Tela "ativa": a cada segundo vê em qual monitor você está (o voo para lá é no _passo)."""
@@ -282,6 +296,8 @@ class Corvo:
         self._tique_id = self.raiz.after(1000 // self._ritmo(), self._tique)
 
     def _passo(self, vis: Visual, agora: float) -> bool:
+        if self._apertado:  # sendo arrastado: o mouse manda
+            return self._pousado("parado")
         if self.fase == "voando" and vis in (Visual.LISTENING, Visual.SPEAKING) and not self._pousando_perto:
             # chamaram no meio do voo: desce ali mesmo, em vez de terminar o caminho
             self._pousando_perto = True
@@ -426,6 +442,7 @@ class Corvo:
             return
         self._apertado = None
         if self._arrastou:
+            self.fase, self.trajeto = None, []  # um voo que começou durante o arrasto não continua
             self._escalar(self.pos)
             self.pos = self.plan.dentro(self.pos, self.w, self.pe)
             self.quieto = True  # fica onde você soltou até "Voar"

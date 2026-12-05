@@ -455,7 +455,7 @@ begin
   AtualizarStatus;
   { Morto pelo taskkill sai com 1: código 0 é porque terminou de verdade }
   Sucesso := Rodou and (Codigo = 0);
-  if Cancelado and not Sucesso then
+  if (Cancelado or CancelarPendente) and not Sucesso then
     ErroTexto := 'A instalação foi cancelada.';  { a página final já diz para rodar de novo }
   Log('instalar.ps1 terminou com o código ' + IntToStr(Codigo));
   if Sucesso then begin
@@ -464,7 +464,7 @@ begin
   end else begin
     if ErroTexto = '' then ErroTexto := 'O instalador parou no passo ' + IntToStr(PassoAtual) + ' de 9.';
     Log('Falhou: ' + ErroTexto);
-    if not WizardSilent and not Cancelado then
+    if not WizardSilent and not (Cancelado or CancelarPendente) then
       if MsgBox('Não consegui terminar a instalação.' + #13#10#13#10 + ErroTexto + #13#10#13#10 +
                 'Feche, abra de novo e rode o instalador outra vez (ele continua de onde parou).' + #13#10#13#10 +
                 'Abrir o registro da instalação?', mbError, MB_YESNO) = IDYES then

@@ -669,5 +669,11 @@ def test_cancelar_do_inno_some_enquanto_roda():
 
 def test_texto_do_cancelamento_nao_repete():
     rodar = _trecho(_iss(), "procedure RodarInstalador;")
-    linha = rodar.split("if Cancelado and not Sucesso then", 1)[1].split(";", 1)[0]
+    linha = rodar.split("if (Cancelado or CancelarPendente) and not Sucesso then", 1)[1].split(";", 1)[0]
     assert "Rode o instalador" not in linha  # a página final já diz isso
+
+
+def test_cancelar_pendente_tambem_conta_como_cancelado():
+    rodar = _trecho(_iss(), "procedure RodarInstalador;")
+    assert "if (Cancelado or CancelarPendente) and not Sucesso then" in rodar
+    assert "not WizardSilent and not (Cancelado or CancelarPendente)" in rodar

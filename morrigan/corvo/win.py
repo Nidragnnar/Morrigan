@@ -32,6 +32,10 @@ user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctyp
 kernel32.CreateMutexW.restype = wintypes.HANDLE
 user32.GetForegroundWindow.restype = wintypes.HWND
 user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+user32.MonitorFromWindow.restype = wintypes.HMONITOR
+user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+MONITOR_DEFAULTTONEAREST = 2
 
 _trava = None  # fica aberta enquanto o corvo viver
 
@@ -61,13 +65,34 @@ def janela_da_frente() -> int:
     return user32.GetForegroundWindow() or 0
 
 
-def ponto_da_janela_ativa() -> tuple[int, int] | None:
-    """Meio da janela em que você está (para o corvo ficar no mesmo monitor); None se não houver."""
-    h = user32.GetForegroundWindow()
-    r = wintypes.RECT()
-    if not h or not user32.GetWindowRect(h, ctypes.byref(r)):
+# A área de trabalho ocupa todos os monitores juntos: não diz em qual você está.
+_AREA_DE_TRABALHO = ("Progman", "WorkerW")
+
+
+def escolher_ponto(classe: str, monitor: tuple[int, int, int, int] | None) -> tuple[int, int] | None:
+    """Meio do monitor da janela da frente; None (fica onde está) para a área de trabalho."""
+    if classe in _AREA_DE_TRABALHO or monitor is None:
         return None
-    return (r.left + r.right) // 2, (r.top + r.bottom) // 2
+    esq, topo, dir_, base = monitor
+    return (esq + dir_) // 2, (topo + base) // 2
+
+
+def ponto_da_janela_ativa() -> tuple[int, int] | None:
+    """Meio do monitor da janela em que você está (para o corvo ficar nele); None se não souber.
+
+    MonitorFromWindow acerta também com a janela minimizada (usa onde ela volta a aparecer)."""
+    h = user32.GetForegroundWindow()
+    if not h:
+        return None
+    nome = ctypes.create_unicode_buffer(64)
+    user32.GetClassNameW(h, nome, 64)
+    hmon = user32.MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST)
+    info = _MONITORINFO()
+    info.cbSize = ctypes.sizeof(info)
+    if not hmon or not user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+        return None
+    m = info.rcMonitor
+    return escolher_ponto(nome.value, (m.left, m.top, m.right, m.bottom))
 
 
 def devolver_foco(anterior: int) -> bool:

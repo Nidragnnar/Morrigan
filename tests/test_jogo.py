@@ -426,3 +426,18 @@ def test_aquecer_descarrega_se_trocou_no_meio(monkeypatch):
     c.http = type("H", (), {"post": lambda self, url, json: None})()
     c.aquecer()
     assert tirados == ["qwen3:4b"]
+
+
+def test_aquecer_descarrega_se_mudou_de_lugar_no_meio(monkeypatch):
+    """Mesmo modelo, mas passou para só o processador durante a carga na placa: tira a cópia da placa."""
+    from morrigan.cerebro import Cerebro
+    c = Cerebro(Config())
+    tirados = []
+    monkeypatch.setattr(c, "descarregar", tirados.append)
+
+    class Http:
+        def post(self, url, json):
+            c.so_processador = True
+    c.http = Http()
+    c.aquecer()
+    assert tirados == [c.modelo]

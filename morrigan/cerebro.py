@@ -419,11 +419,12 @@ class Cerebro:
 
     def aquecer(self) -> None:
         """Carrega o modelo na placa antes da primeira pergunta."""
-        modelo = self.modelo
+        modelo, lugar = self.modelo, self.so_processador
         try:
             self.http.post("/api/generate", json={"model": modelo, "keep_alive": self.manter,
                                                   "options": self._opcoes(0.3)})
         except httpx.HTTPError:
-            return
-        if self.modelo != modelo:  # trocou de cérebro durante a carga: não deixa este ocupando a placa
+            pass  # demorou demais: o Ollama pode ter carregado mesmo assim
+        # Trocou de cérebro (ou de lugar) durante a carga: não deixa este ocupando a placa.
+        if (self.modelo, self.so_processador) != (modelo, lugar):
             self.descarregar(modelo)
