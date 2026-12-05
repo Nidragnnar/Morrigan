@@ -304,3 +304,12 @@ def test_frase_parecida_nao_e_alucinacao():
     from morrigan.ouvido import alucinacao
     assert not alucinacao("obrigado por lembrar do remédio, que horas são")
     assert not alucinacao("Morrigan, que horas são?")
+
+
+def test_alucinacao_por_cima_da_instrucao_nao_conta(tmp_path):
+    """Ruído enquanto ela explica dispara a vigia e o reconhecimento inventa 'Obrigado.': escuta de verdade."""
+    m, pp = _montar(tmp_path, ["que horas são"])
+    interrupcoes = ["Obrigado."]
+    m._pegar_interrupcao = lambda: interrupcoes.pop(0) if interrupcoes else None
+    pp.rodar()
+    assert "Te ouvi direitinho" in _falas(m) and m.respostas_usuario == []

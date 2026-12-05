@@ -236,3 +236,41 @@ def test_tela_ativa_voa_para_o_monitor_da_janela(raiz, tmp_path):
     c._seguir_janela_ativa()
     c._passo(Visual.IDLE, 0.0)
     assert c.fase == "decolando" and c.trajeto[-1][0] >= 1920
+
+
+def _corvo_em(raiz, tmp_path, tela, ativo):
+    op = Opcoes(posicao=tmp_path / "corvo.json", tela=tela)
+    c = Corvo(raiz, io.StringIO(""), io.StringIO(), op, monitores=lambda: LADO_A_LADO, mostrar=False,
+              janela_ativa=lambda: ativo[0])
+    c.pos = (200, 1040 - c.pe)
+    c.proximo_voo = 1e12
+    return c
+
+
+class _Ev:
+    def __init__(self, x, y):
+        self.x_root, self.y_root = x, y
+
+
+def test_arrastar_para_outro_monitor_nao_briga_com_a_tela(raiz, tmp_path):
+    from morrigan.corvo.estados import Visual
+    c = _corvo_em(raiz, tmp_path, "principal", [None])
+    c._apertar(_Ev(250, 1000))
+    c._arrastar(_Ev(2500, 1000))  # segurando em cima do monitor 2 (fora da casa)
+    c._passo(Visual.IDLE, 0.0)
+    assert c.fase is None  # não sai voando debaixo do mouse
+    c.fase, c.trajeto = "voando", [(10, 10)]  # um tique que escapou entre o último movimento e o soltar
+    c._soltar(_Ev(2500, 1000))
+    assert c.fase is None and c.quieto and c.pos[0] >= 1920
+
+
+def test_tela_ativa_so_muda_depois_de_3_segundos(raiz, tmp_path):
+    ativo = [(2900, 500)]
+    c = _corvo_em(raiz, tmp_path, "ativa", ativo)
+    assert c.plan.ativo == (2900, 500)  # a primeira leitura vale na hora
+    ativo[0] = (500, 500)
+    c._ler_janela_ativa()
+    c._ler_janela_ativa()
+    assert c.plan.ativo == (2900, 500)  # alt-tab rápido: fica
+    c._ler_janela_ativa()
+    assert c.plan.ativo == (500, 500)

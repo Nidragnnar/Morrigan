@@ -93,10 +93,11 @@ class AvisoVersao:
     @property
     def nova(self) -> tuple[str, str] | None:
         """(versão, página) se saiu uma versão maior que esta e a opção está ligada."""
-        ultima = self.estado.get("ultima")
+        e = self.estado  # uma leitura só: a outra thread troca o dicionário inteiro
+        ultima = e.get("ultima")
         if not self.cfg.procurar_versao or not numeros(ultima) or numeros(ultima) <= numeros(__version__):
             return None
-        pagina = self.estado.get("pagina", "")
+        pagina = e.get("pagina", "")
         return ultima, pagina if pagina == RELEASES or pagina.startswith(RELEASES + "/") else RELEASES
 
     def passo(self) -> None:
