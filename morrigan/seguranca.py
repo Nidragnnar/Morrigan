@@ -1,7 +1,8 @@
 """Segurança: decide se uma ação executa direto, pede confirmação ou é bloqueada.
 
 Depende da ação e de onde ela veio: "regra" (frase entendida pelas regras), "cerebro"
-(escolhida pelo modelo) ou "rotina" (passo de uma rotina do config). O cérebro nunca tem
+(escolhida pelo modelo), "rotina" (passo de uma rotina do config) ou "contexto" ("faz de novo",
+"o contrário", "fecha ele": vale o risco das regras, mas o que é sensível sempre confirma). O cérebro nunca tem
 acesso a terminal ou comando livre: só escolhe entre as ações que as habilidades conhecem."""
 
 from __future__ import annotations
@@ -46,6 +47,10 @@ _TABELA = {
     "esquecer_ultima": (L, C, B),      # Comando("memoria_esquecer", "ultima")
 }
 _ORIGENS = {"regra": 0, "cerebro": 1, "rotina": 2}
+# Por referência ("faz de novo" depois de bloquear a tela) estas nunca seguem direto.
+_CONTEXTO_CONFIRMA = frozenset({"desligar", "reiniciar", "bloquear", "fechar_janela", "digitar", "tecla",
+                                "memorizar", "memoria_corrigir", "esquecer_tudo", "esquecer_ultima",
+                                "cancelar_todos"})
 
 BLOQUEADO_FRASE = "Isso eu não faço por aqui."
 
@@ -68,7 +73,13 @@ def avaliar(cmd: Comando, conhecidas: set[str]) -> Risco:
         return B
     if cmd.acao in ("memorizar", "memoria_corrigir") and cmd.origem != "regra" and sensivel(cmd.alvo):
         return B  # o cérebro nunca oferece guardar senha, documento, dinheiro ou saúde
-    niveis = _TABELA.get(_chave(cmd))
+    chave = _chave(cmd)
+    niveis = _TABELA.get(chave)
+    if cmd.origem == "contexto":
+        if chave == "encerrar":
+            return B
+        nivel = niveis[0] if niveis else L
+        return C if nivel is L and chave in _CONTEXTO_CONFIRMA else nivel
     if niveis is None:
         return L
     return niveis[_ORIGENS.get(cmd.origem, 1)]  # origem estranha: trata como cérebro

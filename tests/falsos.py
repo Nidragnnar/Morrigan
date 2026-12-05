@@ -133,6 +133,8 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
                           arquivo_agenda=pasta / "lembretes.json", arquivo_memoria=pasta / "memoria.json")
     m.executor.llm = m.cerebro.tarefa
     m.executor.nucleo = m
+    from morrigan.contexto import Recente
+    m.recente = Recente()
     m._trava_cerebro = threading.Lock()
     from morrigan.primeiros_passos import PrimeirosPassos
     m.primeiros = PrimeirosPassos(m, pasta)

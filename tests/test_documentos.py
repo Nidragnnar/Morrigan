@@ -20,6 +20,13 @@ def test_versao_048():
 CONTEXTO = {
     "modo trabalho",  # rotina de exemplo: só existe se você criar no config.local.toml
 }
+# Continuações do E1: só valem depois de outro pedido (frase do guia -> o pedido de antes).
+CONTINUACAO = {
+    "fecha ele": "abre o Spotify", "abre ele de novo": "fecha o Chrome", "faz de novo": "aumenta o volume",
+    "agora faz o contrário": "aumenta o volume", "mais um pouco": "aumenta o volume",
+    "e amanhã": "vai chover hoje?", "e o euro": "quanto está o dólar?", "quanto custa isso": "pesquisa iPhone 15",
+    "coloca Legião Urbana": "abre o Spotify",
+}
 
 
 def _frases_do_guia() -> list[str]:
@@ -41,9 +48,20 @@ def test_frases_do_guia():
     from morrigan.roteador import interpretar
     frases = _frases_do_guia()
     assert len(frases) > 80
-    falhas = [f for f in frases if f not in CONTEXTO and interpretar(f) is None]
+    falhas = [f for f in frases if f not in CONTEXTO and f not in CONTINUACAO and interpretar(f) is None]
     assert falhas == []
     assert CONTEXTO <= set(frases)  # exceção velha não fica esquecida aqui
+    assert set(CONTINUACAO) <= set(frases)
+
+
+def test_continuacoes_do_guia_funcionam_depois_do_pedido_de_antes():
+    from morrigan.comandos import Comando
+    from morrigan.contexto import Recente, resolver
+    from morrigan.roteador import interpretar
+    for frase, antes in CONTINUACAO.items():
+        r = Recente()
+        r.anotar(interpretar(antes))
+        assert isinstance(resolver(frase, r, lambda p: "não"), Comando), frase
 
 
 def test_instalador_cuida_do_webview2():

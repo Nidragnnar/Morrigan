@@ -18,6 +18,10 @@ silencio_fim = 0.6
 # mais cedo. Se você continuar com só uma ou duas palavras depois da pausa, pode atrasar perto
 # de 1 s. Não vale no jogo nem em falas com mais de 4 s. false = desliga.
 antecipar = true
+# Depois de um comando (abrir um programa, volume, clima, Spotify, pesquisa...) ela escuta 5 s sem
+# precisar do nome, para "fecha ele", "mais um pouco", "e amanhã?". Só atende o que entender; o resto
+# (TV, gente na sala) é ignorado. Não vale no modo jogo. false = desliga.
+continuar_depois_de_comando = true
 # Baixa o volume do PC enquanto ela escuta seu pedido (e devolve depois).
 abaixar_ao_ouvir = true
 

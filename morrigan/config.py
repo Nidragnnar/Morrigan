@@ -22,6 +22,7 @@ class Config:
     limiar_fala: int = 0
     silencio_fim: float = 0.6
     antecipar_fala: bool = True  # começa a reconhecer numa pausa de 0,3 s
+    continuar_comando: bool = True  # depois de um comando, escuta 5 s sem precisar do nome (E1)
     abaixar_ao_ouvir: bool = True
     modelo_ouvido: str = "small"
     microfone: str = ""
@@ -182,6 +183,7 @@ def carregar(caminho: Path | None = None) -> Config:
     c.limiar_fala = int(e.get("limiar_fala", c.limiar_fala))
     c.silencio_fim = float(e.get("silencio_fim", c.silencio_fim))
     c.antecipar_fala = bool(e.get("antecipar", c.antecipar_fala))
+    c.continuar_comando = bool(e.get("continuar_depois_de_comando", c.continuar_comando))
     c.abaixar_ao_ouvir = bool(e.get("abaixar_ao_ouvir", c.abaixar_ao_ouvir))
     c.modelo_ouvido = o.get("modelo", c.modelo_ouvido)
     c.microfone = o.get("microfone", c.microfone)
