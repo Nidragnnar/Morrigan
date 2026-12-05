@@ -1,15 +1,13 @@
 """E1: bateria de diálogos de 2 a 3 falas, pela Morrigan inteira (regras, contexto, segurança e cérebro).
 
-As habilidades são trocadas por uma que só anota o comando: nada abre, fecha nem desliga de verdade."""
+As habilidades são trocadas por uma que só anota o comando (fixture feitos, no conftest): nada abre, fecha nem desliga."""
 
 from __future__ import annotations
 
 import pytest
 
-from morrigan import habilidades
 from morrigan.config import Config
 from morrigan.contexto import EXPIRA, Recente
-from morrigan.habilidades.base import Habilidade
 from morrigan.texto import normalizar
 
 from falsos import CerebroFalso, montar_morrigan
@@ -22,18 +20,6 @@ class Relogio:
     def __call__(self) -> float:
         return self.t
 
-
-@pytest.fixture
-def feitos(monkeypatch):
-    lista = []
-    todas = habilidades.acoes()
-
-    def executar(c, ctx):
-        lista.append(c)
-        return "Feito."
-    falsas = {a: Habilidade("falsa", (a,), executar=executar) for a in todas}
-    monkeypatch.setattr(habilidades, "por_acao", lambda: falsas)
-    return lista
 
 
 def _montar(tmp_path, respostas=(), cerebro=None, cfg=None):
@@ -62,7 +48,7 @@ DIALOGOS = [
     (["abre o Spotify", "coloca Legião Urbana"], ["não"], [("abrir", "spotify", None), ("spotify", "legiao urbana", None)]),
     (["abre o Spotify", "bota Legião Urbana"], ["sim", "Faroeste Caboclo"],
      [("abrir", "spotify", None), ("spotify", "faroeste caboclo legiao urbana", None)]),
-    (["toca Coldplay", "coloca Legião Urbana"], [""], [("spotify", "coldplay", None), ("spotify", "legiao urbana", None)]),
+    (["toca Coldplay", "coloca Legião Urbana"], ["não"], [("spotify", "coldplay", None), ("spotify", "legiao urbana", None)]),
     (["abre o Spotify", "toca Tempo Perdido"], [], [("abrir", "spotify", None), ("spotify", "tempo perdido", None)]),
     # De novo.
     (["aumenta o volume em 20", "faz isso de novo"], [], [("volume_subir", "", 20), ("volume_subir", "", 20)]),

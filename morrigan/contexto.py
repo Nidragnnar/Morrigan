@@ -17,12 +17,15 @@ from .texto import normalizar, trecho_original
 EXPIRA = 120  # s: depois disso "ele", "de novo" e "o contrário" não valem mais
 
 # Não se repetem por "de novo" (falar de novo já é o "repete"; o resto mexe na própria Morrigan).
+# Lembretes também não: "de novo" criaria um lembrete repetido.
 NAO_REPETE = frozenset({"repetir", "encerrar", "memorizar", "memoria_esquecer", "memoria_corrigir",
-                        "primeiros_passos", "reiniciar_morrigan"})
+                        "primeiros_passos", "reiniciar_morrigan", "agendar", "lembrete"})
 _VOLUME = ("volume_subir", "volume_descer", "volume_definir")
 _MOEDAS = {"dolar": "USD", "euro": "EUR", "bitcoin": "BTC", "libra": "GBP", "peso argentino": "ARS"}
 
-# Como cada ação aparece na linha do cérebro.
+# Como cada ação aparece na linha do cérebro (sem alvo: _SEM_ALVO, ou o texto sem o parêntese).
+_SEM_ALVO = {"spotify": "perguntou o que tocar no Spotify", "pesquisar": "perguntou o que pesquisar",
+             "youtube": "perguntou o que procurar no YouTube"}
 _DESCRICAO = {
     "abrir": "abriu {alvo}", "fechar": "fechou {alvo}", "focar": "trouxe {alvo} para a frente",
     "spotify": "abriu a busca de {alvo} no Spotify", "pesquisar": "pesquisou {alvo}",
@@ -70,8 +73,11 @@ class Recente:
         for f in self._validos()[:3]:
             seg = int(agora - f.quando)
             quando = f"há {seg} s" if seg < 60 else f"há {seg // 60} min"
-            modelo = _DESCRICAO.get(f.cmd.acao, "fez a ação " + f.cmd.acao + (" ({alvo})" if f.cmd.alvo else ""))
-            partes.append(f"{quando} {modelo.format(alvo=f.cmd.alvo or 'hoje')}")
+            a, alvo = f.cmd.acao, f.cmd.alvo
+            modelo = _DESCRICAO.get(a, "fez a ação " + a + " ({alvo})")
+            if not alvo:
+                modelo = _SEM_ALVO.get(a, modelo.replace(" ({alvo})", ""))
+            partes.append(f"{quando} {modelo.format(alvo=alvo)}")
         return ("Últimas ações suas (a mais nova primeiro): " + "; ".join(partes) + ".") if partes else ""
 
 
@@ -79,20 +85,29 @@ class Recente:
 
 _LIMPAR_INICIO = re.compile(r"^(?:(?:morrigan|agora|entao|e entao|ok|ta|beleza)\s+)+")
 _LIMPAR_FIM = re.compile(r"(?:\s+(?:morrigan|por favor|pfv|ai))+$")
-_DE_NOVO = re.compile(r"(?:(?:faz|faca|fazer|repete)(?: isso)? |isso )?(?:de novo|novamente|outra vez|mais uma vez)")
+# "repete" fica de fora: "repete de novo" é falar de novo, não refazer.
+_DE_NOVO = re.compile(r"(?:(?:faz|faca|fazer)(?: isso)? |isso )?(?:de novo|novamente|outra vez|mais uma vez)")
 _CONTRARIO = re.compile(r"(?:(?:faz|faca|fazer) )?(?:o|ao) contrario")
 _POUCO = r"(?: mais)?(?: um pouco| um pouquinho)?"
 _MAIS = re.compile(r"mais(?: um pouco| um pouquinho)?")
 _MENOS = re.compile(r"menos(?: um pouco| um pouquinho)?")
-_SOBE = re.compile(rf"(?:aumenta|sobe){_POUCO}")
-_DESCE = re.compile(rf"(?:abaixa|baixa|diminui|desce){_POUCO}")
+# "sobe" e "desce" sozinhos rolam a página (tecla); com "mais"/"um pouco" depois do volume, é volume.
+_JUNTO = r"(?: mais(?: um pouco| um pouquinho)?| um pouco| um pouquinho)"
+_SOBE = re.compile(rf"aumenta{_POUCO}|sobe{_JUNTO}")
+_DESCE = re.compile(rf"(?:abaixa|baixa|diminui){_POUCO}|desce{_JUNTO}")
 _PRONOME = re.compile(r"(?P<v>abr[ae]|abrir|fech[ae]|fechar|foc[ae]|vai pr[ao]|volta pr[ao])"
                       r"(?: (?:ele|ela|esse programa|esse app|o programa))?(?P<denovo> de novo| novamente| outra vez)?")
 _E_DIA = re.compile(r"e (?:pra |para |o tempo |o clima )?(?P<resto>.+)")
 _E_MOEDA = re.compile(r"e (?:o |a )?(?P<m>dolar|euro|bitcoin|libra|peso argentino)")
 _CUSTA = re.compile(r"(?:e )?(?:quanto (?:custa|e|ta|esta|sai|fica) (?:isso|isto|ele|ela|esse|essa)"
                     r"|qual (?:e )?o preco (?:disso|disto|dele|dela))")
-_COLOCA = re.compile(r"(?:coloc\w*|bot\w*|poe|ponha|pode por) (?P<x>.+)")
+_COLOCA = re.compile(r"(?:coloca|coloque|bota|bote|poe|ponha) (?P<x>.+)")
+# "coloca no mudo", "põe o filme", "bota fé": não é nome de artista.
+_NAO_ARTISTA = re.compile(r"(?:no|na|nos|nas|em|um|uma|uns|umas|isso|isto|esse|essa|este|esta|de|da|do|das|dos|pra|para|pro"
+                          r"|mais|menos|alguma|algum|meu|minha|seu|sua|tudo|ai|la|aqui|fe|ele|ela|outra|outro|so|ja)\b")
+_COISA = re.compile(r"\b(?:podcast|filme|video|serie|musica|som|volume|alarme|despertador|lembrete|agenda|timer|legendas?"
+                    r"|tela|mudo|aleatorio|proxima|anterior|playlist|radio|novela|jogo|canal)\b")
+_RECUSA = re.compile(r"(?:nao|nenhum|nenhuma|deixa|esquece|nada|cancela|para|nem)\b")
 _SEM_MUSICA = re.compile(r"(?:nao|qualquer|tanto faz|nenhuma|pode ser qualquer|so (?:o|a|ele|ela)\b)")
 _SIM = re.compile(r"(?:sim|quero|claro|pode ser|tem)")
 _VERBO_MUSICA = re.compile(r"^(?:(?:toca|toque|coloca|bota|poe|quero ouvir|quero|a musica|musica|a|o)\s+)+")
@@ -129,13 +144,22 @@ def _do_programa(acao: str, candidatos: list[str], perguntar: Callable[[str], st
         return _ctx(acao, candidatos[0])
     if not candidatos:  # ninguém para "ele": pergunta, e a resposta é um pedido direto
         resposta = perguntar(f"{verbo[1]} qual programa?")
-        alvo = _limpar_alvo(normalizar(resposta))
+        r = normalizar(resposta)
+        if _RECUSA.match(r):
+            return "Tudo bem."
+        alvo = _limpar_alvo(r)
         return Comando(acao, trecho_original(resposta, alvo)) if alvo else ""
     a, b = candidatos[:2]
     r = normalizar(perguntar(f"{verbo[0]} o {a} ou o {b}?"))
+    escolhidos = []
     for nome in (a, b):
-        if normalizar(nome) in r:
-            return _ctx(acao, nome)
+        n = re.escape(normalizar(nome))
+        # "não o Chrome, o Spotify" e "o Chrome não": o Chrome foi recusado.
+        sem_recusa = re.sub(rf"\bnao (?:o |a )?{n}\b|\b{n} nao$", " ", r)
+        if re.search(rf"\b{n}\b", sem_recusa):
+            escolhidos.append(nome)
+    if len(escolhidos) == 1:
+        return _ctx(acao, escolhidos[0])
     return f"Tudo bem, não {verbo[2]} nada."
 
 
@@ -171,11 +195,31 @@ def _volume(t: str, ultimo: Comando | None) -> Comando | None:
 
 
 def _spotify_recente(recentes: list[Comando]) -> bool:
-    return any(c.acao == "spotify" or (c.acao in ("abrir", "focar") and "spotify" in normalizar(c.alvo))
-               for c in recentes)
+    """Spotify aberto ou buscado há pouco (e não fechado depois)."""
+    for c in recentes:  # mais novo primeiro
+        spotify = "spotify" in normalizar(c.alvo)
+        if c.acao == "fechar" and spotify:
+            return False
+        if c.acao == "spotify" or (c.acao in ("abrir", "focar") and spotify):
+            return True
+    return False
 
 
-def _coloca(frase: str, t: str, recentes: list[Comando], perguntar: Callable[[str], str]) -> Comando | None:
+def _artista(frase: str, x: str) -> str | None:
+    """O nome em "coloca X", ou None se X não parece um artista ("no mudo", "o filme", "fé")."""
+    palavras = x.split()
+    if palavras[0] in ("a", "o", "os", "as") and len(palavras) > 1:
+        # "coloca a Anitta" (nome com maiúscula) sim; "coloca a próxima" não.
+        nome = trecho_original(frase, " ".join(palavras[1:]))
+        if not nome[:1].isupper():
+            return None
+        palavras = palavras[1:]
+    if _NAO_ARTISTA.match(palavras[0]) or _COISA.search(" ".join(palavras)) or len(palavras) > 5:
+        return None
+    return trecho_original(frase, " ".join(palavras)).strip(" .,!?")
+
+
+def _coloca(frase: str, t: str, recentes: list[Comando], perguntar: Callable[[str], str]) -> Comando | str | None:
     """Com o Spotify aberto, "coloca Legião Urbana": pergunta a música e busca as duas coisas juntas."""
     m = _COLOCA.fullmatch(t)
     if not m or not _spotify_recente(recentes):
@@ -183,13 +227,17 @@ def _coloca(frase: str, t: str, recentes: list[Comando], perguntar: Callable[[st
     from .roteador import interpretar
     if interpretar(frase) is not None:  # "coloca o volume em 30" é outra coisa
         return None
-    artista = trecho_original(frase, m.group("x")).strip(" .,!?")
+    artista = _artista(frase, m.group("x"))
+    if not artista:
+        return None
     resposta = perguntar(f"Quer ouvir alguma música específica de {artista}?")
     r = normalizar(resposta)
     if r and _SIM.fullmatch(r):
         resposta = perguntar("Qual música?")
         r = normalizar(resposta)
-    if not r or _SEM_MUSICA.match(r):
+    if not r:
+        return ""  # silêncio (ou a TV): não busca nada
+    if _SEM_MUSICA.match(r):
         return _ctx("spotify", artista)
     musica = trecho_original(resposta, _VERBO_MUSICA.sub("", r)).strip(" .,!?")
     return _ctx("spotify", f"{musica} {artista}" if musica else artista)

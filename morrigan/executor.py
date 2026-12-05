@@ -49,6 +49,7 @@ class Executor:
         self.persona = Persona(cfg, relogio)  # escolhe como ela fala cada resultado
         self.persona.nome_usuario = self.memoria.nome
         self._estado: dict = {}  # estado das habilidades (ex.: última releitura do Menu Iniciar)
+        self.ultimo_ok = False  # a última ação foi feita de verdade? (entra no contexto do E1)
         self.nucleo = None  # a Morrigan (voz, modo jogo...), quando roda de verdade
         # Tarefas de texto livre no cérebro (traduzir, resumir): llm(instrução, texto) -> texto.
         self.llm: Callable[[str, str], str] | None = None
@@ -127,6 +128,7 @@ class Executor:
         """falar=False: o resultado não é dito (passo de rotina) e não entra no histórico da persona.
         voz=False: pedido do painel, que não obedece às habilidades desligadas (só a voz obedece)."""
         donos = habilidades.por_acao()
+        self.ultimo_ok = False  # só vira True se a habilidade rodou (nem recusado, nem bloqueado, nem desligado)
         if voz and self._desligada(c, donos):
             log.info("habilidade desligada: %s", c)
             eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=False)
@@ -141,7 +143,7 @@ class Executor:
         ok = False
         try:
             r = self.persona.falar(donos[c.acao].executar(c, self.contexto()), registrar=falar)
-            ok = True
+            ok = self.ultimo_ok = True
             return r
         finally:
             eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=ok)

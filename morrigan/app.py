@@ -18,6 +18,7 @@ from .comandos import Comando, remover_ativacao
 from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
 from .contexto import resolver
+from .ouvido import alucinacao
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .habilidades.base import Evento
 from .memoria import sensivel
@@ -32,6 +33,11 @@ log = logging.getLogger("morrigan")
 # Depois destes comandos ela escuta 5 s sem o nome ("fecha ele", "mais um pouco", "e amanhã?").
 CONTINUA_APOS = frozenset({"abrir", "focar", "spotify", "clima", "cotacao", "volume_subir", "volume_descer",
                            "volume_definir", "pesquisar", "youtube", "midia_proxima", "midia_anterior", "mudo", "som"})
+# Nessa escuta sem o nome, só isto (e as continuações, que passam pela segurança). "Para" e "tchau" da TV,
+# desligar, fechar ou digitar exigem o nome.
+ACEITA_SEM_NOME = frozenset({"abrir", "focar", "spotify", "clima", "cotacao", "volume_subir", "volume_descer",
+                             "volume_definir", "pesquisar", "youtube", "midia_proxima", "midia_anterior", "hora", "data"})
+SEGUIDAS_SEM_NOME = 3
 
 # Respostas naturais de "sim" para "Quer que eu guarde...?".
 _ACEITE = r"(?:pode )?guard\w*(?: sim| sim por favor| por favor)?|quero|aham|uhum|isso mesmo|por favor|pode sim|claro que sim"
@@ -332,8 +338,8 @@ class Morrigan:
 
     def _abaixar_som(self) -> int | None:
         """Se o PC estiver alto, baixa para ela te ouvir. Devolve o volume para restaurar."""
-        if not self.cfg.abaixar_ao_ouvir:
-            return None
+        if not self.cfg.abaixar_ao_ouvir or getattr(self, "_nao_abaixar", False):
+            return None  # escuta sem o nome depois de um comando: a música não afunda a cada pedido
         try:
             v = pc.volume_atual()
             if v > 25 and not pc.esta_mudo():
@@ -417,6 +423,9 @@ class Morrigan:
         não entendem é ignorado (não vai para o cérebro)."""
         print(f"Você: {frase}")
         self._depois_de_comando = False
+        if so_entendido and alucinacao(frase, getattr(getattr(self, "ouvido", None), "sem_fala", None)):
+            log.info("continuação sem o nome inventada no ruído (ignorada): %r", frase)
+            return False  # "Tchau." ou "Obrigado." que o reconhecimento inventa na música/TV
         try:
             proprio = self.executor.personalizado(frase)
         except Exception as e:
@@ -435,8 +444,8 @@ class Morrigan:
                 self._anotar(frase, ref)
             return False
         cmd = ref if ref is not None else interpretar(frase)
-        if cmd is None and so_entendido:
-            log.info("continuação sem o nome não entendida (ignorada): %r", frase)
+        if so_entendido and (cmd is None or (cmd.origem != "contexto" and cmd.acao not in ACEITA_SEM_NOME)):
+            log.info("continuação sem o nome não atendida (ignorada): %r -> %s", frase, cmd)
             return False
         resposta = ""
         conversa = False
@@ -476,7 +485,7 @@ class Morrigan:
             log.info("comando: %s", cmd)
             try:
                 resposta = self.executor.executar(cmd)
-                if recente is not None:
+                if recente is not None and getattr(self.executor, "ultimo_ok", True):  # recusado não conta
                     recente.anotar(cmd)
                     self._depois_de_comando = self._abre_continuacao(cmd)
             except Encerrar:
@@ -493,8 +502,8 @@ class Morrigan:
     def _abre_continuacao(self, cmd: Comando) -> bool:
         """Depois deste comando ela escuta 5 s sem o nome? (não no modo jogo: papo com amigos)"""
         jogo = getattr(self, "jogo", None)
-        return (cmd.acao in CONTINUA_APOS and getattr(self.cfg, "continuar_comando", True)
-                and not (jogo is not None and getattr(jogo, "jogando", False)))
+        no_jogo = jogo is not None and (getattr(jogo, "jogando", False) or getattr(jogo, "ativo", False))
+        return cmd.acao in CONTINUA_APOS and getattr(self.cfg, "continuar_comando", True) and not no_jogo
 
     def _anotar(self, voce: str, ela: str, acao: str = "") -> None:
         """Conversas recentes do painel (memória) e o histórico de 30 dias (o "esquece..." não entra)."""
@@ -520,9 +529,11 @@ class Morrigan:
 
     def _atender(self, frase: str) -> None:
         t0 = time.monotonic()
+        self._depois_de_comando = False  # nada de escuta sem o nome sobrando de um pedido antigo
         conversa = self.processar(frase) if frase else False
         if frase and getattr(self, "registro", None) is not None:
             self.registro.ultima_resposta = time.monotonic() - t0
+        seguidas = 0  # continuações sem o nome em sequência (a TV repetindo "mais uma vez" não vai longe)
         while True:
             so_entendido = False
             dito = self._pegar_interrupcao()  # falou por cima dela: é o próximo pedido
@@ -531,11 +542,15 @@ class Morrigan:
                 break
             if dito is None:
                 # Depois de uma conversa (ou de alguns comandos), escuta a continuação sem chamar de novo.
-                depois_de_comando = getattr(self, "_depois_de_comando", False)
+                depois_de_comando = getattr(self, "_depois_de_comando", False) and seguidas < SEGUIDAS_SEM_NOME
                 if not (conversa or depois_de_comando):
                     break
                 self.mic.limpar()
-                seguinte = self._ouvir(5)
+                self._nao_abaixar = not conversa  # depois de comando: a música não afunda a cada pedido
+                try:
+                    seguinte = self._ouvir(5)
+                finally:
+                    self._nao_abaixar = False
                 if not seguinte:
                     break
                 chamou, dito = remover_ativacao(seguinte, self.cfg.palavras_ativacao)
@@ -543,6 +558,7 @@ class Morrigan:
                     conversa = False
                     break
                 so_entendido = not conversa and not chamou  # sem o nome, depois de comando: só o que entende
+                seguidas = seguidas + 1 if so_entendido else 0
             conversa = self.processar(dito, so_entendido=so_entendido)
         if conversa:  # terminou em conversa (não em comando): hora de oferecer a lembrança
             self._oferecer_lembranca()
