@@ -104,3 +104,10 @@ def test_documentos_falam_do_exe():
     assert "Ollama" in leia.split("PARA DESINSTALAR", 1)[1]
     assert "gerar_exe.ps1" in readme and "`-Exe`" in readme
     assert "gerar_exe.ps1" in guia
+
+
+def test_privacidade_lista_o_teste_de_internet_do_diagnostico():
+    # "faz um diagnóstico" testa a conexão no google.com: a tabela de Privacidade tem de dizer.
+    texto = (RAIZ / "README.md").read_text(encoding="utf-8")
+    privacidade = texto.split("## Privacidade", 1)[1].split("\n## ", 1)[0]
+    assert "Diagnóstico" in privacidade and "google.com/generate_204" in privacidade

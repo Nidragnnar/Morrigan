@@ -114,6 +114,7 @@ Vai para a internet **só quando você pede**:
 | Clima | Open-Meteo | o nome da cidade |
 | Cotações e conversão de moeda | AwesomeAPI | o par de moedas |
 | Notícias | RSS do g1 | nada além do pedido do feed |
+| Diagnóstico ("faz um diagnóstico") | `google.com/generate_204`, só para testar se há internet | nada |
 
 A única exceção é o **aviso de versão nova**: uma vez por dia (se falhar, de novo em 1 hora) ela pergunta ao GitHub
 (`api.github.com`, a última Release da Morrigan) se saiu versão nova, sem mandar nenhum dado seu, e avisa só
