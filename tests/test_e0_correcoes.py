@@ -234,3 +234,17 @@ def test_guia_ignora_obrigado_repetido_inventado_no_silencio(tmp_path):
     pp.rodar()
     falas = " | ".join(m.voz.falas)
     assert "Te ouvi direitinho" not in falas and "Não estou te ouvindo" in falas
+
+
+# Achado ao conferir o README: "som no máximo" só funcionava com a palavra "volume".
+@pytest.mark.parametrize("frase", ["põe o som no máximo", "aumenta o som no máximo", "bota o som no máximo",
+                                   "deixa o som no máximo", "sobe o som ao máximo"])
+def test_som_no_maximo(frase):
+    from morrigan.comandos import Comando
+    assert interpretar(frase) == Comando("volume_definir", valor=100)
+
+
+@pytest.mark.parametrize("frase", ["põe o som", "baixa o som da anitta no máximo", "abaixa o som que tá no máximo"])
+def test_som_no_maximo_sem_falso_positivo(frase):
+    c = interpretar(frase)
+    assert c is None or c.acao != "volume_definir"
