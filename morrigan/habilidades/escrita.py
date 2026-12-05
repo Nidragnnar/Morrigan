@@ -19,7 +19,7 @@ def _ditado(t: str, original: str) -> Comando | None:
 
 def _selecao(t: str, original: str):
     # Texto selecionado: ler, traduzir, resumir.
-    if re.fullmatch(r"(?:le|leia|ler|le pra mim|leia pra mim|le em voz alta)(?: (?:isso|isto|o texto(?: selecionado)?|o que (?:esta|ta) selecionado|esse texto|pra mim))*", t):
+    if re.fullmatch(r"(?:le|leia|ler|le pra mim|leia pra mim|le em voz alta)(?: (?:isso|isto|o texto(?: selecionado)?|o que (?:esta|ta) selecionado|o que (?:eu )?selecionei|esse texto|pra mim))*", t):
         return Comando("ler_selecao")
     m = re.match(r"^(?:traduz\w*|traduza)(?: (?:isso|isto|esse texto|o texto(?: selecionado)?))?(?: (?:para|pro|pra|em) (?:o )?(\w+))?$", t)
     if m:
@@ -27,7 +27,7 @@ def _selecao(t: str, original: str):
         if m.group(1) and not idioma:
             return PARAR  # idioma desconhecido: o cérebro responde
         return Comando("traduzir", idioma)
-    if re.fullmatch(r"(?:resum\w*|faz um resumo|faca um resumo)(?: (?:disso|isso|isto|desse texto|do texto(?: selecionado)?|pra mim))*", t):
+    if re.fullmatch(r"(?:resum\w*|faz um resumo|faca um resumo)(?: (?:disso|isso|isto|desse texto|esse texto|este texto|do texto(?: selecionado)?|o que (?:eu )?selecionei|pra mim))*", t):
         return Comando("resumir")
     return None
 
