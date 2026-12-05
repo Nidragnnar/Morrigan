@@ -275,6 +275,10 @@ class Morrigan:
     def _atalho(self) -> None:
         if self.voz.falando.is_set():
             self.voz.parar()  # atalho durante a fala = cala
+            guia = getattr(self, "primeiros", None)
+            if guia is not None and guia.esperando_atalho:  # no guia, enquanto ela explica: já vale
+                self.pedido_atalho = True
+                self.acordar.set()
         else:
             self.pedido_atalho = True
             self.acordar.set()

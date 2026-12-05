@@ -245,3 +245,62 @@ def test_modo_atalho_outro_aviso_nao_conta_como_silencio(tmp_path, monkeypatch):
     monkeypatch.setattr(m.acordar, "wait", esperar)
     pp.rodar()
     assert "Te ouvi direitinho" in _falas(m) and "Não ouvi nada" not in _falas(m)
+
+
+# ---------- Sobras ----------
+
+def test_modo_atalho_apertado_durante_a_instrucao_ja_vale(tmp_path, monkeypatch):
+    """Apertou o atalho enquanto ela ainda explicava: cala e já conta como 'pronto para falar'."""
+    from falsos import VozFalsa
+    cfg = Config()
+    cfg.modo = "atalho"
+    m, pp = _montar(tmp_path, ["que horas são"], cfg)
+
+    class VozApressada(VozFalsa):
+        def falar(self, texto):
+            super().falar(texto)
+            if "Aperte" in texto:
+                self.falando.set()
+                m._atalho()
+                self.falando.clear()
+    m.voz = VozApressada()
+    m.primeiros = pp  # o guia de verdade é o da Morrigan
+    monkeypatch.setattr(m.acordar, "wait", lambda t=None: False)  # ninguém aperta de novo
+    pp.rodar()
+    assert "Te ouvi direitinho" in _falas(m) and m.pedido_atalho is False
+
+
+def test_atalho_fora_da_instrucao_so_cala(tmp_path):
+    from falsos import VozFalsa
+    m, _ = _montar(tmp_path)
+    m.voz = VozFalsa()
+    m.voz.falando.set()
+    m._atalho()
+    assert m.pedido_atalho is False
+
+
+def test_modo_ambos_atalho_durante_a_escuta_nao_deixa_bipe_extra(tmp_path):
+    cfg = Config()
+    cfg.modo = "ambos"
+    m, pp = _montar(tmp_path, cfg=cfg)
+
+    def ouvir(espera):
+        m._atalho()  # apertou o atalho enquanto já estava sendo ouvido
+        return "que horas são"
+    m._ouvir = ouvir
+    pp.rodar()
+    assert "Te ouvi direitinho" in _falas(m) and m.pedido_atalho is False
+
+
+@pytest.mark.parametrize("alucinacao", ["Obrigado.", "Obrigada!", "Legendas pela comunidade Amara.org",
+                                        "Inscreva-se no canal!", "Tchau, tchau.", "Obrigado por assistir."])
+def test_alucinacao_do_whisper_nao_conta_como_ouvido(tmp_path, alucinacao):
+    m, pp = _montar(tmp_path, [alucinacao, alucinacao])
+    pp.rodar()
+    assert "Te ouvi direitinho" not in _falas(m) and "Não estou te ouvindo" in _falas(m)
+
+
+def test_frase_parecida_nao_e_alucinacao():
+    from morrigan.ouvido import alucinacao
+    assert not alucinacao("obrigado por lembrar do remédio, que horas são")
+    assert not alucinacao("Morrigan, que horas são?")

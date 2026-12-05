@@ -32,6 +32,7 @@ class PrimeirosPassos:
         self.pasta = Path(pasta)
         self.arquivo = self.pasta / ARQUIVO
         self.rodando = False  # o guia está acontecendo agora
+        self.esperando_atalho = False  # falando a instrução no modo atalho
 
     # ----- a marca -----
 
@@ -71,6 +72,7 @@ class PrimeirosPassos:
             return dito
         if n.cfg.modo == "atalho":
             fim = time.monotonic() + ESPERA_ATALHO
+            self.esperando_atalho = False
             while not n.pedido_atalho:  # timer ou painel acordando o laço não contam como silêncio
                 resta = fim - time.monotonic()
                 if n.sair or resta <= 0:
@@ -84,7 +86,9 @@ class PrimeirosPassos:
         n.mic.limpar()
         n.bipe()
         dito = n._ouvir(ESCUTA)
-        if not dito.strip():
+        n.pedido_atalho = False  # atalho apertado durante esta escuta já foi atendido por ela
+        from .ouvido import alucinacao
+        if not dito.strip() or alucinacao(dito):  # "Obrigado." inventado no ruído não é você
             return None
         chamou, resto = remover_ativacao(dito, n.cfg.palavras_ativacao)
         return resto if resto else ("" if chamou else dito)
@@ -96,7 +100,7 @@ class PrimeirosPassos:
         try:
             self._conversa()
         finally:
-            self.rodando = False
+            self.rodando = self.esperando_atalho = False
 
     def _conversa(self) -> None:
         n = self.n
@@ -106,11 +110,13 @@ class PrimeirosPassos:
             pedido = f"Aperte {n.cfg.atalho.upper()}, espere o bipe e diga: que horas são?"
         else:
             pedido = "Quando ouvir o bipe, diga: Morrigan, que horas são?"
+        self.esperando_atalho = atalho  # apertar o atalho enquanto ela explica já vale (app._atalho)
         n._falar("Oi! Eu sou a Morrigan. Vamos ver se eu te ouço. " + pedido)
         dito = None
         if getattr(n.mic, "funcionando", True):
             dito = self._escutar()
             if dito is None and not n.sair:
+                self.esperando_atalho = atalho
                 n._falar("Não ouvi nada. Tenta de novo, um pouco mais alto. " + pedido)
                 dito = self._escutar()
         if n.sair:  # Sair ou Reiniciar no meio: fecha já, sem gravar nada
