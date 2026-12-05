@@ -120,7 +120,9 @@ _RE_HORA = re.compile(
 _RE_MEIO = re.compile(r"\b(?:ao |a |as )?(?P<x>meio dia|meia noite)(?:\s+e\s+(?P<m>\d{1,2}|meia))?\b")
 _RE_REPETIR = re.compile(rf"\b(?:todo dia|todos os dias|diariamente)\b|\b(?:toda|todas as|todo|todos os)\s+(?P<d>{_DIAS})s?(?: feiras?)?\b")
 _RE_DIA = re.compile(rf"\b(?P<d>depois de amanha|amanha|hoje)\b|\b(?:na |no |nesta |neste |proxima |proximo )?(?P<s>{_DIAS})(?: feira)?\b")
-_RE_VERBO = re.compile(r"\b(?:me )?(?:lembr\w*|avis\w*|acord\w*|despert\w*)(?: me)?\b|\b(?:coloc\w*|bot\w*|poe|cria\w*|marc\w*)?\s*(?:um )?(?:alarme|despertador)\b(?: para| pra)?"
+# "daqui a 2 dias", "em 3 dias", "dentro de uma semana": dia contado a partir de hoje.
+_RE_DAQUI = re.compile(rf"\b(?:daqui a|daqui|em|dentro de)\s+(?P<n>{_NUM})\s+(?P<u>dias?|semanas?)\b")
+_RE_VERBO = re.compile(r"\b(?:me )?(?:lembr\w*|avis\w*|acord\w*|despert\w*)(?: me)?\b|\b(?:coloc\w*|bot\w*|poe|cria\w*|marc\w*)?\s*(?:um |o meu |o |meu )?(?:alarme|despertador)\b(?: para| pra)?"
                         r"|\bnao me deix\w* esquecer\b")
 
 
@@ -187,6 +189,9 @@ def _agendar(t: str, original: str) -> Comando | None:
         repetir = "semanal" if r.group("d") else "diario"
         dia = r.group("d") or ""
         resto = resto[:r.start()] + " " + resto[r.end():]
+    elif (d := _RE_DAQUI.search(resto)):
+        dia = f"+{_num(d.group('n')) * (7 if d.group('u').startswith('semana') else 1)}"
+        resto = resto[:d.start()] + " " + resto[d.end():]
     else:
         d = _RE_DIA.search(resto)
         if d:
