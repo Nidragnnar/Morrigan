@@ -337,3 +337,92 @@ def test_explicar_medio_igual_ao_leve():
     ctrl.cfg = cfg
     ctrl.passo()
     assert "leve" in ctrl.explicar()
+
+
+# ---------- Sobras do cérebro médio ----------
+
+def test_ligar_manual_espera_a_checagem_em_andamento():
+    """'Modo jogo' no meio de uma checagem que volta ao médio: termina no leve (pedido), não no médio."""
+    import threading
+    agora, sinal, outros = [1000.0], [PLACA], [3 * GB]
+    ctrl, cerebro, _ = _controlador(sinal, agora, outros)
+    ctrl.passo()
+    sinal[0], outros[0] = "jogo aberto: javaw", int(4.5 * GB)
+    ctrl.passo()
+    sinal[0], outros[0] = "", int(3.1 * GB)
+    ctrl.passo()  # 1ª checagem sem jogo; a próxima volta ao médio
+    dentro, soltar = threading.Event(), threading.Event()
+
+    def verificar_devagar(lista):
+        dentro.set()
+        soltar.wait(5)
+        return ""
+    ctrl._verificar = verificar_devagar
+    t = threading.Thread(target=ctrl.passo)
+    t.start()
+    assert dentro.wait(5)
+    voz = threading.Thread(target=ctrl.ligar_manual)
+    voz.start()
+    voz.join(0.2)
+    soltar.set()
+    t.join(5)
+    voz.join(5)
+    assert ctrl.forcado and ctrl.motivo == "pedido" and cerebro.trocas[-1] == (True, True)
+
+
+def test_troca_de_regime_nao_republica_modo_jogo_ligado():
+    from morrigan import eventos
+    recebidos = []
+    eventos.canal.assinar(recebidos.append)
+    try:
+        sinal = [PLACA]
+        ctrl, cerebro, _ = _controlador(sinal, outros=4 * GB)
+        ctrl.passo()
+        sinal[0] = "jogo aberto: javaw"
+        ctrl.passo()
+    finally:
+        eventos.canal.cancelar(recebidos.append)
+    ligados = [r for r in recebidos if r.get("evento") == "assistant.game_mode_changed"]
+    assert len(cerebro.trocas) == 2 and ligados == [{"evento": "assistant.game_mode_changed", "ligado": True}]
+
+
+def test_ollama_volta_e_sai_do_grande_no_processador():
+    """Ollama fora do ar na entrada: grande só no processador. Quando o leve aparece, troca."""
+    ctrl, cerebro, _ = _controlador(["jogo aberto: javaw"], outros=4 * GB)
+    ctrl.passo()
+    cerebro.modelo, cerebro.so_processador = Config().ollama_modelo, True  # o que o modo_jogo fez sem Ollama
+    cerebro.instalados = lambda: [Config().ollama_modelo, Config().jogo_modelo_leve]
+    ctrl.passo()
+    assert cerebro.trocas[-1] == (True, True) and len(cerebro.trocas) == 2
+    cerebro.so_processador = False
+    ctrl.passo()
+    assert len(cerebro.trocas) == 2
+
+
+def test_ollama_volta_sem_leve_nem_medio_nao_fica_trocando():
+    ctrl, cerebro, _ = _controlador(["jogo aberto: javaw"], outros=4 * GB)
+    ctrl.passo()
+    cerebro.modelo, cerebro.so_processador = Config().ollama_modelo, True
+    cerebro.instalados = lambda: [Config().ollama_modelo]
+    for _ in range(3):
+        ctrl.passo()
+    assert len(cerebro.trocas) == 1
+
+
+def test_aquecer_descarrega_se_trocou_no_meio(monkeypatch):
+    """O médio ainda carregando quando ela troca para o leve: tira o médio de novo ao terminar."""
+    from morrigan.cerebro import Cerebro
+    c = Cerebro(Config())
+    c.modelo = "qwen3:4b"
+    tirados = []
+    monkeypatch.setattr(c, "descarregar", tirados.append)
+
+    class Http:
+        def post(self, url, json):
+            c.modelo = "qwen3:1.7b"  # a troca aconteceu durante a carga
+    c.http = Http()
+    c.aquecer()
+    assert tirados == ["qwen3:4b"]
+    c.http = type("H", (), {"post": lambda self, url, json: None})()
+    c.aquecer()
+    assert tirados == ["qwen3:4b"]
