@@ -77,6 +77,8 @@ def calcular_quando(hora: str, dia: str, agora: datetime, periodo: str = "") -> 
         return base + timedelta(days=1)
     if dia == "depois":
         return base + timedelta(days=2)
+    if dia.startswith("+") and dia[1:].isdigit():  # "daqui a 2 dias"
+        return base + timedelta(days=int(dia[1:]))
     if dia in DIAS_SEMANA:
         alvo = DIAS_SEMANA.index(dia)
         dias = (alvo - agora.weekday()) % 7
