@@ -419,8 +419,11 @@ class Cerebro:
 
     def aquecer(self) -> None:
         """Carrega o modelo na placa antes da primeira pergunta."""
+        modelo = self.modelo
         try:
-            self.http.post("/api/generate", json={"model": self.modelo, "keep_alive": self.manter,
+            self.http.post("/api/generate", json={"model": modelo, "keep_alive": self.manter,
                                                   "options": self._opcoes(0.3)})
         except httpx.HTTPError:
-            pass
+            return
+        if self.modelo != modelo:  # trocou de cérebro durante a carga: não deixa este ocupando a placa
+            self.descarregar(modelo)

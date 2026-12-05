@@ -275,6 +275,8 @@ class ControladorJogo:
         self._pico_no_jogo = 0          # maior uso da placa pelos outros programas durante o jogo
         self._medio_desceu = False      # o médio também não coube: usa o leve até o regime mudar
         self._parar = threading.Event()
+        self._estado_trava = threading.Lock()  # vigia e pedidos por voz não mexem no modo ao mesmo tempo
+        self._ligado_publicado = False
 
     @property
     def ativo(self) -> bool:
@@ -295,7 +297,9 @@ class ControladorJogo:
             modelo = self.cerebro.modo_jogo(ligar, self.cfg.jogo_modelo_leve, self.cfg.ollama_modelo_medio, jogo)
         log.info("modo jogo %s%s -> cérebro: %s", "ligado" if ligar else "desligado",
                  f" ({motivo})" if motivo else "", modelo)
-        eventos.canal.publicar("assistant.game_mode_changed", ligado=ligar)
+        if ligar != self._ligado_publicado:  # troca de regime (médio/leve) não é "modo jogo ligado" de novo
+            self._ligado_publicado = ligar
+            eventos.canal.publicar("assistant.game_mode_changed", ligado=ligar)
         self.ao_mudar(ligar, modelo)
         # Pronto para a próxima conversa: o grande ao sair, o médio (que faz ações) na placa cheia.
         medio = ligar and not jogo and modelo == self.cfg.ollama_modelo_medio
@@ -305,6 +309,10 @@ class ControladorJogo:
 
     def passo(self) -> None:
         """Uma checagem: entra se você estiver jogando; sai quando o cérebro couber de novo."""
+        with self._estado_trava:
+            self._passo()
+
+    def _passo(self) -> None:
         agora = self._relogio()
         if not self.cfg.jogo_automatico or self.forcado or agora < self.pausa_ate:
             return
@@ -323,8 +331,21 @@ class ControladorJogo:
             self._sem_jogo, self._medio_desceu = 0, False
             self._pico_no_jogo = m.outros_na_placa
             self.aplicar(acao == "entrar", motivo, jogo_agora)
-        elif self.modo.ativo:
+        elif self.modo.ativo and not self._tentar_sair_do_processador():
             self._trocar_regime(motivo, jogo_agora, m, agora)
+
+    def _tentar_sair_do_processador(self) -> bool:
+        """Ollama fora do ar na entrada deixa o grande só no processador: quando o leve ou o médio
+        aparecer, troca para ele. Devolve True se trocou."""
+        c = self.cerebro
+        if not (getattr(c, "so_processador", False) and c.modelo == self.cfg.ollama_modelo):
+            return False
+        instalados = getattr(c, "instalados", lambda: [])()
+        medio = self.cfg.ollama_modelo_medio
+        if self.cfg.jogo_modelo_leve in instalados or (medio != self.cfg.ollama_modelo and medio in instalados):
+            self.aplicar(True, self.modo.motivo, self.jogando)
+            return True
+        return False
 
     def _trocar_regime(self, motivo: str, jogo_agora: bool, m: MemoriaPlaca, agora: float) -> None:
         """Já no modo jogo: placa cheia -> jogo na hora; jogo -> placa cheia só quando o jogo soltou a placa."""
@@ -394,6 +415,10 @@ class ControladorJogo:
         self._parar.set()
 
     def ligar_manual(self) -> None:
+        with self._estado_trava:
+            self._ligar_manual()
+
+    def _ligar_manual(self) -> None:
         self.forcado = True
         if not self.jogando:
             self.modo.ativo, self.modo.motivo = True, "pedido"
@@ -401,6 +426,10 @@ class ControladorJogo:
             self.aplicar(True, "pedido", jogo=True)
 
     def desligar_manual(self) -> None:
+        with self._estado_trava:
+            self._desligar_manual()
+
+    def _desligar_manual(self) -> None:
         self.forcado = False
         self.pausa_ate = self._relogio() + self.PAUSA_MANUAL
         if self.modo.ativo:
