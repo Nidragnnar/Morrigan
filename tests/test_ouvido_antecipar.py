@@ -37,10 +37,24 @@ def test_pausa_no_fim_antecipa_o_comeco_do_audio():
 
 def test_pausa_curta_no_meio_e_descartada():
     c, pausas, retomadas = _cortador()
-    audio = c.proxima_fala(FonteArquivo(_fala(("voz", 0.6), ("pausa", 0.45), ("voz", 0.6))))
+    audio = c.proxima_fala(FonteArquivo(_fala(("voz", 1.0), ("pausa", 0.45), ("voz", 0.6))))
     assert len(pausas) == 2 and len(retomadas) == 1
-    assert len(audio) > TAXA * 1.6  # a fala não foi cortada na pausa
+    assert len(audio) > TAXA * 2.0  # a fala não foi cortada na pausa
     assert np.array_equal(audio[:len(pausas[-1])], pausas[-1])
+
+
+def test_pausa_depois_do_nome_nao_antecipa():
+    # "Morrigan… abre o Chrome": antecipar só o nome ocuparia o processador e atrasaria o pedido.
+    c, pausas, retomadas = _cortador()
+    audio = c.proxima_fala(FonteArquivo(_fala(("voz", 0.6), ("pausa", 0.45), ("voz", 1.0))))
+    assert len(pausas) == 1 and not retomadas  # só a pausa do fim
+    assert np.array_equal(audio[:len(pausas[0])], pausas[0])
+
+
+def test_fala_curta_nao_antecipa():
+    c, pausas, _ = _cortador()
+    assert c.proxima_fala(FonteArquivo(_fala(("voz", 0.6)))) is not None
+    assert not pausas
 
 
 def test_sem_ganchos_funciona_como_antes():
@@ -131,7 +145,16 @@ def test_antecipado_que_falhou_reconhece_de_novo(transcritor):
     assert transcritor.transcrever(final) == str(len(final))
 
 
+def test_config_antecipar(tmp_path):
+    from morrigan.config import carregar
+    assert Config().antecipar_fala is True
+    arq = tmp_path / "config.toml"
+    arq.write_text("[escuta]\nantecipar = false\n", encoding="utf-8")
+    assert carregar(arq).antecipar_fala is False
+
+
 def test_app_liga_o_cortador_ao_transcritor():
     from pathlib import Path
     fonte = (Path(ouvido.__file__).parent / "app.py").read_text(encoding="utf-8")
+    assert "if cfg.antecipar_fala:" in fonte
     assert "Cortador(cfg, ao_pausar=self.ouvido.antecipar, ao_retomar=self.ouvido.descartar)" in fonte
