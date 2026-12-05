@@ -50,13 +50,13 @@ iniciar com o Windows, reiniciar e sair.
 
 | Pedido | Exemplos |
 |---|---|
-| Abrir programa ou site | "abre o Chrome", "abre o bloco de notas", "abre o YouTube" (programa instalado com ela aberta também é achado; se não existir, ela oferece pesquisar) |
+| Abrir programa ou site | "abre o Chrome", "abre o bloco de notas", "abre o YouTube", "liga o Spotify" (programa instalado com ela aberta também é achado; se não existir, ela oferece pesquisar) |
 | Fechar programa | "fecha o Chrome" (igual a clicar no X; o programa pergunta se quer salvar) |
-| Abrir pasta | "abre a pasta de downloads", "abre documentos" |
-| Volume | "aumenta o volume", "abaixa o volume em 20", "volume em 30", "tira o som", "volta o som" |
-| Música/vídeo | "pausa a música", "continua", "próxima música", "música anterior" |
+| Abrir pasta | "abre a pasta de downloads", "abre meus documentos" |
+| Volume | "aumenta o volume", "abaixa o volume em 20", "volume em 30", "abaixa o som", "volume no máximo", "tira o som", "volta o som" |
+| Música/vídeo | "pausa a música", "continua", "próxima música", "passa a música", "música anterior" |
 | O que está tocando | "que música é essa?", "o que está tocando?" (Spotify, YouTube no navegador e outros players) |
-| Spotify | "toca Linkin Park no Spotify" (abre a busca; o play é com você) |
+| Spotify | "toca Linkin Park no Spotify" ou só "toca Linkin Park" (abre a busca; o play é com você), "bota uma música" (ela pergunta o quê) |
 | Memória | "lembra que eu prefiro café sem açúcar", "meu nome é Ana", "o que você sabe sobre mim?", "o que você sabe sobre meu projeto / minhas preferências / meu gato?", "corrige: eu prefiro chá" (ela confirma o que troca), "esquece que eu tomo café", "esquece isso" (a última lembrança e a conversa recente), "esquece tudo sobre mim" (pede confirmação), "não guarda nada por hoje", "pode voltar a sugerir" |
 | Timer | "timer de 5 minutos", "timer do arroz de 10 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
 | Soneca | logo depois de um aviso: "soneca" (5 min), "mais 10 minutos", "adia por 15 minutos" |
@@ -65,16 +65,16 @@ iniciar com o Windows, reiniciar e sair.
 | Lembrete | "me lembra daqui a 10 minutos de tirar o bolo", "me avisa em meia hora pra ligar pro João" |
 | Lembrete com hora | "me lembra amanhã às 9 de pagar a conta", "me lembra às 3 da tarde de buscar o carro", "me lembra na sexta às 18 de comprar pão" |
 | Lembrete repetido | "todo dia às 22h me lembra de tomar o remédio", "toda segunda às 8 me lembra da reunião" |
-| Alarme | "me acorda amanhã às 7", "coloca um alarme para as 6 e 15 da manhã" |
+| Alarme | "me acorda amanhã às 7", "coloca um alarme para as 6 e 15 da manhã", "põe um alarme para daqui a 20 minutos" (vira timer) |
 | Ver e cancelar | "quais são meus lembretes?", "cancela o lembrete de pagar a conta", "cancela todos os lembretes" |
 | Ditado | "digita: Olá, tudo bem?" (escreve na janela que estiver em foco) |
-| Print | "tira um print" (salva em Imagens\Screenshots) |
-| Clima | "como está o tempo?", "vai chover amanhã?" (configure a cidade antes) |
+| Print | "tira um print", "printa a tela" (salva em Imagens\Screenshots) |
+| Clima | "como está o tempo?", "vai chover amanhã?", "tá frio lá fora?", "preciso levar guarda-chuva?" (configure a cidade antes) |
 | Resumo do dia | "bom dia, Morrigan", "boa noite", "o que tenho pra hoje?" (hora, data, clima e lembretes de hoje) |
-| Hora e data | "que horas são?", "que dia é hoje?" |
-| Pesquisa | "pesquisa receita de bolo", "toca lofi no YouTube", "pesquisa no YouTube" (ela pergunta o quê) |
+| Hora e data | "que horas são?", "tem horas?", "que dia é hoje?", "em que mês estamos?" |
+| Pesquisa | "pesquisa receita de bolo", "joga no Google horário do jogo", "toca lofi no YouTube", "pesquisa no YouTube" (ela pergunta o quê) |
 | Janelas | "muda para o Chrome" (abre se não estiver aberto), "maximiza", "minimiza essa janela", "fecha essa janela", "troca de janela", "minimiza tudo" |
-| Texto selecionado | selecione com o mouse e diga "lê isso", "traduz isso" (ou "traduz para o inglês"; a tradução fica na área de transferência) ou "resume isso". Se a área de transferência tinha uma imagem, ela se perde |
+| Texto selecionado | selecione com o mouse e diga "lê isso" (ou "lê o que eu selecionei"), "traduz isso" (ou "traduz para o inglês"; a tradução fica na área de transferência) ou "resume isso". Se a área de transferência tinha uma imagem, ela se perde |
 | Conversões | "converte 10 milhas em quilômetros", "quantos centímetros tem 5 polegadas", "30 graus celsius em fahrenheit", "converte 100 dólares em reais" |
 | Pomodoro | "começa um pomodoro" (4 x 25 min com pausas de 5 e pausa longa de 15), "pomodoro de 50 minutos", "cancela o pomodoro" |
 | Contas | "quanto é 17 vezes 23?", "quanto é 15% de 230?", "raiz de 144", "2 elevado a 10" (conta exata, sem o cérebro) |
@@ -159,7 +159,7 @@ Também dá para mudar tudo isso no painel, em Configurações, sem reiniciar.
 
 Uma janela da Morrigan onde você vê o que ela está fazendo e ajusta as coisas sem abrir o
 `config.toml`. Para abrir: **clique no corvo**, **"Abrir o painel"** no menu do ícone perto do
-relógio (ou um clique no ícone), ou diga **"Morrigan, abre o painel"**. Se já estiver aberto, ele só
+relógio (ou um clique no ícone), ou diga **"Morrigan, abre o painel"** (ou "abre suas configurações"). Se já estiver aberto, ele só
 vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 
 | Seção | O que tem |

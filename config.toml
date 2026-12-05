@@ -13,6 +13,7 @@ palavras_ativacao = ["morrigan", "morrigã", "morigan", "moriga", "morgan", "mor
 limiar_fala = 0
 # Segundos de silêncio que encerram uma fala. Menor = responde mais rápido, mas pode cortar
 # quem faz pausas longas. Para medir pela sua voz: ferramentas\analisar_pausas.py
+# Numa pausa de 0,3 s ela já começa a reconhecer; se você continuar falando, descarta.
 silencio_fim = 0.6
 # Baixa o volume do PC enquanto ela escuta seu pedido (e devolve depois).
 abaixar_ao_ouvir = true
