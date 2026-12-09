@@ -46,7 +46,7 @@ def test_vindo_do_cerebro_e_rotina_tambem(tmp_path, monkeypatch):
     ex, feitos = _ex(tmp_path, monkeypatch, ["midia"], rotinas={"modo festa": ["volume em 30"]})
     for origem in ("cerebro", "rotina"):
         assert ex.executar(replace(Comando("volume_definir", valor=30), origem=origem)) == FRASE_DESLIGADA
-    assert ex.personalizado("modo festa") == "Rotina modo festa feita, mas não entendi: volume em 30."
+    assert ex.personalizado("modo festa") == "Fiz 0 de 1. Essa habilidade está desligada no painel."
     assert feitos == []
 
 

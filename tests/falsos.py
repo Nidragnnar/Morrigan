@@ -119,6 +119,7 @@ def montar_morrigan(cfg, pasta, apps=(), voz=None, cerebro=None, respostas_usuar
     m.silencio_ate = None
     m.bandeja = None
     m.avisos = queue.Queue()
+    m.rotina = None
     m.para_falar = queue.Queue()
     m.voz = voz or VozFalsa()
     m.cerebro = cerebro or CerebroFalso([])

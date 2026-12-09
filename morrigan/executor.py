@@ -5,15 +5,15 @@ from __future__ import annotations
 import logging
 import os
 import re
-import time
+import time  # noqa: F401 (os testes antigos trocam time.sleep)
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import eventos, habilidades, pc, seguranca
+from . import eventos, habilidades, pc, rotinas, seguranca
 from .comandos import Comando
-from .roteador import interpretar
+from .roteador import interpretar  # noqa: F401 (reexportado)
 from .texto import normalizar, termo_da_frase  # noqa: F401
 from .config import Config
 from .habilidades.base import Contexto, Encerrar, achar_app_relendo  # noqa: F401 (Encerrar reexportado)
@@ -24,6 +24,11 @@ log = logging.getLogger("morrigan.executor")
 
 FRASE_DESLIGADA = "Essa habilidade está desligada no painel."
 SEMPRE_PERMITIDO = frozenset({"encerrar", "cancelar_desligar"})
+
+# Resultado de habilidade que quer dizer "não deu" (para o resumo da rotina).
+_FALHA = frozenset({"abrir.nao_achou", "fechar.nao_aberto", "focar.nao_achou", "resultado.falha", "info.sem_internet",
+                    "contas.sem_internet", "selecao.sem_cerebro", "morrigan.erro", "memoria.nao_achou"})
+_FALHA_TEXTO = ("Não ", "Ainda não ", "Erro", "Preciso ")
 
 SIM = {"sim", "pode", "confirmo", "confirma", "isso", "claro", "manda", "pode sim", "sim pode", "com certeza"}
 
@@ -58,39 +63,58 @@ class Executor:
         return achar_app_relendo(self.contexto(), falado)
 
     def contexto(self) -> Contexto:
+        self._estado["rodar_rotina"] = self.rodar_rotina
         return Contexto(self.cfg, self.apps, self.agenda, self.memoria, self.perguntar, self.confirmar,
                         self.avisar, self.relogio, self.llm, self.nucleo, self._estado)
 
     def personalizado(self, frase: str, profundidade: int = 0) -> str | None:
         """Rotinas e comandos do config ([rotinas] e [comandos]). None = não é personalizado."""
-        t = normalizar(frase)
-        t = re.sub(r"^(?:ativ\w*|liga\w*|inici\w*|faz\w*|execut\w*|rod\w*)\s+(?:o |a )?", "", t)
-        for nome, passos in self.cfg.rotinas.items():
-            if t == normalizar(nome) and profundidade < 2:
-                falhas = []
-                for passo in passos:
-                    sub = self.personalizado(passo, profundidade + 1)
-                    if sub is None:
-                        cmd = interpretar(passo)
-                        if cmd is not None:
-                            cmd = replace(cmd, origem="rotina")
-                        if cmd is None or seguranca.avaliar(cmd, set(habilidades.acoes())) is seguranca.Risco.BLOQUEADO:
-                            falhas.append(passo)
-                            continue
-                        try:
-                            if self.executar(cmd, falar=False) == FRASE_DESLIGADA:
-                                falhas.append(passo)
-                        except Exception as e:
-                            log.warning("rotina %s, passo %r: %s", nome, passo, e)
-                            falhas.append(passo)
-                    time.sleep(0.3)  # dá tempo de cada programa abrir
-                if falhas:
-                    return f"Rotina {nome} feita, mas não entendi: {'; '.join(falhas)}."
-                return f"Rotina {nome} pronta."
+        nome = rotinas.achar(frase, self.cfg.rotinas)
+        if nome is not None:
+            return self.rodar_rotina(nome)
         for frase_cfg, alvo in self.cfg.comandos.items():
             if normalizar(frase) == normalizar(frase_cfg):
                 return self._abrir_alvo(alvo)
         return None
+
+    # ----- rotinas (E4) -----
+
+    def rodar_rotina(self, nome: str) -> str:
+        """Confirma uma vez o que é sensível e roda. Com a Morrigan de pé, roda em fundo e devolve ""
+        (o resumo chega como aviso); sozinho (testes, painel antigo), roda aqui e devolve o resumo."""
+        real = rotinas.achar(nome, self.cfg.rotinas)
+        if real is None:
+            return "Não conheço essa rotina."
+        rodando = getattr(self.nucleo, "rotina", None)
+        if rodando is not None:
+            return f"Já estou rodando a rotina {rodando.plano.nome}."
+        plano = rotinas.planejar(real, self.cfg.rotinas)
+        conhecidas = set(habilidades.acoes())
+        sensiveis = plano.sensiveis(conhecidas)
+        if sensiveis and not self.confirmar(rotinas.pergunta_inicio(plano, sensiveis)):
+            return "Tudo bem, não fiz nada."
+        execucao = self.nova_execucao(plano)
+        iniciar = getattr(self.nucleo, "iniciar_rotina", None)
+        if iniciar is not None:
+            return iniciar(execucao)
+        return rotinas.resumo(plano, execucao.rodar())
+
+    def nova_execucao(self, plano: rotinas.Plano) -> rotinas.Execucao:
+        return rotinas.Execucao(plano, self.executar_passo,
+                                lambda cmd: rotinas.ja_feito(cmd, self.apps, self.cfg.apelidos),
+                                set(habilidades.acoes()), pausa=rotinas.PAUSA)
+
+    def executar_passo(self, c: Comando) -> tuple[bool, str]:
+        """Passo de rotina: (deu certo, texto). Não pergunta nada no meio (a confirmação foi no início)."""
+        ok, texto, ev = self._executar(c, falar=False, voz=True, passo=True)
+        if not ok:
+            return False, texto
+        chave = getattr(ev, "chave", "")
+        if chave == "abrir.nao_achou":
+            return False, f"Não achei {ev.dados.get('nome') or c.alvo}."
+        if chave in _FALHA or (isinstance(ev, str) and (not ev or ev.startswith(_FALHA_TEXTO))):
+            return False, texto
+        return True, texto
 
     def _abrir_alvo(self, alvo: str) -> str:
         """Abre site, pasta, arquivo ou programa (comandos personalizados)."""
@@ -127,23 +151,36 @@ class Executor:
     def executar(self, c: Comando, falar: bool = True, voz: bool = True) -> str:
         """falar=False: o resultado não é dito (passo de rotina) e não entra no histórico da persona.
         voz=False: pedido do painel, que não obedece às habilidades desligadas (só a voz obedece)."""
+        return self._executar(c, falar, voz)[1]
+
+    def _executar(self, c: Comando, falar: bool, voz: bool, passo: bool = False) -> tuple[bool, str, object]:
+        """(rodou, frase, o que a habilidade devolveu). passo=True: passo de rotina, sem perguntas."""
         donos = habilidades.por_acao()
         self.ultimo_ok = False  # só vira True se a habilidade rodou (nem recusado, nem bloqueado, nem desligado)
         if voz and self._desligada(c, donos):
             log.info("habilidade desligada: %s", c)
             eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=False)
-            return FRASE_DESLIGADA
+            return False, FRASE_DESLIGADA, None
+        if c.acao == "rotina" and c.origem != "rotina":
+            real = rotinas.achar(c.alvo, self.cfg.rotinas)
+            if real is None:  # o cérebro só escolhe rotina que existe
+                return False, "Não conheço essa rotina.", None
+            c = replace(c, alvo=real)
         risco = seguranca.avaliar(c, set(donos))
         if risco is seguranca.Risco.BLOQUEADO:
             log.info("bloqueado: %s", c)
-            return seguranca.BLOQUEADO_FRASE
-        if risco is seguranca.Risco.CONFIRMAR and not self.confirmar(seguranca.pergunta(c)):
-            return seguranca.recusa(c)
+            return False, seguranca.BLOQUEADO_FRASE, None
+        if risco is seguranca.Risco.CONFIRMAR and not passo and not self.confirmar(seguranca.pergunta(c)):
+            return False, seguranca.recusa(c), None
         eventos.canal.publicar("assistant.command_started", acao=c.acao)
         ok = False
         try:
-            r = self.persona.falar(donos[c.acao].executar(c, self.contexto()), registrar=falar)
+            ctx = self.contexto()
+            if passo:  # no meio da rotina ninguém é perguntado: "não" para tudo
+                ctx = replace(ctx, perguntar=lambda p: "", confirmar=lambda p: False)
+            ev = donos[c.acao].executar(c, ctx)
+            r = self.persona.falar(ev, registrar=falar)
             ok = self.ultimo_ok = True
-            return r
+            return True, r, ev
         finally:
             eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=ok)

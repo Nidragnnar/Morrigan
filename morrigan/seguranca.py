@@ -23,24 +23,26 @@ class Risco(Enum):
 L, C, B = Risco.LIVRE, Risco.CONFIRMAR, Risco.BLOQUEADO
 
 # Ação -> risco por origem (regra, cérebro, rotina). O que não está aqui é livre.
+# Rotina (E4): quem escreve é você, no config; o que pede confirmação pergunta uma vez no início.
 _TABELA = {
-    "desligar": (C, C, B),
-    "reiniciar": (C, C, B),
+    "desligar": (C, C, C),
+    "reiniciar": (C, C, C),
     "fechar": (L, C, L),
     "fechar_janela": (L, C, L),        # Comando("janela", "fechar")
     "digitar": (L, C, L),
     "tecla": (L, C, L),
     "esquecer_tudo": (C, C, B),        # Comando("memoria_esquecer", "tudo")
-    "cancelar_todos": (L, C, B),       # Comando("timer_cancelar", "todos"): pelas regras segue direto, como antes
+    "cancelar_todos": (L, C, C),       # Comando("timer_cancelar", "todos"): pelas regras segue direto, como antes
     "encerrar": (L, B, B),
     # Ações sobre a própria Morrigan: só por pedido direto (antes da E1 o cérebro não as alcançava).
     "repetir": (L, B, B),
-    "voz_ajuste": (L, B, B),
-    "modo_jogo": (L, B, B),
-    "nao_perturbe": (L, B, B),
-    "diagnostico": (L, B, B),
+    "voz_ajuste": (L, B, L),
+    "modo_jogo": (L, B, L),          # "prepara o PC para jogar"
+    "nao_perturbe": (L, B, L),
+    "diagnostico": (L, B, L),
     "primeiros_passos": (L, B, B),
     "reiniciar_morrigan": (L, B, B),
+    "rotina": (L, C, B),             # pelo cérebro: só nome que existe, e confirma
     # Memória (E3): nada é guardado sem "lembra que" ou um "sim".
     "memorizar": (L, C, B),
     "memoria_corrigir": (L, L, B),     # a habilidade sempre pergunta "Troco X por Y?"
@@ -96,6 +98,7 @@ def pergunta(cmd: Comando) -> str:
         "tecla": f"Quer que eu aperte {cmd.alvo}?",
         "esquecer_tudo": "Quer que eu esqueça tudo o que sei sobre você?",
         "cancelar_todos": "Quer cancelar todos os lembretes?",
+        "rotina": f"Quer que eu rode a rotina {cmd.alvo}?",
         "memorizar": f"Quer que eu guarde que {segunda_pessoa(cmd.alvo)}?",
         "esquecer_ultima": "Quer que eu esqueça o que você acabou de falar?",
     }.get(chave, "Tem certeza?")

@@ -27,6 +27,13 @@ def _sem_abrir_nada(monkeypatch):
     monkeypatch.setattr(pc, "abrir_app", _nada)
     monkeypatch.setattr(os, "startfile", _nada, raising=False)
     monkeypatch.setattr(webbrowser, "open", _nada)
+    # E4: rotina pode desligar depois de confirmar; nenhum teste desliga, reinicia ou bloqueia o PC de verdade.
+    monkeypatch.setattr(pc, "desligar", _nada)
+    monkeypatch.setattr(pc, "bloquear", _nada)
+    monkeypatch.setattr(pc, "cancelar_desligar", lambda: False)
+    # Rotina pula o que já está feito: nenhum teste lê as janelas nem o volume de verdade.
+    monkeypatch.setattr(pc, "janelas", lambda: [])
+    monkeypatch.setattr(pc, "volume_atual", lambda: 50)
 
 
 @pytest.fixture(autouse=True)

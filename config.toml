@@ -113,8 +113,14 @@ cidade = ""
 # Rotinas: uma frase faz várias coisas, na ordem (cada passo é falado como um pedido normal).
 # Diga "Morrigan, modo trabalho" ou "Morrigan, ativa o modo trabalho".
 [rotinas]
-# "modo trabalho" = ["abre o VS Code", "abre o Chrome", "volume em 30"]
-# "modo jogo" = ["fecha o Chrome", "abre o Steam", "volume em 60"]
+# Uma rotina faz várias coisas, na ordem: "Morrigan, prepara meu ambiente de trabalho".
+# Cada passo é uma frase que ela já entende. "Morrigan, para" interrompe entre um passo e outro.
+# O que já está feito é pulado (programa aberto, volume no valor). Desligar ou reiniciar o PC
+# numa rotina: ela pergunta uma vez antes de começar. Para mudar, copie a linha para o
+# config.local.toml com o mesmo nome; para criar outra, use um nome novo:
+# "modo foco" = ["abre o VS Code", "abre o Spotify", "volume em 20", "não me perturbe"]
+"prepara meu ambiente de trabalho" = ["abre o Google", "volume em 30", "quais são meus lembretes"]
+"prepara o PC para jogar" = ["ativa o modo jogo", "meu PC está pronto para jogar?"]
 
 # Comandos: frase exata = pasta, arquivo, site ou programa.
 [comandos]

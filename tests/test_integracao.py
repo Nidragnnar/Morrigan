@@ -95,7 +95,8 @@ def test_habilidade_que_quebra_nao_derruba(tmp_path, monkeypatch):
 
 def test_rotina_nao_conta_como_repeticao(tmp_path, monkeypatch):
     monkeypatch.setattr(pc, "volume_definir", lambda v: v)
-    monkeypatch.setattr("morrigan.executor.time.sleep", lambda s: None)
+    monkeypatch.setattr("morrigan.rotinas.PAUSA", 0.0)
+    monkeypatch.setattr(pc, "volume_atual", lambda: 0)  # volume em 30 não está feito: roda os 3
     cfg = Config()
     cfg.rotinas = {"modo foco": ["volume em 30", "volume em 30", "volume em 30"]}
     m = montar_morrigan(cfg, tmp_path)
@@ -104,6 +105,7 @@ def test_rotina_nao_conta_como_repeticao(tmp_path, monkeypatch):
     monkeypatch.setattr(m.executor.persona, "falar",
                         lambda ev, registrar=True: chamadas.append(registrar) or original(ev, registrar))
     m.processar("modo foco")
+    assert m.avisos.get(timeout=3) == "Rotina modo foco pronta."  # E4: roda em fundo, o resumo vem como aviso
     assert chamadas == [False, False, False]
     m.processar("volume em 30")
     assert chamadas[-1] is True

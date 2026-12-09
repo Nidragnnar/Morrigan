@@ -19,6 +19,7 @@ ACOES_DE_HOJE = (
     "painel",  # E5b
     "primeiros_passos",  # primeiros passos
     "computador",  # E5 (0.5.0)
+    "rotina", "rotina_parar",  # E4 (0.5.0)
 )
 
 

@@ -41,9 +41,10 @@ def test_rotina_e_comando_personalizado(tmp_path, monkeypatch):
     cfg.comandos = {"abre o email": "https://mail.google.com", "abre minha pasta": str(tmp_path / "nao-existe")}
     ex = app_mod.Executor(cfg, APPS, perguntar=lambda p: "sim")
     ex.agenda.parar()
-    assert ex.personalizado("Ativa o modo trabalho.") == \
-        "Rotina modo trabalho feita, mas não entendi: faz um bolo; desliga o PC."
-    assert feitos == [("abrir", "Google Chrome"), ("volume", 30)]  # desligar nunca roda em rotina
+    monkeypatch.setattr(app_mod.pc, "desligar", lambda **k: feitos.append(("desligar", k)))
+    assert ex.personalizado("Ativa o modo trabalho.") == "Fiz 3 de 4. Não entendi \"faz um bolo\"."
+    # E4: desligar numa rotina pergunta uma vez no início (aqui a resposta é "sim")
+    assert feitos[:2] == [("abrir", "Google Chrome"), ("volume", 30)] and feitos[2][0] == "desligar"
     assert ex.personalizado("abre o email") == "Abrindo." and feitos[-1] == ("site", "https://mail.google.com")
     assert ex.personalizado("abre minha pasta").startswith("Não achei")
     assert ex.personalizado("abre o Chrome") is None  # não é personalizado: segue o fluxo normal

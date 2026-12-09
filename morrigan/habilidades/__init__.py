@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from ..comandos import ACOES
-from . import computador, contas, escrita, informacoes, janelas, memoria, midia, morrigan, navegacao, sistema, tempo
+from . import (computador, contas, escrita, informacoes, janelas, memoria, midia, morrigan, navegacao, rotinas,
+               sistema, tempo)
 from .base import Etapa, Habilidade, Regra
 
 # A ordem só desempata regras de mesma prioridade.
 TODAS: list[Habilidade] = [
     sistema.HABILIDADE, contas.HABILIDADE, tempo.HABILIDADE, informacoes.HABILIDADE, memoria.HABILIDADE,
     morrigan.HABILIDADE, escrita.HABILIDADE, midia.HABILIDADE, janelas.HABILIDADE, navegacao.HABILIDADE,
-    computador.HABILIDADE,
+    computador.HABILIDADE, rotinas.HABILIDADE,
 ]
 
 

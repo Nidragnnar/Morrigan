@@ -1,0 +1,199 @@
+"""Rotinas v2: uma frase faz várias coisas, na ordem, com cancelar, pular o que já está feito e resumo.
+
+Cada passo é uma frase do config que passa só pelas regras (nunca pelo cérebro) e vira uma ação
+conhecida. O que é sensível confirma uma vez no início; o que é bloqueado em rotina não roda."""
+
+from __future__ import annotations
+
+import logging
+import re
+import threading
+from dataclasses import dataclass, field, replace
+from typing import Callable
+
+from . import seguranca
+from .comandos import Comando
+from .texto import normalizar
+
+log = logging.getLogger(__name__)
+
+PAUSA = 0.3  # entre um passo e outro: dá tempo de cada programa abrir
+PROFUNDIDADE = 2  # rotina dentro de rotina
+
+# Ações que informam algo: o resultado é falado depois do resumo.
+INFORMA = frozenset({"lembretes_listar", "computador", "clima", "hora", "data", "resumo", "cotacao", "noticias",
+                     "tocando", "timer_restante", "datas", "memoria_listar", "diagnostico", "versao"})
+
+_PEDIDO = re.compile(r"^(?:(?:ativ|lig|inici|fa[zc]|execut|rod|comec)\w*\s+)?(?:(?:a|o) )?(?:rotina\s+)?")
+_SOBRA = {"o", "a", "os", "as", "meu", "minha", "meus", "minhas", "seu", "sua"}
+
+
+def _chave(t: str) -> str:
+    """Nome sem pedido ("ativa a rotina"), artigos e possessivos: "prepara o ambiente" = "prepara meu ambiente"."""
+    t = _PEDIDO.sub("", normalizar(t))
+    return " ".join(p for p in t.split() if p not in _SOBRA) or t
+
+
+def achar(frase: str, rotinas: dict[str, list[str]]) -> str | None:
+    """Nome da rotina pedida na frase (inteira), ou None."""
+    chave = _chave(frase)
+    if not chave:
+        return None
+    for nome in rotinas:
+        if _chave(nome) == chave or normalizar(nome) == normalizar(frase):
+            return nome
+    return None
+
+
+def interpretar_passo(frase: str) -> Comando | None:
+    from .roteador import interpretar
+    cmd = interpretar(frase)
+    return replace(cmd, origem="rotina") if cmd is not None else None
+
+
+@dataclass
+class Passo:
+    frase: str
+    cmd: Comando | None  # None: as regras não entendem (não roda)
+
+
+@dataclass
+class Plano:
+    nome: str
+    passos: list[Passo]
+
+    def _com_risco(self, conhecidas: set[str], risco) -> list[Passo]:
+        return [p for p in self.passos if p.cmd is not None and seguranca.avaliar(p.cmd, conhecidas) is risco]
+
+    def sensiveis(self, conhecidas: set[str]) -> list[Passo]:
+        return self._com_risco(conhecidas, seguranca.Risco.CONFIRMAR)
+
+    def bloqueados(self, conhecidas: set[str]) -> list[Passo]:
+        return self._com_risco(conhecidas, seguranca.Risco.BLOQUEADO)
+
+
+def planejar(nome: str, rotinas: dict[str, list[str]], profundidade: int = 0) -> Plano:
+    """A rotina em passos; rotina dentro de rotina se expande (até 2 níveis, como antes)."""
+    passos: list[Passo] = []
+    for frase in rotinas.get(nome, []):
+        sub = achar(frase, rotinas)
+        if sub is not None and profundidade + 1 < PROFUNDIDADE and sub != nome:
+            passos.extend(planejar(sub, rotinas, profundidade + 1).passos)
+        elif sub is not None:
+            continue  # laço ("laço" chama "laço"): ignora
+        else:
+            passos.append(Passo(frase, interpretar_passo(frase)))
+    return Plano(nome, passos)
+
+
+_DIZER = {"desligar": "desligar o computador", "reiniciar": "reiniciar o computador",
+          "cancelar_todos": "cancelar todos os lembretes"}
+
+
+def pergunta_inicio(plano: Plano, sensiveis: list[Passo]) -> str:
+    """Uma pergunta só, antes de começar, para todos os passos que pedem confirmação."""
+    coisas = []
+    for p in sensiveis:
+        d = _DIZER.get(seguranca._chave(p.cmd), f"fazer \"{p.frase}\"")
+        if d not in coisas:
+            coisas.append(d)
+    return f"A rotina {plano.nome} vai {' e '.join(coisas)}. Posso seguir?"
+
+
+# ---------- Execução ----------
+
+@dataclass
+class Resultado:
+    feitos: int = 0
+    pulados: list[str] = field(default_factory=list)
+    falhas: list[str] = field(default_factory=list)
+    infos: list[str] = field(default_factory=list)
+    cancelado: bool = False
+
+
+def _ponto(t: str) -> str:
+    t = t.strip()
+    return t if t.endswith((".", "!", "?")) else t + "."
+
+
+class Execucao:
+    """Roda um plano (em qualquer linha). cancelar() para entre um passo e outro na hora.
+
+    rodar_passo(cmd) -> (deu certo, texto); ja_feito(cmd) -> pula o passo."""
+
+    def __init__(self, plano: Plano, rodar_passo: Callable[[Comando], tuple[bool, str]],
+                 ja_feito: Callable[[Comando], bool], conhecidas: set[str], pausa: float = PAUSA) -> None:
+        self.plano = plano
+        self._rodar_passo, self._ja_feito = rodar_passo, ja_feito
+        self._bloqueados = {id(p) for p in plano.bloqueados(conhecidas)}
+        self._pausa = pausa
+        self._parar = threading.Event()
+        self.resultado = Resultado()
+
+    def cancelar(self) -> None:
+        self._parar.set()
+
+    @property
+    def cancelada(self) -> bool:
+        return self._parar.is_set()
+
+    def rodar(self) -> Resultado:
+        r = self.resultado
+        for i, p in enumerate(self.plano.passos):
+            if i and self._pausa:
+                self._parar.wait(self._pausa)
+            if self._parar.is_set():
+                r.cancelado = True
+                break
+            if p.cmd is None:
+                r.falhas.append(f"Não entendi \"{p.frase}\".")
+                continue
+            if id(p) in self._bloqueados:
+                r.falhas.append(f"\"{p.frase}\" eu não faço numa rotina.")
+                continue
+            try:
+                if self._ja_feito(p.cmd):
+                    r.feitos += 1
+                    r.pulados.append(p.frase)
+                    continue
+                ok, texto = self._rodar_passo(p.cmd)
+            except Exception:
+                log.exception("rotina %s, passo %r", self.plano.nome, p.frase)
+                ok, texto = False, ""
+            if ok:
+                r.feitos += 1
+                if p.cmd.acao in INFORMA and texto:
+                    r.infos.append(_ponto(texto))
+            else:
+                r.falhas.append(_ponto(texto) if texto else f"\"{p.frase}\" não deu certo.")
+        return r
+
+
+def resumo(plano: Plano, r: Resultado) -> str:
+    total = len(plano.passos)
+    if not total:
+        return f"A rotina {plano.nome} não tem passos."
+    if r.cancelado:
+        return f"Parei a rotina {plano.nome}: fiz {r.feitos} de {total}."
+    if r.falhas:
+        partes = [f"Fiz {r.feitos} de {total}.", *r.falhas]
+    else:
+        partes = [f"Rotina {plano.nome} pronta."]
+        if len(r.pulados) == 1:
+            partes.append("Uma coisa já estava feita.")
+        elif r.pulados:
+            partes.append(f"{len(r.pulados)} coisas já estavam feitas.")
+    return " ".join(partes + r.infos)
+
+
+def ja_feito(cmd: Comando, apps: list, apelidos: dict) -> bool:
+    """Pular se já está feito: programa com janela aberta, volume já no valor. Na dúvida, não pula."""
+    from . import pc
+    try:
+        if cmd.acao == "abrir" and cmd.alvo:
+            return bool(pc.janelas_do(cmd.alvo, apps, apelidos))
+        if cmd.acao == "volume_definir" and cmd.valor is not None:
+            return pc.volume_atual() == cmd.valor
+    except Exception:
+        log.debug("não deu para saber se já estava feito: %s", cmd, exc_info=True)
+    return False

@@ -14,8 +14,8 @@ CONHECIDAS = set(habilidades.acoes())
 
 
 @pytest.mark.parametrize("cmd, regra, cerebro, rotina", [
-    (Comando("desligar"), CONFIRMAR, CONFIRMAR, BLOQUEADO),
-    (Comando("reiniciar"), CONFIRMAR, CONFIRMAR, BLOQUEADO),
+    (Comando("desligar"), CONFIRMAR, CONFIRMAR, CONFIRMAR),  # E4: rotina confirma uma vez no início
+    (Comando("reiniciar"), CONFIRMAR, CONFIRMAR, CONFIRMAR),
     (Comando("fechar", "Chrome"), LIVRE, CONFIRMAR, LIVRE),
     (Comando("janela", "fechar"), LIVRE, CONFIRMAR, LIVRE),
     (Comando("janela", "minimizar"), LIVRE, LIVRE, LIVRE),
@@ -23,7 +23,7 @@ CONHECIDAS = set(habilidades.acoes())
     (Comando("tecla", "ctrl+c"), LIVRE, CONFIRMAR, LIVRE),
     (Comando("memoria_esquecer", "tudo"), CONFIRMAR, CONFIRMAR, BLOQUEADO),
     (Comando("memoria_esquecer", "café"), LIVRE, LIVRE, LIVRE),
-    (Comando("timer_cancelar", "todos"), LIVRE, CONFIRMAR, BLOQUEADO),
+    (Comando("timer_cancelar", "todos"), LIVRE, CONFIRMAR, CONFIRMAR),
     (Comando("timer_cancelar", "timers"), LIVRE, LIVRE, LIVRE),
     (Comando("encerrar"), LIVRE, BLOQUEADO, BLOQUEADO),
     (Comando("abrir", "Chrome"), LIVRE, LIVRE, LIVRE),
@@ -104,14 +104,18 @@ def test_cerebro_nao_encerra_a_morrigan():
         ex.executar(Comando("encerrar"))
 
 
-def test_rotina_nao_desliga_nem_encerra(monkeypatch):
+def test_rotina_nao_encerra_e_desligar_pergunta_uma_vez_no_inicio(monkeypatch):
+    # E4: desligar numa rotina pergunta uma vez antes de começar; encerrar e esquecer tudo continuam bloqueados.
+    monkeypatch.setattr("morrigan.rotinas.PAUSA", 0.0)
     chamadas = []
     monkeypatch.setattr(pc, "desligar", lambda **k: chamadas.append(k))
-    ex, perguntas = _executor(["sim", "sim"])
+    ex, perguntas = _executor(["não", "sim"])
     ex.cfg.rotinas = {"tchau geral": ["desliga o PC", "tchau Morrigan", "esquece tudo sobre mim"]}
-    assert ex.personalizado("tchau geral") == \
-        "Rotina tchau geral feita, mas não entendi: desliga o PC; tchau Morrigan; esquece tudo sobre mim."
-    assert chamadas == [] and perguntas == []
+    assert ex.personalizado("tchau geral") == "Tudo bem, não fiz nada."
+    assert chamadas == [] and perguntas == ["A rotina tchau geral vai desligar o computador. Posso seguir?"]
+    assert ex.personalizado("tchau geral") == ("Fiz 1 de 3. \"tchau Morrigan\" eu não faço numa rotina. "
+                                              "\"esquece tudo sobre mim\" eu não faço numa rotina.")
+    assert len(chamadas) == 1 and len(perguntas) == 2
 
 
 def test_esquecer_tudo_pergunta_uma_vez_so():
@@ -128,13 +132,15 @@ def test_tudo_e_todos_com_maiuscula_ainda_confirmam(cmd):
     assert avaliar(cmd, CONHECIDAS) == CONFIRMAR
 
 
-@pytest.mark.parametrize("acao", ["repetir", "voz_ajuste", "modo_jogo", "nao_perturbe", "diagnostico",
-                                  "reiniciar_morrigan"])
-def test_cerebro_nao_mexe_no_nucleo(acao):
+@pytest.mark.parametrize("acao, na_rotina", [("repetir", BLOQUEADO), ("voz_ajuste", LIVRE), ("modo_jogo", LIVRE),
+                                             ("nao_perturbe", LIVRE), ("diagnostico", LIVRE),
+                                             ("reiniciar_morrigan", BLOQUEADO), ("primeiros_passos", BLOQUEADO)])
+def test_cerebro_nao_mexe_no_nucleo(acao, na_rotina):
     # Antes da E1 o cérebro não conseguia essas ações; só pedidos diretos (regras).
+    # E4: a rotina (escrita por você) pode ligar o modo jogo, o não perturbe etc.; reiniciar a Morrigan não.
     assert avaliar(Comando(acao, origem="regra"), CONHECIDAS) == LIVRE
     assert avaliar(Comando(acao, origem="cerebro"), CONHECIDAS) == BLOQUEADO
-    assert avaliar(Comando(acao, origem="rotina"), CONHECIDAS) == BLOQUEADO
+    assert avaliar(Comando(acao, origem="rotina"), CONHECIDAS) == na_rotina
 
 
 def test_versao_continua_livre_para_o_cerebro():

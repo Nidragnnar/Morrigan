@@ -80,6 +80,13 @@ def linha_instrucoes(cfg) -> str:
     return f"\nPedidos do usuário sobre o seu jeito: {texto}" if texto else ""
 
 
+def _linha_rotinas(rotinas: dict) -> str:
+    """E4: o cérebro só escolhe o nome de uma rotina que existe (o executor confere de novo)."""
+    nomes = ", ".join(f'"{n}"' for n in rotinas).replace("{", "{{").replace("}", "}}")
+    return ("\n" + f'Pedido para rodar uma rotina do usuário: ação "rotina", alvo = um destes nomes: {nomes}. '
+            "Nunca invente rotina nem passo.")
+
+
 def montar_sistema(cfg_ou_intensidade: Config | str, so_conversa: bool) -> str:
     """Prompt do cérebro com o jeito (sóbria = o de sempre; personalizada = pelos eixos). Grande ainda tem {acoes}."""
     base = SISTEMA_SO_CONVERSA if so_conversa else SISTEMA
@@ -88,6 +95,8 @@ def montar_sistema(cfg_ou_intensidade: Config | str, so_conversa: bool) -> str:
     else:
         cfg = cfg_ou_intensidade
         intensidade = getattr(cfg, "personalidade", "sobria")
+    if not so_conversa and getattr(cfg, "rotinas", None):
+        base += _linha_rotinas(cfg.rotinas)
     if intensidade == "personalizada" and cfg is not None:
         jeito = _jeito_eixos(cfg, so_conversa)
     else:

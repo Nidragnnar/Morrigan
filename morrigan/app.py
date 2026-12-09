@@ -57,6 +57,7 @@ class Morrigan:
         self.ultima_fala = ""
         self.silencio_ate: datetime | None = None  # "não me perturbe"
         self.avisos: queue.Queue[str] = queue.Queue()
+        self.rotina = None  # rotina rodando em fundo (E4): "para" interrompe
         self.para_falar: queue.Queue[str] = queue.Queue()  # amostras do painel, faladas pelo laço
         self.bandeja = None
         try:
@@ -278,6 +279,46 @@ class Morrigan:
         self.voz.parar()
         self.acordar.set()
 
+    # ----- rotinas em fundo (E4) -----
+
+    def iniciar_rotina(self, execucao) -> str:
+        """Roda a rotina numa linha de fundo; a escuta continua e "para" interrompe. O resumo vem como aviso."""
+        if getattr(self, "rotina", None) is not None:
+            return f"Já estou rodando a rotina {self.rotina.plano.nome}."
+        self.rotina = execucao
+        threading.Thread(target=self._rodar_rotina, args=(execucao,), daemon=True, name="rotina").start()
+        return ""
+
+    def _rodar_rotina(self, execucao) -> None:
+        from . import rotinas
+        com = False
+        try:
+            import comtypes
+            comtypes.CoInitialize()  # volume (COM) nesta linha
+            com = True
+        except Exception:
+            log.debug("COM indisponível na rotina", exc_info=True)
+        try:
+            frase = rotinas.resumo(execucao.plano, execucao.rodar())
+        except Exception:
+            log.exception("rotina %s", execucao.plano.nome)
+            frase = f"Tive um problema na rotina {execucao.plano.nome}."
+        finally:
+            self.rotina = None
+            if com:
+                import comtypes
+                comtypes.CoUninitialize()
+        log.info("rotina %s: %s", execucao.plano.nome, frase)
+        self._avisar(frase)
+
+    def parar_rotina(self) -> str:
+        """"Para" durante a rotina: interrompe entre um passo e outro. "" se nenhuma roda."""
+        rotina = getattr(self, "rotina", None)
+        if rotina is None:
+            return ""
+        rotina.cancelar()
+        return ""  # quem fala é o resumo ("Parei a rotina X: fiz 2 de 5.")
+
     def _avisar(self, frase: str) -> None:
         """Chamado pelos timers (outra thread): o loop principal fala o aviso."""
         if self.bandeja:
@@ -432,6 +473,18 @@ class Morrigan:
         não entendem é ignorado (não vai para o cérebro)."""
         print(f"Você: {frase}")
         self._depois_de_comando = False
+        rotina = getattr(self, "rotina", None)
+        if rotina is not None:  # no meio da rotina só o "para" vale (a rotina não para para conversar)
+            cmd = interpretar(frase)
+            if ordem_de_parar(frase) or (cmd is not None and cmd.acao in ("rotina_parar", "midia_pausar")):
+                log.info("rotina %s: parar (%r)", rotina.plano.nome, frase)
+                rotina.cancelar()
+                self.voz.parar()
+                return False
+            if so_entendido:
+                return False
+            self._falar(f"Estou no meio da rotina {rotina.plano.nome}. Diga \"para\" se quiser interromper.")
+            return False
         if so_entendido and alucinacao(frase, getattr(getattr(self, "ouvido", None), "sem_fala", None)):
             log.info("continuação sem o nome inventada no ruído (ignorada): %r", frase)
             return False  # "Tchau." ou "Obrigado." que o reconhecimento inventa na música/TV
@@ -443,7 +496,8 @@ class Morrigan:
         if proprio is not None:
             log.info("personalizado: %r -> %s", frase, proprio)
             self._falar(proprio)
-            self._anotar(frase, proprio, "personalizado")
+            if proprio:  # "": a rotina começou em fundo; o resumo chega como aviso
+                self._anotar(frase, proprio, "personalizado")
             return False
         recente = getattr(self, "recente", None)
         ref = resolver(frase, recente, self._perguntar) if recente is not None else None
