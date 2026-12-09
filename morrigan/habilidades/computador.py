@@ -45,7 +45,7 @@ def _pergunta(t: str, original: str) -> Comando | None:
                  rf"|\b{_PC} {_ESTA} (?:muito |tao |meio )?(?:lento|travando|pesado|devagar|engasgando)\b"
                  rf"|\bo que {_ESTA} (?:deixando|travando|pesando) {_PC}", t):
         return Comando("computador", "lento")
-    if re.search(rf"\bpronto (?:pra|para) (?:jogar|um jogo|rodar (?:um )?jogo)\b"
+    if re.search(r"\bpronto (?:pra|para) (?:jogar|um jogo|rodar (?:um )?jogo)\b"
                  r"|^(?:da|e possivel|posso) (?:pra |para )?jogar(?: agora)?$", t):
         return Comando("computador", "jogar")
     if re.search(r"\b(?:qual|que) (?:e )?(?:o )?(?:modelo|cerebro)\b.*\b(?:voce|vc)\b.*\b(?:usando|usa|rodando|roda)\b", t):
