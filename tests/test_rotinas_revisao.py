@@ -11,9 +11,21 @@ from morrigan.seguranca import Risco, avaliar
 from morrigan import habilidades
 
 from falsos import montar_morrigan
-from test_rotinas_ligacoes import _esperar, _executor, feitos  # noqa: F401 (fixture)
+from test_rotinas_ligacoes import _esperar, _executor
 
 CONHECIDAS = set(habilidades.acoes())
+
+
+@pytest.fixture
+def feitos(monkeypatch):
+    lista = []
+    monkeypatch.setattr(pc, "abrir_app", lambda app: lista.append(("abrir", app.nome)))
+    monkeypatch.setattr(pc, "volume_definir", lambda v: lista.append(("volume", v)) or v)
+    monkeypatch.setattr(pc, "volume_atual", lambda: 0)
+    monkeypatch.setattr(pc, "janelas_do", lambda *a: [])
+    monkeypatch.setattr(pc, "desligar", lambda **k: lista.append(("desligar", k)))
+    monkeypatch.setattr(rotinas, "PAUSA", 0.0)
+    return lista
 
 
 # 1. Habilidade que dá certo e não fala nada ("") não é falha
