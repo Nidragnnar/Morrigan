@@ -107,7 +107,7 @@ Versão atual: **0.4.8**
 | Informação | hora, data, clima, cotações (dólar, euro, bitcoin), manchetes do g1, contagem de dias até uma data |
 | Contas | calculadora exata, conversão de unidades e de moedas |
 | Texto | ditado ("digita: ..."), teclas faladas ("copia", "salva", "nova aba"), ler, traduzir e resumir o texto selecionado |
-| Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("modo trabalho"), comandos seus |
+| Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("prepara meu ambiente de trabalho"; "para" interrompe), comandos seus |
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
 | Computador | "como está meu PC?", "por que está lento?" (diz o programa que mais pesa), "o que está consumindo a memória?", "está pronto para jogar?", "quanto espaço livre tem no disco?", "qual modelo você está usando?"; só números lidos no Windows |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
@@ -256,6 +256,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `seguranca.py` | decide se a ação executa direto, pede confirmação ou é bloqueada (pela ação e pela origem) |
 | `persona.py`, `falas.toml` | o jeito dela: escolhe a fala de cada resultado (intensidade, hora, repetição) |
 | `executor.py` | despachante: segurança, depois a habilidade dona da ação; rotinas do config |
+| `rotinas.py` | rotina em passos (só pelas regras), pula o que já está feito, roda em fundo com "para", resumo do que falhou |
 | `comandos.py` | o `Comando` e o vocabulário comum (números, teclas, pastas, horas faladas) |
 | `texto.py`, `falas.py` | normalizar texto; falar horas, datas e durações |
 | `jogo.py` | modo jogo: percebe o jogo e troca o cérebro (`ControladorJogo`) |
@@ -282,22 +283,25 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `config.py` | leitura de `config.toml` + `config.local.toml` |
 
 Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoes`, `memoria`,
-`morrigan`, `escrita`, `midia`, `janelas`, `navegacao`, `computador`.
+`morrigan`, `escrita`, `midia`, `janelas`, `navegacao`, `computador`, `rotinas`.
 
 ### Segurança
 
 | Ação | Pelas regras | Escolhida pelo cérebro | Dentro de rotina |
 |---|---|---|---|
-| desligar, reiniciar o PC | confirma | confirma | bloqueada |
+| desligar, reiniciar o PC | confirma | confirma | confirma uma vez, no início |
 | fechar programa ou janela, digitar, teclas | direto | confirma | direto |
 | esquecer tudo | confirma | confirma | bloqueada |
-| cancelar todos os lembretes | direto | confirma | bloqueada |
+| cancelar todos os lembretes | direto | confirma | confirma uma vez, no início |
 | encerrar a Morrigan | direto | bloqueada | bloqueada |
-| sobre ela: repetir, voz, modo jogo, não perturbe, diagnóstico, reiniciar | direto | bloqueada | bloqueada |
+| sobre ela: voz, modo jogo, não perturbe, diagnóstico | direto | bloqueada | direto |
+| sobre ela: repetir, reiniciar, primeiros passos; guardar ou corrigir memória | direto | bloqueada ou confirma | bloqueada |
+| rodar uma rotina | direto | confirma (só nomes que existem) | bloqueada |
 | ação que nenhuma habilidade conhece | bloqueada | bloqueada | bloqueada |
 | o resto | direto | direto | direto |
 
-O cérebro nunca roda comandos livres: ele só escolhe entre as ações das habilidades.
+O cérebro nunca roda comandos livres: ele só escolhe entre as ações das habilidades. Rotina ele só
+escolhe pelo nome, entre as que existem no config; os passos são sempre os que você escreveu.
 
 ### Memória
 

@@ -225,15 +225,27 @@ No `config.local.toml` (crie se não existir, na pasta da Morrigan):
 ```toml
 [rotinas]
 "modo trabalho" = ["abre o VS Code", "abre o Chrome", "volume em 30"]
-"modo jogo" = ["fecha o Chrome", "abre o Steam", "volume em 60"]
+"modo stream" = ["fecha o Chrome", "abre o OBS", "volume em 60", "não me perturbe"]
 
 [comandos]
 "abre meu projeto" = "C:\\Projetos\\MeuJogo"
 "abre o email" = "https://mail.google.com"
 ```
 
-Diga "Morrigan, modo trabalho" (ou "ativa o modo trabalho"). Cada passo é um pedido normal.
-Por segurança, desligar/reiniciar o PC nunca rodam dentro de rotina.
+Diga "Morrigan, modo trabalho" (ou "ativa o modo trabalho", "roda a rotina modo trabalho").
+Já vêm duas prontas: **"prepara meu ambiente de trabalho"** (abre o Google, volume em 30 e diz seus
+lembretes) e **"prepara o PC para jogar"** (modo jogo e a checagem do PC). Para mudar uma delas, copie a
+linha do `config.toml` para o `config.local.toml` com o mesmo nome e troque os passos.
+
+Como a rotina funciona:
+- Cada passo é um pedido normal, entendido pelas regras (o cérebro nunca inventa passo).
+- Ela roda em segundo plano: diga **"Morrigan, para"** e ela interrompe antes do próximo passo.
+  Outros pedidos no meio da rotina recebem "Estou no meio da rotina...".
+- O que já está feito é pulado: programa já aberto, volume já no valor.
+- No fim ela diz o resultado: "Rotina modo trabalho pronta." ou "Fiz 2 de 3. Não achei OBS.".
+- Desligar, reiniciar o PC ou cancelar todos os lembretes numa rotina: ela pergunta uma vez, antes de
+  começar. Encerrar ou reiniciar a Morrigan e mexer na memória não rodam em rotina.
+- Pelo painel, a rotina que pede confirmação só roda por voz.
 Depois de editar, use "Reiniciar" no menu do ícone.
 
 ## Ajustes (`config.toml`, ou "Abrir configuração" no menu do ícone)

@@ -95,6 +95,8 @@ O QUE ELA SABE FAZER: veja o arquivo GUIA.md (abre no Bloco de Notas).
 DEU PROBLEMA?
 - Diga "Morrigan, faz um diagnóstico": ela confere microfone, cérebro e
   internet e fala o que está errado.
+- Rotinas prontas: "Morrigan, prepara meu ambiente de trabalho" ou
+  "Morrigan, prepara o PC para jogar". "Morrigan, para" interrompe.
 - PC lento? Pergunte "Morrigan, por que o PC está lento?": ela diz o que
   está pesando (só com dados do seu PC, nada vai para a internet).
 - Rode o instalador (ou o instalar.bat) de novo: ele pula o que já está pronto.
