@@ -378,6 +378,7 @@ class Retrato:
     mudo: bool | None = None
     ollama: bool | None = None                            # None = não perguntado
     cerebro: Cerebro | None = None
+    cerebro_na_placa: int | None = None                  # medido pelo Windows (o Ollama às vezes lista um modelo que já saiu)
     ms: float = 0.0
 
     @property
@@ -425,7 +426,9 @@ def retratar(vigia: Vigia | None = None, ollama=None) -> Retrato:
         r.memoria_top = maiores(por_programa(procs, lambda p: p.memoria, proprio=os.getpid()), 5)
         if por_pid_placa:
             na_placa = [Proc(p.pid, p.nome, por_pid_placa[p.pid], 0.0) for p in procs if p.pid in por_pid_placa]
-            r.placa_top = maiores(por_programa(na_placa, lambda p: p.memoria, proprio=os.getpid()), 3)
+            placa = por_programa(na_placa, lambda p: p.memoria, proprio=os.getpid())
+            r.placa_top = maiores(placa, 3)
+            r.cerebro_na_placa = int(placa.get("meu cérebro", 0))
     except Exception:
         log.debug("processos ilegíveis", exc_info=True)
     try:

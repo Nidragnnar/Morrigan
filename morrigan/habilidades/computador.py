@@ -13,7 +13,8 @@ from .base import Contexto, Evento, Habilidade, Regra
 
 # Regras do "por que está lento" e do "pronto para jogar".
 RAM_CHEIA = 90.0
-DISCO_POUCO = 0.10           # menos que isso livre: avisa no resumo
+DISCO_POUCO = 0.10           # menos que isso livre (e menos de 20 GB): avisa no resumo
+DISCO_POUCO_BYTES = 20 * 2**30
 DISCO_CHEIO = 0.05           # do Windows, menos que isso livre (ou que 5 GB): deixa lento
 DISCO_CHEIO_BYTES = 5 * 2**30
 PLACA_CHEIA = 0.95
@@ -83,9 +84,18 @@ def _disco_do_windows_cheio(r: Retrato):
     return None
 
 
+def _na_placa(r: Retrato) -> int:
+    """Quanto do cérebro está na placa: o que o Windows mede vale mais que o que o Ollama diz."""
+    if r.cerebro is None:
+        return 0
+    if r.cerebro_na_placa is not None:
+        return min(r.cerebro_na_placa, r.cerebro.tamanho)
+    return r.cerebro.na_placa
+
+
 def _modo_jogo(r: Retrato) -> str:
-    if r.cerebro and r.cerebro.na_placa > 0:
-        return (f"Meu cérebro ocupa {tamanho(r.cerebro.na_placa)} da placa; "
+    if _na_placa(r) > 0:
+        return (f"Meu cérebro ocupa {tamanho(_na_placa(r))} da placa; "
                 "se o jogo precisar, diga \"modo jogo\" que eu libero.")
     return ""
 
@@ -133,7 +143,7 @@ def resumo(r: Retrato, abertura: str = "Agora") -> str:
         return "Não consegui ler os dados do computador agora."
     frases = [f"{abertura}: " + ", ".join(partes) + "."]
     for d in r.discos:
-        if d.total and d.livre < DISCO_POUCO * d.total:
+        if d.total and d.livre < DISCO_POUCO * d.total and d.livre < DISCO_POUCO_BYTES:
             frases.append(f"O disco {d.letra[0]} tem só {_livres(d.livre)}.")
     c = causas(r)
     frases.append(_frase(f"está pesado: {c[0]}.") if c else "Nada pesando agora.")
@@ -204,11 +214,14 @@ def modelo(r: Retrato, explicacao: str) -> str:
     c = r.cerebro
     if c is None:
         return f"Estou configurada para o {explicacao}, mas ele não está carregado agora; carrega quando eu precisar."
+    na = _na_placa(r)
+    if c.na_placa > 0 and na < 0.1 * c.na_placa:
+        return f"O Ollama diz que o {explicacao} está carregado, mas o Windows não mostra ele na placa de vídeo agora."
     base = f"Estou usando o {explicacao}, com {tamanho(c.tamanho)}"
-    if c.na_placa >= 0.95 * c.tamanho:
+    if na >= 0.95 * c.tamanho:
         return base + ", todo na placa de vídeo."
-    if c.na_placa > 0:
-        return base + f": {tamanho(c.na_placa)} na placa de vídeo e o resto na memória comum."
+    if na > 0:
+        return base + f": {tamanho(na)} na placa de vídeo e o resto na memória comum."
     return base + ", no processador."
 
 

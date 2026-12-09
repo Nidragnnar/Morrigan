@@ -282,3 +282,46 @@ def test_contexto_descreve_a_pergunta():
     r = Recente(relogio=lambda: 100.0)
     r.anotar(Comando("computador", "lento"))
     assert "falou de como está o computador (lento)" in r.linha()
+
+
+# ---------- Achados da medição ----------
+
+def test_disco_grande_com_folga_nao_ganha_aviso():
+    # Z com 38 GB livres de 500 GB (7,6%): ainda é muito espaço, não diz "só"
+    t = hab.resumo(_r(discos=[Disco("C:", 11 * G, 250 * G, True), Disco("Z:", 38 * G, 500 * G)]))
+    assert "O disco C tem só 11 gigas livres." in t
+    assert "disco Z" not in t
+
+
+def test_windows_vale_mais_que_o_ollama_sobre_a_placa():
+    # o Ollama listava o modelo "na placa", mas o processo dele tinha sumido: o Windows mostrava 0
+    c = Cerebro("qwen3:8b", 5.6 * G, 5.6 * G)
+    t = hab.modelo(_r(cerebro=c, cerebro_na_placa=0), "grande (qwen3:8b)")
+    assert t == ("O Ollama diz que o grande (qwen3:8b) está carregado, "
+                 "mas o Windows não mostra ele na placa de vídeo agora.")
+    assert "Meu cérebro ocupa" not in hab.jogar(_r(cerebro=c, cerebro_na_placa=0))
+    t = hab.modelo(_r(cerebro=c, cerebro_na_placa=4 * G), "qwen3:8b")
+    assert t.endswith("com 5,6 gigas: 4 gigas na placa de vídeo e o resto na memória comum.")
+    assert "Meu cérebro ocupa 4 gigas da placa" in hab.jogar(_r(cerebro=c, cerebro_na_placa=4 * G))
+
+
+def test_retrato_mede_o_cerebro_na_placa_pelos_processos():
+    from morrigan import maquina
+    from morrigan.maquina import Proc
+
+    class VigiaFalsa:
+        def processador(self): return None
+        def processador_medio(self): return None
+        def processador_alto(self): return False
+        def processador_top(self): return []
+        def placa(self): return (5.0, 3 * G, {77: 2 * G, 78: 1 * G})
+    procs = [Proc(77, "ollama.exe", 10, 0.0), Proc(78, "msedge.exe", 10, 0.0)]
+    import pytest as _p
+    mp = _p.MonkeyPatch()
+    mp.setattr(maquina, "processos", lambda: procs)
+    try:
+        r = maquina.retratar(VigiaFalsa())
+    finally:
+        mp.undo()
+    assert r.cerebro_na_placa == 2 * G
+    assert maquina.retratar().cerebro_na_placa is None  # sem vigia não dá para saber
