@@ -35,6 +35,7 @@ class Proc:
     nome: str       # executável ("msedge.exe")
     memoria: int    # bytes de memória privada (a coluna "Memória" do Gerenciador de Tarefas)
     cpu: float      # segundos de processador usados desde que abriu
+    pai: int = 0    # quem abriu o processo
 
 
 class _Nome(ctypes.Structure):
@@ -76,7 +77,7 @@ def processos() -> list[Proc]:
         e = _InfoProcesso.from_address(base + pos)
         nome = ctypes.wstring_at(e.ImageName.Buffer, e.ImageName.Length // 2) if e.ImageName.Buffer else ""
         lista.append(Proc(e.UniqueProcessId or 0, nome, max(0, e.WorkingSetPrivateSize),
-                          (e.UserTime + e.KernelTime) / 1e7))
+                          (e.UserTime + e.KernelTime) / 1e7, e.InheritedFromUniqueProcessId or 0))
         if not e.NextEntryOffset:
             return lista
         pos += e.NextEntryOffset
@@ -105,18 +106,52 @@ def nome_falado(exe: str) -> str | None:
     return CONHECIDOS.get(base.lower(), base)
 
 
-def por_programa(procs: list[Proc], valor: Callable[[Proc], float], proprio: int | None = None) -> dict[str, float]:
-    """Soma por programa (20 processos do Edge = Edge), como a aba Processos do Gerenciador."""
+def familia(procs: list[Proc], pid: int) -> set[int]:
+    """A própria Morrigan: o processo, o lançador do .venv (python que a abriu) e tudo que ela abriu
+    (painel, corvo e o WebView2 do painel)."""
+    por_pid = {p.pid: p for p in procs}
+    grupo = {pid}
+    pai = por_pid.get(por_pid[pid].pai) if pid in por_pid else None
+    if pai is not None and pai.nome.lower().startswith("python"):
+        grupo.add(pai.pid)
+    filhos: dict[int, list[int]] = {}
+    for p in procs:
+        filhos.setdefault(p.pai, []).append(p.pid)
+    pendentes = list(grupo)
+    while pendentes:
+        for f in filhos.get(pendentes.pop(), []):
+            if f not in grupo and f != 0:
+                grupo.add(f)
+                pendentes.append(f)
+    return grupo
+
+
+_WEBVIEW = "msedgewebview2.exe"
+
+
+def por_programa(procs: list[Proc], valor: Callable[[Proc], float],
+                 proprio: int | set[int] | None = None) -> dict[str, float]:
+    """Soma por programa (20 processos do Edge = Edge), como a aba Processos do Gerenciador.
+
+    proprio: pid(s) da Morrigan (viram "eu"). O WebView2 conta para o programa que o abriu (Teams, painel)."""
+    eu = proprio if isinstance(proprio, set) else ({proprio} if proprio is not None else set())
+    por_pid = {p.pid: p for p in procs}
     soma: dict[str, float] = {}
     for p in procs:
-        nome = "eu" if p.pid == proprio else nome_falado(p.nome)
+        dono = p
+        for _ in range(8):  # sobe pelos WebView2 até o programa dono
+            pai = por_pid.get(dono.pai)
+            if dono.nome.lower() != _WEBVIEW or pai is None or pai.pid == dono.pid:
+                break
+            dono = pai
+        nome = "eu" if (p.pid in eu or dono.pid in eu) else nome_falado(dono.nome)
         if nome is not None:
             soma[nome] = soma.get(nome, 0) + valor(p)
     return soma
 
 
-def maiores(soma: dict, n: int) -> list[tuple]:
-    return [(k, v) for k, v in sorted(soma.items(), key=lambda kv: -kv[1]) if v > 0][:n]
+def maiores(soma: dict, n: int, minimo: float = 0) -> list[tuple]:
+    return [(k, v) for k, v in sorted(soma.items(), key=lambda kv: -kv[1]) if v > minimo][:n]
 
 
 # ---------- Contadores do Windows (PDH) ----------
@@ -198,6 +233,7 @@ class _Processador:
     """% do processador como o Gerenciador ("Processor Utility"); sem o contador, o do psutil."""
 
     def __init__(self) -> None:
+        self._vazios = 0
         try:
             self._c: Contador | None = Contador(r"\Processor Information(_Total)\% Processor Utility")
         except OSError:
@@ -207,8 +243,22 @@ class _Processador:
     def __call__(self) -> float | None:
         if self._c is not None:
             v = self._c.ler().get("_Total")
-            return None if v is None else round(min(100.0, max(0.0, v)), 1)
+            if v is not None:
+                self._vazios = 0
+                return round(min(100.0, max(0.0, v)), 1)
+            self._vazios += 1
+            if self._vazios < 3:
+                return None
+            log.info("contador do processador sempre vazio; usando o psutil")
+            self._c.fechar()
+            self._c = None
+            psutil.cpu_percent(None)
+            return None
         return psutil.cpu_percent(None)
+
+    def fechar(self) -> None:
+        if self._c is not None:
+            self._c.fechar()
 
 
 class _Placa:
@@ -231,6 +281,10 @@ class _Placa:
         pids = por_pid(self._c["pid"].ler()) if "pid" in self._c else {}
         return uso, usada, pids
 
+    def fechar(self) -> None:
+        for c in self._c.values():
+            c.fechar()
+
 
 # ---------- Vigia (amostras de fundo) ----------
 
@@ -241,12 +295,14 @@ class Amostra:
     placa_uso: float | None = None
     placa_usada: int | None = None
     placa_por_pid: dict = field(default_factory=dict)
-    processador_top: list = field(default_factory=list)
+    por_programa: dict = field(default_factory=dict)  # % do processador por programa desde a amostra anterior
 
 
 class Vigia:
     """A cada 2 s guarda processador, placa e quem gastou o processador (1 minuto de história).
 
+    O que ela fala usa a janela dos últimos ~10 s (mediana e média), não a última amostra: a última
+    costuma ser de quando a Morrigan transcrevia a própria pergunta.
     Os leitores padrão abrem os contadores do Windows na primeira amostra, já na linha de fundo
     (o primeiro contador da placa leva ~1 s para abrir)."""
 
@@ -281,18 +337,18 @@ class Vigia:
         processador = self._seguro(self._ler_processador)
         placa = self._seguro(self._ler_placa) or (None, None, {})
         procs = self._seguro(self._ler_processos)
-        top = []
+        uso: dict[str, float] = {}
         if procs is not None and self._antes is not None and agora > self._antes[0]:
             antes = {p.pid: p for p in self._antes[1]}
-            gasto = [Proc(p.pid, p.nome, 0, max(0.0, p.cpu - antes[p.pid].cpu))
+            gasto = [Proc(p.pid, p.nome, 0, max(0.0, p.cpu - antes[p.pid].cpu), p.pai)
                      for p in procs if p.pid in antes and antes[p.pid].nome == p.nome]
             escala = 100 / ((agora - self._antes[0]) * self._nucleos)
-            soma = por_programa(gasto, lambda p: p.cpu, proprio=os.getpid())
-            top = maiores({k: round(v * escala, 1) for k, v in soma.items()}, 5)
+            soma = por_programa(gasto, lambda p: p.cpu, proprio=familia(procs, os.getpid()))
+            uso = {k: v * escala for k, v in soma.items() if v > 0}
         if procs is not None:
             self._antes = (agora, procs)
         with self._trava:
-            self._lista.append(Amostra(agora, processador, placa[0], placa[1], placa[2] or {}, top))
+            self._lista.append(Amostra(agora, processador, placa[0], placa[1], placa[2] or {}, uso))
 
     def amostras(self) -> list[Amostra]:
         with self._trava:
@@ -302,8 +358,12 @@ class Vigia:
         return [a.processador for a in self.amostras()[-JANELA:] if a.processador is not None]
 
     def processador(self) -> float | None:
-        a = self.amostras()
-        return a[-1].processador if a else None
+        """Mediana da janela: o pico da transcrição da pergunta não vira "o processador está em 95%"."""
+        v = sorted(self._valores())
+        if not v:
+            return None
+        meio = len(v) // 2
+        return v[meio] if len(v) % 2 else round((v[meio - 1] + v[meio]) / 2, 1)
 
     def processador_medio(self) -> float | None:
         v = self._valores()
@@ -314,8 +374,15 @@ class Vigia:
         return len(v) >= JANELA and sum(x > PROCESSADOR_ALTO for x in v) >= ALTAS
 
     def processador_top(self) -> list[tuple[str, float]]:
-        a = self.amostras()
-        return list(a[-1].processador_top) if a else []
+        """Média da janela por programa; abaixo de 1% não conta como "consumindo"."""
+        validas = [a.por_programa for a in self.amostras()[-JANELA:] if a.por_programa]
+        if not validas:
+            return []
+        soma: dict[str, float] = {}
+        for m in validas:
+            for k, v in m.items():
+                soma[k] = soma.get(k, 0.0) + v
+        return maiores({k: round(v / len(validas), 1) for k, v in soma.items()}, 5, minimo=1.0)
 
     def placa(self) -> tuple[float | None, int | None, dict[int, int]]:
         a = self.amostras()
@@ -323,8 +390,15 @@ class Vigia:
 
     def _rodar(self) -> None:
         while not self._parar.is_set():
-            self.amostrar()
+            try:
+                self.amostrar()
+            except Exception:  # um erro não pode calar a vigia para sempre
+                log.exception("amostra da vigia falhou")
             self._parar.wait(self._intervalo)
+        for leitor in (self._ler_processador, self._ler_placa):
+            fechar = getattr(leitor, "fechar", None)
+            if fechar:
+                self._seguro(fechar)
 
     def iniciar(self) -> None:
         if self._fio is None:
@@ -352,9 +426,11 @@ class Cerebro:
     na_placa: int    # quanto disso está na memória da placa
 
 
-def cerebro_do_ollama(dados: dict) -> Cerebro | None:
-    """Resposta do /api/ps do Ollama -> o modelo carregado agora."""
+def cerebro_do_ollama(dados: dict, modelo: str = "") -> Cerebro | None:
+    """Resposta do /api/ps do Ollama -> o modelo dela carregado agora (outro programa pode ter outro)."""
     modelos = dados.get("models") or []
+    if modelo:
+        modelos = [m for m in modelos if m.get("name") == modelo or m.get("model") == modelo]
     if not modelos:
         return None
     m = modelos[0]
@@ -376,7 +452,7 @@ class Retrato:
     placa_uso: float | None = None
     placa_top: list = field(default_factory=list)         # [(programa, bytes)]
     mudo: bool | None = None
-    ollama: bool | None = None                            # None = não perguntado
+    ollama: bool | None = None                            # False = fora do ar; None = não perguntado ou resposta estranha
     cerebro: Cerebro | None = None
     cerebro_na_placa: int | None = None                  # medido pelo Windows (o Ollama às vezes lista um modelo que já saiu)
     ms: float = 0.0
@@ -403,8 +479,9 @@ def _discos() -> list[Disco]:
     return lista
 
 
-def retratar(vigia: Vigia | None = None, ollama=None) -> Retrato:
-    """Retrato de agora. vigia: dá o processador e a placa; ollama: cliente httpx do cérebro."""
+def retratar(vigia: Vigia | None = None, ollama=None, modelo: str = "") -> Retrato:
+    """Retrato de agora. vigia: dá o processador e a placa; ollama: cliente httpx do cérebro;
+    modelo: o modelo dela (o Ollama pode ter outros carregados por outros programas)."""
     t0 = time.perf_counter()
     r = Retrato()
     por_pid_placa: dict[int, int] = {}
@@ -423,10 +500,11 @@ def retratar(vigia: Vigia | None = None, ollama=None) -> Retrato:
         log.debug("discos ilegíveis", exc_info=True)
     try:
         procs = processos()
-        r.memoria_top = maiores(por_programa(procs, lambda p: p.memoria, proprio=os.getpid()), 5)
+        eu = familia(procs, os.getpid())
+        r.memoria_top = maiores(por_programa(procs, lambda p: p.memoria, proprio=eu), 5)
         if por_pid_placa:
-            na_placa = [Proc(p.pid, p.nome, por_pid_placa[p.pid], 0.0) for p in procs if p.pid in por_pid_placa]
-            placa = por_programa(na_placa, lambda p: p.memoria, proprio=os.getpid())
+            na_placa = [Proc(p.pid, p.nome, por_pid_placa.get(p.pid, 0), 0.0, p.pai) for p in procs]
+            placa = por_programa(na_placa, lambda p: p.memoria, proprio=eu)
             r.placa_top = maiores(placa, 3)
             r.cerebro_na_placa = int(placa.get("meu cérebro", 0))
     except Exception:
@@ -443,10 +521,16 @@ def retratar(vigia: Vigia | None = None, ollama=None) -> Retrato:
         log.debug("áudio ilegível", exc_info=True)
     if ollama is not None:
         try:
-            r.cerebro = cerebro_do_ollama(ollama.get("/api/ps", timeout=0.5).json())
-            r.ollama = True
+            resposta = ollama.get("/api/ps", timeout=0.3)
         except Exception:
-            r.ollama = False
+            r.ollama = False  # não conectou: fora do ar
+        else:
+            try:
+                resposta.raise_for_status()
+                r.cerebro = cerebro_do_ollama(resposta.json(), modelo)
+                r.ollama = True
+            except Exception:
+                log.debug("resposta estranha do Ollama", exc_info=True)  # versão antiga: não dá para saber
     r.ms = 1000 * (time.perf_counter() - t0)
     return r
 

@@ -104,9 +104,9 @@ def test_processador_alto_so_com_4_de_5_amostras():
     assert _vigia([10, 10, 90, 90, 90, 90]).processador_alto() is True  # olha só as últimas 5
 
 
-def test_media_e_ultimo():
+def test_media_e_mediana():  # a última amostra pode ser a transcrição da própria pergunta
     v = _vigia([20, 40, 60])
-    assert v.processador() == 60
+    assert v.processador() == 40
     assert v.processador_medio() == 40
 
 

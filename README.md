@@ -109,7 +109,7 @@ Versão atual: **0.4.8**
 | Texto | ditado ("digita: ..."), teclas faladas ("copia", "salva", "nova aba"), ler, traduzir e resumir o texto selecionado |
 | Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("modo trabalho"), comandos seus |
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
-| Computador | "como está meu PC?", "por que está lento?" (diz o programa que mais pesa), "o que está consumindo a memória?", "está pronto para jogar?", "qual modelo você está usando?"; só números lidos no Windows |
+| Computador | "como está meu PC?", "por que está lento?" (diz o programa que mais pesa), "o que está consumindo a memória?", "está pronto para jogar?", "quanto espaço livre tem no disco?", "qual modelo você está usando?"; só números lidos no Windows |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
 | Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando) |
 | Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias, histórico de 30 dias com busca, personalidade por barras, habilidades que ligam e desligam, voz, lembretes, configurações e diagnóstico, sem abrir o `config.toml` |

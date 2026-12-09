@@ -253,13 +253,13 @@ def test_morrigan_usa_a_vigia_e_o_cliente_do_cerebro(tmp_path, monkeypatch):
     m = montar_morrigan(Config(), tmp_path)
     vistos = {}
 
-    def retratar(vigia, ollama):
-        vistos.update(vigia=vigia, ollama=ollama)
+    def retratar(vigia, ollama, modelo=""):
+        vistos.update(vigia=vigia, ollama=ollama, modelo=modelo)
         return Retrato(ram_total=16 * G, ram_usada=8 * G, memoria_top=[("Edge", G)])
     monkeypatch.setattr(hab.maquina, "retratar", retratar)
-    m.maquina, m.cerebro.http = object(), object()
+    m.maquina, m.cerebro.http, m.cerebro.modelo = object(), object(), "qwen3:8b"
     assert m.executor.executar(Comando("computador", "memoria"), falar=False, voz=False) is not None
-    assert vistos == {"vigia": m.maquina, "ollama": m.cerebro.http}
+    assert vistos == {"vigia": m.maquina, "ollama": m.cerebro.http, "modelo": "qwen3:8b"}
 
 
 def test_modulo_computador_pode_ser_desligado():
@@ -300,9 +300,10 @@ def test_windows_vale_mais_que_o_ollama_sobre_a_placa():
     assert t == ("O Ollama diz que o grande (qwen3:8b) está carregado, "
                  "mas o Windows não mostra ele na placa de vídeo agora.")
     assert "Meu cérebro ocupa" not in hab.jogar(_r(cerebro=c, cerebro_na_placa=0))
+    # medida do Windows menor que o tamanho do Ollama (que tem folga) não vira "o resto na memória comum"
     t = hab.modelo(_r(cerebro=c, cerebro_na_placa=4 * G), "qwen3:8b")
-    assert t.endswith("com 5,6 gigas: 4 gigas na placa de vídeo e o resto na memória comum.")
-    assert "Meu cérebro ocupa 4 gigas da placa" in hab.jogar(_r(cerebro=c, cerebro_na_placa=4 * G))
+    assert t.endswith("com 5,6 gigas, todo na placa de vídeo.")
+    assert "Meu cérebro ocupa 5,6 gigas da placa" in hab.jogar(_r(cerebro=c, cerebro_na_placa=4 * G))
 
 
 def test_retrato_mede_o_cerebro_na_placa_pelos_processos():

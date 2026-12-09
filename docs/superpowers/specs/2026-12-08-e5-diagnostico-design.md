@@ -46,7 +46,7 @@ Gerenciador de Tarefas, não um palpite do modelo.
   - memória acima de 90%;
   - processador acima de 85% em pelo menos 4 das últimas 5 amostras (~10 s; a transcrição da própria
     pergunta pesa só ~1 amostra);
-  - disco do Windows com menos de 5% ou menos de 5 GB livres;
+  - disco do Windows com menos de 10 GB livres;
   - memória da placa acima de 95%;
   - para cada causa, o programa que mais pesa nela (o próprio cérebro entra, com honestidade).
   - Nada disso: diz os números e sugere perguntar de novo na hora em que estiver lento.
@@ -55,6 +55,19 @@ Gerenciador de Tarefas, não um palpite do modelo.
   quanto ocupa e lembra do "modo jogo".
 - **Números falados**: "83 por cento", "1,5 giga", "12 gigas", "800 megas".
 - **Segurança**: a ação `computador` é só leitura: livre por qualquer origem.
+
+## Ajustes da medição e da revisão
+- O processador falado é a mediana dos últimos ~10 s, e "quem mais usa" é a média da janela (abaixo de 1% não
+  conta): a última amostra costuma ser a transcrição da própria pergunta.
+- Processos da própria Morrigan (lançador do .venv, painel, corvo, WebView2 do painel) contam como "eu";
+  o WebView2 de outros programas conta para o dono (Teams etc.).
+- Ollama: escolhe o modelo dela no /api/ps; "todo na placa" vem do Ollama, e o Windows só desmente
+  quando não mostra quase nada (o Ollama listou um modelo cujo processo já tinha saído). Resposta estranha
+  (versão antiga) não vira "Ollama fora do ar".
+- Disco: aviso no resumo só com menos de 10% e menos de 20 GB livres; causa de lentidão só com menos de 10 GB.
+- Placa com usado maior que o total (placas diferentes) fica de fora; "pronto para jogar" exige
+  processador e memória lidos.
+- Pergunta nova: "quanto espaço livre tem no disco?" (alvo disco). O cérebro sabe da ação e de não inventar números.
 
 ## Abordagens consideradas
 1. **Vigia de fundo + retrato sob pedido (escolhida)**: responde na hora (<300 ms) e sabe dizer

@@ -8,6 +8,7 @@ import re
 
 from .. import maquina
 from ..comandos import Comando
+from ..texto import normalizar
 from ..maquina import Retrato, pct, tamanho
 from .base import Contexto, Evento, Habilidade, Regra
 
@@ -15,8 +16,7 @@ from .base import Contexto, Evento, Habilidade, Regra
 RAM_CHEIA = 90.0
 DISCO_POUCO = 0.10           # menos que isso livre (e menos de 20 GB): avisa no resumo
 DISCO_POUCO_BYTES = 20 * 2**30
-DISCO_CHEIO = 0.05           # do Windows, menos que isso livre (ou que 5 GB): deixa lento
-DISCO_CHEIO_BYTES = 5 * 2**30
+DISCO_CHEIO_BYTES = 10 * 2**30  # disco do Windows com menos que isso livre: deixa lento (atualização, memória virtual)
 PLACA_CHEIA = 0.95
 JOGAR_RAM = 80.0
 JOGAR_PROCESSADOR = 50.0
@@ -25,33 +25,42 @@ JOGAR_PLACA_LIVRE = 2 * 2**30
 TEMPERATURA = ("Não sei a temperatura: o Windows não informa isso sem o programa do fabricante "
                "da placa-mãe ou da placa de vídeo.")
 
-_PC = r"(?:o |meu |o meu )?(?:pc|computador|notebook|note|maquina)"
-_ESTA = r"(?:esta|ta|anda|fica)"
-_USANDO = r"(?:consumindo|usando|ocupando|gastando|comendo|pesando n[ao])"
+_PC = r"(?:o |a |meu |minha |o meu |a minha )?(?:pc|computador|notebook|note|maquina)"
+_ESTA = r"(?:esta ficando|ta ficando|esta|ta|anda|fica|ficou)"
+_LENTO = r"(?:muito |tao |meio )?(?:lent[oa]|travando|pesad[oa]|devagar|engasgando)"
+_USANDO = r"(?:consumindo|usando|ocupando|gastando|comendo|pesando n[ao])(?: mais)?"
+_QUEM = r"(?:o que|quem|qual programa|que programa)"
+_OUTRO = r"(?! d[oa] (?:celular|telefone|fone|tablet|cartao|pendrive|video ?game|console))"
 
 
 def _pergunta(t: str, original: str) -> Comando | None:
     if re.match(r"(?:me )?lembr|anot|pesquis|procur|busc|abr[ea]|digit|escrev", t):
         return None  # "me lembra de ver como está o PC", "pesquisa por que o PC fica lento"
-    if re.search(rf"\btemperatura (?:do |da )?(?:processador|cpu|pc|computador|notebook|maquina|placa|gpu)\b"
+    if re.search(r"\btemperatura (?:ideal )?(?:d[oa]s? )?(?:meu |minha |o |a )?"
+                 r"(?:processador|cpu|pc|computador|notebook|maquina|placa|gpu)\b"
                  rf"|\b(?:processador|cpu|{_PC}|placa(?: de video)?|gpu) {_ESTA} (?:muito |tao )?quente\b"
                  r"|\bquantos graus\b.*\b(?:processador|cpu|pc|computador|placa)\b", t):
         return Comando("computador", "temperatura")
-    if re.search(rf"\b(?:o que|quem|qual programa) {_ESTA} {_USANDO} (?:a |minha |a minha |toda a )?(?:memoria|ram)\b"
-                 r"|\bquanto de (?:memoria|ram) (?:esta|ta) (?:em uso|sendo usad)", t):
+    if re.search(rf"\b{_QUEM} {_ESTA} {_USANDO} (?:a |minha |a minha |toda a )?(?:memoria|ram)\b{_OUTRO}"
+                 r"|\bquant[oa] (?:de )?(?:memoria|ram) (?:esta|ta) (?:em uso|sendo usad)", t):
         return Comando("computador", "memoria")
-    if re.search(rf"\b(?:o que|quem|qual programa) {_ESTA} {_USANDO} (?:o |a |meu |o meu )?(?:processador|cpu)\b", t):
+    if re.search(rf"\b{_QUEM} {_ESTA} {_USANDO} (?:o |a |meu |minha |o meu |a minha )?(?:processador|cpu)\b", t):
         return Comando("computador", "processador")
-    if re.search(rf"\bpor ?que {_PC} ?{_ESTA} (?:muito |tao )?(?:lento|travando|pesado|devagar|engasgando)\b"
-                 rf"|\b{_PC} {_ESTA} (?:muito |tao |meio )?(?:lento|travando|pesado|devagar|engasgando)\b"
+    if re.search(rf"\bpor ?que {_PC} ?(?:{_ESTA} {_LENTO}|trava\w*|engasga\w*)\b"
+                 rf"|\b{_PC} (?:{_ESTA} {_LENTO}|travou|trava|engasgou)\b"
                  rf"|\bo que {_ESTA} (?:deixando|travando|pesando) {_PC}", t):
         return Comando("computador", "lento")
     if re.search(r"\bpronto (?:pra|para) (?:jogar|um jogo|rodar (?:um )?jogo)\b"
                  r"|^(?:da|e possivel|posso) (?:pra |para )?jogar(?: agora)?$", t):
         return Comando("computador", "jogar")
-    if re.search(r"\b(?:qual|que) (?:e )?(?:o )?(?:modelo|cerebro)\b.*\b(?:voce|vc)\b.*\b(?:usando|usa|rodando|roda)\b", t):
+    if re.search(r"\b(?:qual|que) (?:e )?(?:o )?(?:modelo|cerebro)\b(?! d[eoa] )"
+                 r".*\b(?:voce|vc)\b.*\b(?:usando|usa|rodando|roda)\b", t):
         return Comando("computador", "modelo")
-    if re.search(rf"\bcomo {_ESTA} {_PC}\b|\b(?:estado|status|situacao|desempenho) d[oa] {_PC}\b", t):
+    if re.search(r"\bquant[oa] (?:de )?espaco\b|\bespaco (?:livre|no disco|em disco)\b"
+                 r"|\b(?:o )?disco (?:esta|ta) (?:cheio|lotado)\b", t):
+        return Comando("computador", "disco")
+    if re.search(rf"\bcomo {_ESTA} {_PC}\b|\b(?:estado|status|situacao|desempenho) d[oa] {_PC}\b"
+                 rf"|\b(?:ta|esta) tudo (?:bem|certo|ok) com {_PC}\b", t):
         return Comando("computador", "resumo")
     return None
 
@@ -72,24 +81,26 @@ def _ram(r: Retrato) -> str:
 
 
 def _placa_livre(r: Retrato) -> float | None:
-    if not r.placa_total or r.placa_usada is None:
-        return None
-    return max(0, r.placa_total - r.placa_usada)
+    if not r.placa_total or r.placa_usada is None or r.placa_usada > r.placa_total:
+        return None  # usado maior que o total: os dois vieram de placas diferentes, não dá para afirmar nada
+    return r.placa_total - r.placa_usada
 
 
 def _disco_do_windows_cheio(r: Retrato):
     for d in r.discos:
-        if d.sistema and d.total and (d.livre < DISCO_CHEIO * d.total or d.livre < DISCO_CHEIO_BYTES):
+        if d.sistema and d.total and d.livre < DISCO_CHEIO_BYTES:
             return d
     return None
 
 
 def _na_placa(r: Retrato) -> int:
-    """Quanto do cérebro está na placa: o que o Windows mede vale mais que o que o Ollama diz."""
+    """Quanto do cérebro está na placa, pelo Ollama; o Windows só desmente quando não mostra quase nada
+    (o Ollama às vezes lista um modelo cujo processo já saiu). O tamanho do Ollama inclui folga, então
+    a medida do Windows não serve para afirmar uma divisão."""
     if r.cerebro is None:
         return 0
-    if r.cerebro_na_placa is not None:
-        return min(r.cerebro_na_placa, r.cerebro.tamanho)
+    if r.cerebro_na_placa is not None and r.cerebro_na_placa < 0.1 * r.cerebro.na_placa:
+        return 0
     return r.cerebro.na_placa
 
 
@@ -120,7 +131,7 @@ def causas(r: Retrato) -> list[str]:
     d = _disco_do_windows_cheio(r)
     if d:
         lista.append(f"o disco do Windows ({d.letra[0]}) tem só {_livres(d.livre)}")
-    if r.placa_total and r.placa_usada is not None and r.placa_usada > PLACA_CHEIA * r.placa_total:
+    if _placa_livre(r) is not None and r.placa_usada > PLACA_CHEIA * r.placa_total:
         c = "a memória da placa de vídeo está cheia"
         if r.placa_top:
             nome, b = r.placa_top[0]
@@ -142,8 +153,9 @@ def resumo(r: Retrato, abertura: str = "Agora") -> str:
     if not partes:
         return "Não consegui ler os dados do computador agora."
     frases = [f"{abertura}: " + ", ".join(partes) + "."]
+    cheio = _disco_do_windows_cheio(r)  # esse já entra como causa: não repete
     for d in r.discos:
-        if d.total and d.livre < DISCO_POUCO * d.total and d.livre < DISCO_POUCO_BYTES:
+        if d.total and d.livre < DISCO_POUCO * d.total and d.livre < DISCO_POUCO_BYTES and d is not cheio:
             frases.append(f"O disco {d.letra[0]} tem só {_livres(d.livre)}.")
     c = causas(r)
     frases.append(_frase(f"está pesado: {c[0]}.") if c else "Nada pesando agora.")
@@ -194,6 +206,8 @@ def jogar(r: Retrato) -> str:
     nota = _modo_jogo(r)
     if contra:
         texto = "Ainda não está ideal: " + "; ".join(contra) + "."
+    elif r.processador_medio is None or r.ram_pct is None:
+        return "Não consegui medir tudo agora. Pergunte de novo em alguns segundos."
     else:
         numeros = []
         if r.processador_medio is not None:
@@ -202,8 +216,6 @@ def jogar(r: Retrato) -> str:
             numeros.append(f"memória em {pct(r.ram_pct)}")
         if livre is not None:
             numeros.append(f"{_livres(livre)} na placa de vídeo")
-        if not numeros:
-            return "Não consegui ler os dados do computador agora."
         texto = "Está pronto: " + (", ".join(numeros[:-1]) + " e " + numeros[-1] if len(numeros) > 1 else numeros[0]) + "."
     return f"{texto} {nota}".strip()
 
@@ -212,6 +224,8 @@ def modelo(r: Retrato, explicacao: str) -> str:
     if r.ollama is False:
         return "O Ollama não está respondendo, então estou sem cérebro agora."
     c = r.cerebro
+    if c is None and r.ollama is None:
+        return f"Não consegui perguntar ao Ollama qual modelo está carregado; o configurado é o {explicacao}."
     if c is None:
         return f"Estou configurada para o {explicacao}, mas ele não está carregado agora; carrega quando eu precisar."
     na = _na_placa(r)
@@ -225,32 +239,42 @@ def modelo(r: Retrato, explicacao: str) -> str:
     return base + ", no processador."
 
 
+def disco(r: Retrato) -> str:
+    if not r.discos:
+        return "Não consegui ler os discos agora."
+    return " ".join(f"Disco {d.letra[0]}: {_livres(d.livre)} de {tamanho(d.total)}." for d in r.discos)
+
+
 # ---------- Execução ----------
 
 def retrato(ctx: Contexto) -> Retrato:
     n = ctx.nucleo
-    http = getattr(getattr(n, "cerebro", None), "http", None)
-    return maquina.retratar(getattr(n, "maquina", None), http)
+    cerebro = getattr(n, "cerebro", None)
+    modelo_dela = getattr(cerebro, "modelo", "")
+    return maquina.retratar(getattr(n, "maquina", None), getattr(cerebro, "http", None),
+                            modelo_dela if isinstance(modelo_dela, str) else "")
 
 
 def _explicacao(ctx: Contexto) -> str:
+    """Nome do cérebro em uso, sem o motivo ("porque você está jogando"): onde ele está vem dos números."""
     n = ctx.nucleo
     if getattr(n, "jogo", None):
-        return n.jogo.explicar()
+        return n.jogo.explicar().split(",")[0].replace(" só no processador", "")
     return getattr(getattr(n, "cerebro", None), "modelo", "") or getattr(ctx.cfg, "ollama_modelo", "") or "modelo do config"
 
 
 def executar(c: Comando, ctx: Contexto) -> Evento | str:
-    if c.alvo == "temperatura":
+    alvo = normalizar(c.alvo or "")  # o cérebro pode mandar "Memória"
+    if alvo == "temperatura":
         return Evento("computador.temperatura", TEMPERATURA, direto=True)
     r = retrato(ctx)
     texto = {"lento": lambda: lento(r), "memoria": lambda: consumo(r, "memoria"),
              "processador": lambda: consumo(r, "processador"), "jogar": lambda: jogar(r),
-             "modelo": lambda: modelo(r, _explicacao(ctx))}.get(c.alvo, lambda: resumo(r))()
-    return Evento(f"computador.{c.alvo if c.alvo in ALVOS else 'resumo'}", texto, conteudo=True)
+             "modelo": lambda: modelo(r, _explicacao(ctx)), "disco": lambda: disco(r)}.get(alvo, lambda: resumo(r))()
+    return Evento(f"computador.{alvo if alvo in ALVOS else 'resumo'}", texto, conteudo=True)
 
 
-ALVOS = ("resumo", "lento", "memoria", "processador", "jogar", "modelo", "temperatura")
+ALVOS = ("resumo", "lento", "memoria", "processador", "jogar", "modelo", "temperatura", "disco")
 ACOES = ("computador",)
 REGRAS = (Regra(145, _pergunta),)
 HABILIDADE = Habilidade("computador", ACOES, REGRAS, executar)

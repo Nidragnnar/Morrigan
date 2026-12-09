@@ -89,14 +89,14 @@ iniciar com o Windows, reiniciar e sair.
 | Teclas | "aperta enter", "copia", "cola", "recorta", "desfaz", "salva", "seleciona tudo", "nova aba", "fecha essa aba", "atualiza a página", "tela cheia" |
 | Rotinas e comandos seus | "modo trabalho", "abre meu projeto"... (você cria no `config.local.toml`, veja abaixo) |
 | Modo jogo | liga sozinho quando você joga (ou "Morrigan, modo jogo"); "sai do modo jogo" desliga |
-| Computador | "como está meu computador?", "por que o PC está lento?", "o que está consumindo minha memória?", "o que está usando o processador?", "meu PC está pronto para jogar?", "qual modelo você está usando?" |
+| Computador | "como está meu computador?", "por que o PC está lento?", "o que está consumindo minha memória?", "o que está usando o processador?", "meu PC está pronto para jogar?", "qual modelo você está usando?", "quanto espaço livre tem no disco?" |
 | Sobre ela | "repete" (fala de novo a última resposta), "fala mais devagar/rápido/baixo/alto" (fica salvo), "faz um diagnóstico", "reinicia", "qual a sua versão?" |
 | Continuar o que ela acabou de fazer (até 2 min) | "fecha ele", "abre ele de novo", "faz de novo", "agora faz o contrário", "mais um pouco", "e amanhã?" (depois do clima), "e o euro?" (depois da cotação), "quanto custa isso?" (depois de uma pesquisa); com o Spotify aberto, "coloca Legião Urbana" (ela pergunta a música e busca as duas coisas) |
 | Conversa | qualquer outra pergunta vai para o modelo local |
 
 Sobre o computador, ela só fala números que leu no Windows (os mesmos do Gerenciador de Tarefas), e
 nada vai para a internet. "Por que está lento?" confere: memória acima de 90%, processador acima de 85%
-por uns 10 segundos, disco do Windows com menos de 5% (ou 5 GB) livres e memória da placa de vídeo cheia;
+por uns 10 segundos, disco do Windows com menos de 10 GB livres e memória da placa de vídeo cheia;
 para cada um, diz o programa que mais pesa (pode ser o próprio cérebro dela). Temperatura ela não sabe:
 o Windows não informa isso sem o programa do fabricante.
 
