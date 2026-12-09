@@ -94,7 +94,7 @@ instrucoes = ""
 
 [habilidades]
 # Módulos desligados não atendem pedidos de voz: janelas, midia, navegacao, tempo, informacoes,
-# memoria, contas, escrita, sistema. O que já está marcado (lembretes) continua.
+# memoria, contas, escrita, sistema, computador. O que já está marcado (lembretes) continua.
 desligadas = []
 
 [historico]

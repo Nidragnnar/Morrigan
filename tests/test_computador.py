@@ -228,3 +228,57 @@ def test_executar_sem_a_morrigan_rodando_responde_com_dados_reais():
     assert ev.padrao == hab.TEMPERATURA
     ev = hab.executar(Comando("computador", "qualquer coisa"), ctx)  # o cérebro pode mandar alvo estranho
     assert "memória em" in ev.padrao.lower()
+
+
+# ---------- Ligações com a Morrigan ----------
+
+def test_diagnostico_inclui_o_computador(tmp_path, monkeypatch):
+    import httpx
+
+    from morrigan.config import Config
+    from tests.falsos import montar_morrigan
+
+    def sem_internet(*a, **k):
+        raise httpx.ConnectError("teste")
+    monkeypatch.setattr(httpx, "get", sem_internet)
+    m = montar_morrigan(Config(), tmp_path)
+    m.mic.funcionando, m.mic.dispositivo = True, "teste"
+    texto = m.diagnostico()
+    assert "Computador: memória em" in texto
+
+
+def test_morrigan_usa_a_vigia_e_o_cliente_do_cerebro(tmp_path, monkeypatch):
+    from morrigan.config import Config
+    from tests.falsos import montar_morrigan
+    m = montar_morrigan(Config(), tmp_path)
+    vistos = {}
+
+    def retratar(vigia, ollama):
+        vistos.update(vigia=vigia, ollama=ollama)
+        return Retrato(ram_total=16 * G, ram_usada=8 * G, memoria_top=[("Edge", G)])
+    monkeypatch.setattr(hab.maquina, "retratar", retratar)
+    m.maquina, m.cerebro.http = object(), object()
+    assert m.executor.executar(Comando("computador", "memoria"), falar=False, voz=False) is not None
+    assert vistos == {"vigia": m.maquina, "ollama": m.cerebro.http}
+
+
+def test_modulo_computador_pode_ser_desligado():
+    from morrigan.config import DESLIGAVEIS
+    from morrigan.painel_atendente import HABILIDADES
+    assert "computador" in DESLIGAVEIS
+    assert any(x["modulo"] == "computador" for x in HABILIDADES)
+
+
+def test_seguranca_deixa_perguntar_sobre_o_pc_de_qualquer_origem():
+    from dataclasses import replace
+
+    from morrigan.seguranca import Risco, avaliar
+    for origem in ("regra", "cerebro", "rotina", "contexto"):
+        assert avaliar(replace(Comando("computador", "lento"), origem=origem), {"computador"}) == Risco.LIVRE
+
+
+def test_contexto_descreve_a_pergunta():
+    from morrigan.contexto import Recente
+    r = Recente(relogio=lambda: 100.0)
+    r.anotar(Comando("computador", "lento"))
+    assert "falou de como está o computador (lento)" in r.linha()

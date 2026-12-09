@@ -55,6 +55,8 @@ HABILIDADES = [
     {"modulo": "contas", "nome": "Contas", "faz": "Calcular e converter", "exemplo": "Quanto é 15% de 80?"},
     {"modulo": "escrita", "nome": "Escrita", "faz": "Ditar, ler, traduzir e resumir texto", "exemplo": "Escreve bom dia"},
     {"modulo": "sistema", "nome": "Sistema", "faz": "Print, bloquear, desligar e reiniciar o PC", "exemplo": "Bloqueia o PC"},
+    {"modulo": "computador", "nome": "Computador", "faz": "Como está o PC, o que pesa e se está pronto para jogar",
+     "exemplo": "Por que o PC está lento?"},
     {"modulo": "morrigan", "nome": "Morrigan", "faz": "Ela mesma: silêncio, voz, corvo, painel e modo jogo",
      "exemplo": "Esconde o corvo"},
 ]

@@ -133,7 +133,8 @@ INTENSIDADES = ("sobria", "discreta", "afiada", "personalizada")
 ATALHOS = {"sobria": (0, 2, 0, 4), "discreta": (1, 2, 2, 2), "afiada": (3, 2, 2, 2)}
 EIXOS = ("sarcasmo", "formalidade", "humor", "objetividade")
 # O módulo "morrigan" fica de fora: é ele que tira do não me perturbe e abre o painel.
-DESLIGAVEIS = ("janelas", "midia", "navegacao", "tempo", "informacoes", "memoria", "contas", "escrita", "sistema")
+DESLIGAVEIS = ("janelas", "midia", "navegacao", "tempo", "informacoes", "memoria", "contas", "escrita", "sistema",
+               "computador")
 MAX_INSTRUCOES = 300
 
 

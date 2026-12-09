@@ -95,6 +95,8 @@ O QUE ELA SABE FAZER: veja o arquivo GUIA.md (abre no Bloco de Notas).
 DEU PROBLEMA?
 - Diga "Morrigan, faz um diagnóstico": ela confere microfone, cérebro e
   internet e fala o que está errado.
+- PC lento? Pergunte "Morrigan, por que o PC está lento?": ela diz o que
+  está pesando (só com dados do seu PC, nada vai para a internet).
 - Rode o instalador (ou o instalar.bat) de novo: ele pula o que já está pronto.
 - Abra o painel > Diagnóstico > "Copiar relatório" e cole numa mensagem
   para quem te passou a Morrigan (não leva nada do que você falou).

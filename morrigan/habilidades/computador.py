@@ -121,7 +121,7 @@ def causas(r: Retrato) -> list[str]:
     return lista
 
 
-def resumo(r: Retrato) -> str:
+def resumo(r: Retrato, abertura: str = "Agora") -> str:
     partes = []
     if r.processador is not None:
         partes.append(f"processador em {pct(r.processador)}")
@@ -131,7 +131,7 @@ def resumo(r: Retrato) -> str:
         partes.append(f"placa de vídeo com {tamanho(r.placa_usada)} de {tamanho(r.placa_total)} ocupados")
     if not partes:
         return "Não consegui ler os dados do computador agora."
-    frases = ["Agora: " + ", ".join(partes) + "."]
+    frases = [f"{abertura}: " + ", ".join(partes) + "."]
     for d in r.discos:
         if d.total and d.livre < DISCO_POUCO * d.total:
             frases.append(f"O disco {d.letra[0]} tem só {_livres(d.livre)}.")

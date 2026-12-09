@@ -109,6 +109,7 @@ Versão atual: **0.4.8**
 | Texto | ditado ("digita: ..."), teclas faladas ("copia", "salva", "nova aba"), ler, traduzir e resumir o texto selecionado |
 | Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("modo trabalho"), comandos seus |
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
+| Computador | "como está meu PC?", "por que está lento?" (diz o programa que mais pesa), "o que está consumindo a memória?", "está pronto para jogar?", "qual modelo você está usando?"; só números lidos no Windows |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
 | Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando) |
 | Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias, histórico de 30 dias com busca, personalidade por barras, habilidades que ligam e desligam, voz, lembretes, configurações e diagnóstico, sem abrir o `config.toml` |
@@ -129,6 +130,9 @@ Vai para a internet **só quando você pede**:
 | Cotações e conversão de moeda | AwesomeAPI | o par de moedas |
 | Notícias | RSS do g1 | nada além do pedido do feed |
 | Diagnóstico ("faz um diagnóstico") | `google.com/generate_204`, só para testar se há internet | nada |
+
+As perguntas sobre o computador ("como está meu PC?", "por que está lento?", "o que está consumindo a memória?")
+não usam a internet: leem só o Windows e o Ollama do seu PC. No diagnóstico completo, só o teste de conexão acima sai do PC.
 
 A única exceção é o **aviso de versão nova**: uma vez por dia (se falhar, de novo em 1 hora) ela pergunta ao GitHub
 (`api.github.com`, a última Release da Morrigan) se saiu versão nova, sem mandar nenhum dado seu, e avisa só
@@ -274,10 +278,11 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `primeiros_passos.py` | o guia da primeira abertura: testa o microfone com "Morrigan, que horas são?" e ensina 4 pedidos; não aparece para quem já tem dados; marca em `primeiros_passos.json` |
 | `historico.py` | o histórico de 30 dias em `historico.jsonl` (uma linha JSON por troca): gravar, procurar de 7 em 7 dias, tirar a última, apagar e limpar o que passou de 30 dias; linha quebrada é pulada |
 | `consumo.py` | processador e memória de um processo (Visão geral e Diagnóstico) |
+| `maquina.py` | retrato do PC só com dados locais: processador e placa de vídeo (contadores do Windows, uma amostra a cada 2 s), memória, discos, programas que mais consomem (uma chamada só ao Windows, ~6 ms) e o modelo carregado no Ollama; nunca vai para a internet |
 | `config.py` | leitura de `config.toml` + `config.local.toml` |
 
 Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoes`, `memoria`,
-`morrigan`, `escrita`, `midia`, `janelas`, `navegacao`.
+`morrigan`, `escrita`, `midia`, `janelas`, `navegacao`, `computador`.
 
 ### Segurança
 

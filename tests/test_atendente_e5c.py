@@ -136,7 +136,7 @@ def test_habilidades_mostra_estado(pasta):
     m, a = _atendente(pasta, cfg)
     lista = _pedir(a, "habilidades")["dados"]
     por = {h["modulo"]: h for h in lista}
-    assert len(lista) == 10 and por["midia"]["ligada"] is False and por["tempo"]["ligada"] is True
+    assert len(lista) == 11 and por["midia"]["ligada"] is False and por["tempo"]["ligada"] is True
     assert por["morrigan"]["desligavel"] is False and por["midia"]["desligavel"] is True
     assert por["memoria"]["pausada"] is False
 

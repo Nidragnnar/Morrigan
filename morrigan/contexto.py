@@ -29,7 +29,7 @@ _SEM_ALVO = {"spotify": "perguntou o que tocar no Spotify", "pesquisar": "pergun
 _DESCRICAO = {
     "abrir": "abriu {alvo}", "fechar": "fechou {alvo}", "focar": "trouxe {alvo} para a frente",
     "spotify": "abriu a busca de {alvo} no Spotify", "pesquisar": "pesquisou {alvo}",
-    "youtube": "procurou {alvo} no YouTube", "clima": "disse a previsão do tempo ({alvo})",
+    "youtube": "procurou {alvo} no YouTube", "computador": "falou de como está o computador ({alvo})", "clima": "disse a previsão do tempo ({alvo})",
     "cotacao": "disse a cotação ({alvo})", "volume_subir": "aumentou o volume", "volume_descer": "abaixou o volume",
     "volume_definir": "mudou o volume", "mudo": "tirou o som", "som": "voltou o som", "hora": "disse a hora",
     "data": "disse a data", "noticias": "leu as notícias", "agendar": "criou um lembrete ({alvo})",

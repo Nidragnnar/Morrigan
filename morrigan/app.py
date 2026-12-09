@@ -103,6 +103,10 @@ class Morrigan:
                                     ao_mudar=lambda ligado, modelo: self._estado("esperando"),
                                     pode_aquecer=lambda: self.tem_cerebro)
         self.jogo.iniciar()
+        # Computador: amostra processador e placa a cada 2 s ("por que o PC está lento?").
+        from .maquina import Vigia as VigiaMaquina
+        self.maquina = VigiaMaquina()
+        self.maquina.iniciar()
         # Versão nova: uma pergunta por dia ao GitHub; o aviso é só na tela (bandeja e painel).
         from .versao import AvisoVersao
         self.versao = AvisoVersao(cfg, RAIZ / "versao.json",
@@ -246,6 +250,9 @@ class Morrigan:
         partes.append(f"Lembretes ativos: {len(self.executor.agenda.listar())}.")
         if getattr(self, "jogo", None):
             partes.append(f"Cérebro em uso: {self.jogo.explicar()}.")
+        from . import maquina
+        from .habilidades.computador import resumo
+        partes.append(resumo(maquina.retratar(getattr(self, "maquina", None)), "Computador"))  # só dados locais
         return " ".join(partes)
 
     def reiniciar(self, abrir_painel: bool = False) -> None:
@@ -264,6 +271,8 @@ class Morrigan:
         self.sair = True
         if getattr(self, "jogo", None):
             self.jogo.parar()
+        if getattr(self, "maquina", None):
+            self.maquina.parar()
         if getattr(self, "versao", None):
             self.versao.parar()
         self.voz.parar()

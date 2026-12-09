@@ -39,7 +39,7 @@ def test_instrucoes_longas_cortadas_e_sem_quebra(tmp_path):
 
 
 def test_constantes():
-    assert "personalizada" in INTENSIDADES and "morrigan" not in DESLIGAVEIS and len(DESLIGAVEIS) == 9
+    assert "personalizada" in INTENSIDADES and "morrigan" not in DESLIGAVEIS and len(DESLIGAVEIS) == 10
     assert ATALHOS == {"sobria": (0, 2, 0, 4), "discreta": (1, 2, 2, 2), "afiada": (3, 2, 2, 2)}
 
 
