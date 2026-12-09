@@ -118,7 +118,7 @@ cidade = ""
 # O que já está feito é pulado (programa aberto, volume no valor). Desligar ou reiniciar o PC
 # numa rotina: ela pergunta uma vez antes de começar. Para mudar, copie a linha para o
 # config.local.toml com o mesmo nome; para criar outra, use um nome novo:
-# "modo foco" = ["abre o VS Code", "abre o Spotify", "volume em 20", "não me perturbe"]
+# "modo foco" = ["abre o VS Code", "abre o Spotify", "volume em 20"]
 "prepara meu ambiente de trabalho" = ["abre o Google", "volume em 30", "quais são meus lembretes"]
 "prepara o PC para jogar" = ["ativa o modo jogo", "meu PC está pronto para jogar?"]
 

@@ -295,7 +295,7 @@ Habilidades (`morrigan/habilidades/`): `sistema`, `contas`, `tempo`, `informacoe
 | cancelar todos os lembretes | direto | confirma | confirma uma vez, no início |
 | encerrar a Morrigan | direto | bloqueada | bloqueada |
 | sobre ela: voz, modo jogo, não perturbe, diagnóstico | direto | bloqueada | direto |
-| sobre ela: repetir, reiniciar, primeiros passos; guardar ou corrigir memória | direto | bloqueada ou confirma | bloqueada |
+| sobre ela: repetir, reiniciar, primeiros passos; guardar, corrigir ou esquecer memória | direto | bloqueada ou confirma | bloqueada |
 | rodar uma rotina | direto | confirma (só nomes que existem) | bloqueada |
 | ação que nenhuma habilidade conhece | bloqueada | bloqueada | bloqueada |
 | o resto | direto | direto | direto |
