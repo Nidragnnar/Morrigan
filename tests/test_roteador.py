@@ -18,6 +18,7 @@ ACOES_DE_HOJE = (
     "corvo",  # E5a
     "painel",  # E5b
     "primeiros_passos",  # primeiros passos
+    "computador",  # E5 (0.5.0)
 )
 
 

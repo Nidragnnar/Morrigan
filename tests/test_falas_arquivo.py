@@ -31,6 +31,9 @@ DADOS_POR_CHAVE = {
     "jogo.desligado": set(), "silencio.ligado": set(), "silencio.desligado": set(), "morrigan.erro": set(),
     "morrigan.pronta": set(), "cerebro.ausente": set(), "aviso": set(),
     "corvo.escondido": set(), "corvo.mostrado": set(), "painel.aberto": set(),
+    "computador.resumo": set(), "computador.lento": set(), "computador.memoria": set(),  # E5
+    "computador.processador": set(), "computador.jogar": set(), "computador.modelo": set(),
+    "computador.temperatura": set(),
 }
 LISTAS = ("base", "comentario", "afiada", "repetida", "madrugada")
 
