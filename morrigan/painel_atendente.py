@@ -339,12 +339,14 @@ class Atendente:
         if nome not in self.cfg.rotinas:
             raise Recusa("Essa rotina não existe.")
         from . import habilidades, rotinas
-        plano = rotinas.planejar(nome, self.cfg.rotinas)
+        plano = rotinas.planejar(nome, self.cfg.rotinas, comandos=self.cfg.comandos)
         if plano.sensiveis(set(habilidades.acoes())):
             raise Recusa("Essa rotina pede confirmação; peça por voz.")  # o painel não pergunta nada
         if getattr(self.n, "rotina", None) is not None:
             raise Recusa(f"Já estou rodando a rotina {self.n.rotina.plano.nome}.")
-        self.n.iniciar_rotina(self.n.executor.nova_execucao(plano))  # em fundo; o resumo ela fala
+        recusa = self.n.iniciar_rotina(self.n.executor.nova_execucao(plano))  # em fundo; o resumo ela fala
+        if recusa:
+            raise Recusa(recusa)
         return {}
 
     def _config_mudar(self, chave: str, valor: Any) -> dict:

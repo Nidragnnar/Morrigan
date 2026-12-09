@@ -22,7 +22,11 @@ PROFUNDIDADE = 2  # rotina dentro de rotina
 
 # Ações que informam algo: o resultado é falado depois do resumo.
 INFORMA = frozenset({"lembretes_listar", "computador", "clima", "hora", "data", "resumo", "cotacao", "noticias",
-                     "tocando", "timer_restante", "datas", "memoria_listar", "diagnostico", "versao"})
+                     "tocando", "timer_restante", "datas", "memoria_listar", "diagnostico", "versao",
+                     "calcular", "converter", "traduzir", "resumir", "ler_selecao",
+                     "desligar", "reiniciar"})  # "vou desligar em 1 minuto": dá tempo de cancelar
+COMANDO = "personalizado"  # passo que é um comando seu ([comandos]): abre o que você configurou
+_DIZ_O_NOME = {"abrir", "fechar", "focar", COMANDO}  # a falha já diz o programa ("Não achei Steam.")
 
 _PEDIDO = re.compile(r"^(?:(?:ativ|lig|inici|fa[zc]|execut|rod|comec)\w*\s+)?(?:(?:a|o) )?(?:rotina\s+)?")
 _SOBRA = {"o", "a", "os", "as", "meu", "minha", "meus", "minhas", "seu", "sua"}
@@ -47,6 +51,15 @@ def parecida(alvo: str, rotinas: dict[str, list[str]]) -> str | None:
         return None
     achadas = [n for n in rotinas if fortes & {p.rstrip("s") for p in _chave(n).split()}]
     return achadas[0] if len(achadas) == 1 else None
+
+
+_PEDIDO_ROTINA = re.compile(r"^(?:(?:ativ|lig|inici|fa[zc]|execut|rod|comec)\w*\s+)?(?:a\s+)?rotina\b\s*(.*)$")
+
+
+def pedido_de_rotina(frase: str) -> str | None:
+    """ "roda a rotina de trabalho" -> "de trabalho" (o resto, para achar a parecida); None se não é pedido de rotina."""
+    m = _PEDIDO_ROTINA.match(normalizar(frase))
+    return m.group(1) if m else None
 
 
 def achar(frase: str, rotinas: dict[str, list[str]]) -> str | None:
@@ -78,7 +91,8 @@ class Plano:
     passos: list[Passo]
 
     def _com_risco(self, conhecidas: set[str], risco) -> list[Passo]:
-        return [p for p in self.passos if p.cmd is not None and seguranca.avaliar(p.cmd, conhecidas) is risco]
+        return [p for p in self.passos if p.cmd is not None and p.cmd.acao != COMANDO
+                and seguranca.avaliar(p.cmd, conhecidas) is risco]
 
     def sensiveis(self, conhecidas: set[str]) -> list[Passo]:
         return self._com_risco(conhecidas, seguranca.Risco.CONFIRMAR)
@@ -87,15 +101,19 @@ class Plano:
         return self._com_risco(conhecidas, seguranca.Risco.BLOQUEADO)
 
 
-def planejar(nome: str, rotinas: dict[str, list[str]], profundidade: int = 0) -> Plano:
-    """A rotina em passos; rotina dentro de rotina se expande (até 2 níveis, como antes)."""
+def planejar(nome: str, rotinas: dict[str, list[str]], profundidade: int = 0,
+             comandos: dict[str, str] | None = None) -> Plano:
+    """A rotina em passos; rotina dentro de rotina se expande (até 2 níveis, como antes); [comandos] valem."""
     passos: list[Passo] = []
+    seus = {normalizar(k): v for k, v in (comandos or {}).items()}
     for frase in rotinas.get(nome, []):
         sub = achar(frase, rotinas)
         if sub is not None and profundidade + 1 < PROFUNDIDADE and sub != nome:
-            passos.extend(planejar(sub, rotinas, profundidade + 1).passos)
+            passos.extend(planejar(sub, rotinas, profundidade + 1, comandos).passos)
         elif sub is not None:
             continue  # laço ("laço" chama "laço"): ignora
+        elif normalizar(frase) in seus:
+            passos.append(Passo(frase, Comando(COMANDO, seus[normalizar(frase)], origem="rotina")))
         else:
             passos.append(Passo(frase, interpretar_passo(frase)))
     return Plano(nome, passos)
@@ -179,8 +197,12 @@ class Execucao:
                 r.feitos += 1
                 if p.cmd.acao in INFORMA and texto:
                     r.infos.append(_ponto(texto))
-            else:
-                r.falhas.append(_ponto(texto) if texto else f"\"{p.frase}\" não deu certo.")
+            elif not texto:
+                r.falhas.append(f"\"{p.frase}\" não deu certo.")
+            elif p.cmd.acao in _DIZ_O_NOME:
+                r.falhas.append(_ponto(texto))
+            else:  # "Essa habilidade está desligada": diz de qual passo
+                r.falhas.append(f"\"{p.frase}\": {texto[0].lower()}{_ponto(texto)[1:]}")
         return r
 
 
@@ -208,7 +230,7 @@ def ja_feito(cmd: Comando, apps: list, apelidos: dict) -> bool:
         if cmd.acao == "abrir" and cmd.alvo:
             return bool(pc.janelas_do(cmd.alvo, apps, apelidos))
         if cmd.acao == "volume_definir" and cmd.valor is not None:
-            return pc.volume_atual() == cmd.valor
+            return pc.volume_atual() == cmd.valor and not pc.esta_mudo()  # mudo: o volume_definir tira
     except Exception:
         log.debug("não deu para saber se já estava feito: %s", cmd, exc_info=True)
     return False

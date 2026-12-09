@@ -30,6 +30,10 @@ from .executor import (  # noqa: F401
 
 log = logging.getLogger("morrigan")
 
+_TRAVA_ROTINA = threading.Lock()
+# No meio da rotina, só isto interrompe ("ok", "beleza" e "pausa a música" não).
+_PARAR_ROTINA = re.compile(r"(?:para|pare|parar|pode parar|chega|ja chega|cancela|cancelar|para tudo|interrompe)")
+
 # Depois destes comandos ela escuta 5 s sem o nome ("fecha ele", "mais um pouco", "e amanhã?").
 CONTINUA_APOS = frozenset({"abrir", "focar", "spotify", "clima", "cotacao", "volume_subir", "volume_descer",
                            "volume_definir", "pesquisar", "youtube", "midia_proxima", "midia_anterior", "mudo", "som"})
@@ -283,9 +287,10 @@ class Morrigan:
 
     def iniciar_rotina(self, execucao) -> str:
         """Roda a rotina numa linha de fundo; a escuta continua e "para" interrompe. O resumo vem como aviso."""
-        if getattr(self, "rotina", None) is not None:
-            return f"Já estou rodando a rotina {self.rotina.plano.nome}."
-        self.rotina = execucao
+        with _TRAVA_ROTINA:  # voz e painel ao mesmo tempo: só uma
+            if getattr(self, "rotina", None) is not None:
+                return f"Já estou rodando a rotina {self.rotina.plano.nome}."
+            self.rotina = execucao
         threading.Thread(target=self._rodar_rotina, args=(execucao,), daemon=True, name="rotina").start()
         return ""
 
@@ -317,7 +322,7 @@ class Morrigan:
         if rotina is None:
             return ""
         rotina.cancelar()
-        return ""  # quem fala é o resumo ("Parei a rotina X: fiz 2 de 5.")
+        return f"Vou parar a rotina {rotina.plano.nome}."
 
     def _avisar(self, frase: str) -> None:
         """Chamado pelos timers (outra thread): o loop principal fala o aviso."""
@@ -436,6 +441,9 @@ class Morrigan:
         if chamou and not resto:
             return self._ouvir_pedido()  # só disse "Morrigan": escuta o pedido
         if not resto.strip() or ordem_de_parar(resto):
+            rotina = getattr(self, "rotina", None)
+            if rotina is not None and resto.strip() and _PARAR_ROTINA.fullmatch(normalizar(resto)):
+                rotina.cancelar()  # "para" por cima do "Estou no meio da rotina..."
             return ""
         if parece_eco(resto, f"{self.voz.ultimo_texto} {self.ultima_fala}"):
             log.info("ouvi a mim mesma: %r", resto)
@@ -476,15 +484,16 @@ class Morrigan:
         rotina = getattr(self, "rotina", None)
         if rotina is not None:  # no meio da rotina só o "para" vale (a rotina não para para conversar)
             cmd = interpretar(frase)
-            if ordem_de_parar(frase) or (cmd is not None and cmd.acao in ("rotina_parar", "midia_pausar")):
+            if _PARAR_ROTINA.fullmatch(normalizar(frase)) or (cmd is not None and cmd.acao == "rotina_parar"):
                 log.info("rotina %s: parar (%r)", rotina.plano.nome, frase)
                 rotina.cancelar()
                 self.voz.parar()
                 return False
             if so_entendido:
                 return False
-            self._falar(f"Estou no meio da rotina {rotina.plano.nome}. Diga \"para\" se quiser interromper.")
-            return False
+            if cmd is None or cmd.acao not in ("cancelar_desligar", "encerrar"):  # esses valem no meio da rotina
+                self._falar(f"Estou no meio da rotina {rotina.plano.nome}. Diga \"para\" se quiser interromper.")
+                return False
         if so_entendido and alucinacao(frase, getattr(getattr(self, "ouvido", None), "sem_fala", None)):
             log.info("continuação sem o nome inventada no ruído (ignorada): %r", frase)
             return False  # "Tchau." ou "Obrigado." que o reconhecimento inventa na música/TV

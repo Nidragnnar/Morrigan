@@ -47,6 +47,8 @@ _TABELA = {
     "memorizar": (L, C, B),
     "memoria_corrigir": (L, L, B),     # a habilidade sempre pergunta "Troco X por Y?"
     "esquecer_ultima": (L, C, B),      # Comando("memoria_esquecer", "ultima")
+    "memoria_esquecer": (L, L, B),     # "esquece que...": numa rotina, não (E4)
+    "memoria_pausar": (L, L, B),
 }
 _ORIGENS = {"regra": 0, "cerebro": 1, "rotina": 2}
 # Por referência ("faz de novo" depois de bloquear a tela) estas nunca seguem direto.

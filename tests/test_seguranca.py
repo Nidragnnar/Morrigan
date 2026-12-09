@@ -22,7 +22,7 @@ CONHECIDAS = set(habilidades.acoes())
     (Comando("digitar", "olá"), LIVRE, CONFIRMAR, LIVRE),
     (Comando("tecla", "ctrl+c"), LIVRE, CONFIRMAR, LIVRE),
     (Comando("memoria_esquecer", "tudo"), CONFIRMAR, CONFIRMAR, BLOQUEADO),
-    (Comando("memoria_esquecer", "café"), LIVRE, LIVRE, LIVRE),
+    (Comando("memoria_esquecer", "café"), LIVRE, LIVRE, BLOQUEADO),  # E4: memória não muda em rotina
     (Comando("timer_cancelar", "todos"), LIVRE, CONFIRMAR, CONFIRMAR),
     (Comando("timer_cancelar", "timers"), LIVRE, LIVRE, LIVRE),
     (Comando("encerrar"), LIVRE, BLOQUEADO, BLOQUEADO),
@@ -114,7 +114,8 @@ def test_rotina_nao_encerra_e_desligar_pergunta_uma_vez_no_inicio(monkeypatch):
     assert ex.personalizado("tchau geral") == "Tudo bem, não fiz nada."
     assert chamadas == [] and perguntas == ["A rotina tchau geral vai desligar o computador. Posso seguir?"]
     assert ex.personalizado("tchau geral") == ("Fiz 1 de 3. \"tchau Morrigan\" eu não faço numa rotina. "
-                                              "\"esquece tudo sobre mim\" eu não faço numa rotina.")
+                                              "\"esquece tudo sobre mim\" eu não faço numa rotina."
+                                              " Vou desligar em um minuto. Se mudar de ideia, diga: cancelar desligamento.")
     assert len(chamadas) == 1 and len(perguntas) == 2
 
 
@@ -164,7 +165,7 @@ def test_voz_ajuste_com_alvo_estranho_nao_mexe_na_voz():
     (Comando("memorizar", "eu gosto de café"), LIVRE, CONFIRMAR, BLOQUEADO),
     (Comando("memoria_corrigir", "eu prefiro chá"), LIVRE, LIVRE, BLOQUEADO),  # a habilidade sempre confirma
     (Comando("memoria_esquecer", "ultima"), LIVRE, CONFIRMAR, BLOQUEADO),
-    (Comando("memoria_pausar", valor=1), LIVRE, LIVRE, LIVRE),
+    (Comando("memoria_pausar", valor=1), LIVRE, LIVRE, BLOQUEADO),
 ])
 def test_tabela_de_risco_memoria(cmd, regra, cerebro, rotina):
     from dataclasses import replace

@@ -72,6 +72,14 @@ class Executor:
         nome = rotinas.achar(frase, self.cfg.rotinas)
         if nome is not None:
             return self.rodar_rotina(nome)
+        resto = rotinas.pedido_de_rotina(frase)
+        if resto is not None and self.cfg.rotinas:  # "roda a rotina de trabalho": a única parecida, perguntando
+            nome = rotinas.parecida(resto, self.cfg.rotinas)
+            if nome is None:
+                return "Não conheço essa rotina."
+            if not self.confirmar(f"Quer que eu rode a rotina {nome}?"):
+                return "Tudo bem."
+            return self.rodar_rotina(nome)
         for frase_cfg, alvo in self.cfg.comandos.items():
             if normalizar(frase) == normalizar(frase_cfg):
                 return self._abrir_alvo(alvo)
@@ -88,7 +96,7 @@ class Executor:
         rodando = getattr(self.nucleo, "rotina", None)
         if rodando is not None:
             return f"Já estou rodando a rotina {rodando.plano.nome}."
-        plano = rotinas.planejar(real, self.cfg.rotinas)
+        plano = rotinas.planejar(real, self.cfg.rotinas, comandos=self.cfg.comandos)
         conhecidas = set(habilidades.acoes())
         sensiveis = plano.sensiveis(conhecidas)
         if sensiveis and not self.confirmar(rotinas.pergunta_inicio(plano, sensiveis)):
@@ -106,15 +114,20 @@ class Executor:
 
     def executar_passo(self, c: Comando) -> tuple[bool, str]:
         """Passo de rotina: (deu certo, texto). Não pergunta nada no meio (a confirmação foi no início)."""
+        if c.acao == rotinas.COMANDO:  # um comando seu ([comandos])
+            texto = self._abrir_alvo(c.alvo)
+            return not texto.startswith("Não achei"), texto
         ok, texto, ev = self._executar(c, falar=False, voz=True, passo=True)
         if not ok:
             return False, texto
         chave = getattr(ev, "chave", "")
         if chave == "abrir.nao_achou":
             return False, f"Não achei {ev.dados.get('nome') or c.alvo}."
-        if chave in _FALHA or (isinstance(ev, str) and (not ev or ev.startswith(_FALHA_TEXTO))):
+        if chave in _FALHA or (isinstance(ev, str) and ev.startswith(_FALHA_TEXTO)):
             return False, texto
-        return True, texto
+        if ev == "" and c.acao in ("pesquisar", "youtube", "spotify") and not c.alvo.strip():
+            return False, ""  # perguntaria o que procurar; numa rotina ninguém responde
+        return True, texto  # "" é sucesso calado (pausar a música, mudo, teclas...)
 
     def _abrir_alvo(self, alvo: str) -> str:
         """Abre site, pasta, arquivo ou programa (comandos personalizados)."""

@@ -63,7 +63,8 @@ def test_sensivel_confirma_uma_vez_no_inicio(feitos):
     cfg = Config()
     cfg.rotinas = {"dormir": ["volume em 10", "desliga o PC", "reinicia o computador"]}
     ex, perguntas = _executor(cfg, ["sim"])
-    assert ex.personalizado("dormir") == "Rotina dormir pronta."
+    assert ex.personalizado("dormir") == ("Rotina dormir pronta. Vou desligar em um minuto. Se mudar de ideia, diga: cancelar desligamento."
+                                          " Vou reiniciar em um minuto. Se mudar de ideia, diga: cancelar desligamento.")
     assert perguntas == ["A rotina dormir vai desligar o computador e reiniciar o computador. Posso seguir?"]
     assert [f[0] for f in feitos] == ["volume", "desligar", "desligar"]
 
