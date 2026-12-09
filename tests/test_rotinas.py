@@ -207,3 +207,18 @@ def test_ja_feito_que_falha_nao_pula(monkeypatch):
 
 def test_nome_curto_que_e_artigo_ainda_acha():
     assert rotinas.achar("a", {"a": ["volume em 10"]}) == "a"
+
+
+@pytest.mark.parametrize("frase", ["prepara o PC pra jogar", "prepara o computador para jogar",
+                                   "Prepara o PC para jogar.", "prepara meu PC pra jogar"])
+def test_achar_com_pra_e_computador(frase):
+    assert rotinas.achar(frase, {"prepara o PC para jogar": ["modo jogo"]}) == "prepara o PC para jogar"
+
+
+def test_parecida_so_quando_uma_unica_rotina_combina():
+    nomes = {"prepara o PC para jogar": [], "prepara meu ambiente de trabalho": [], "modo foco": []}
+    assert rotinas.parecida("modo jogar", nomes) == "prepara o PC para jogar"
+    assert rotinas.parecida("trabalho", nomes) == "prepara meu ambiente de trabalho"
+    assert rotinas.parecida("limpar disco", nomes) is None
+    assert rotinas.parecida("prepara", nomes) is None  # duas combinam: não chuta
+    assert rotinas.parecida("", nomes) is None

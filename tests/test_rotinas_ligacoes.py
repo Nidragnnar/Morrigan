@@ -224,3 +224,29 @@ def test_duas_rotinas_prontas_no_config_e_todo_passo_e_entendido():
     assert jogar == ["modo_jogo", "computador"]
     trabalho = [rotinas.interpretar_passo(f).acao for f in d["prepara meu ambiente de trabalho"]]
     assert trabalho == ["abrir", "volume_definir", "lembretes_listar"]
+
+
+# ---------- Medição com o cérebro de verdade (qwen3:8b) ----------
+
+def test_cerebro_rotina_sem_nome_vira_conversa(tmp_path):
+    import json
+    from morrigan.cerebro import Cerebro
+    c = Cerebro(Config(), tmp_path / "conversa.json")
+    bruto = json.dumps({"acao": "rotina", "resposta": "Rotina é uma lista de pedidos que eu faço de uma vez.", "alvo": ""})
+    assert c._resultado("o que é uma rotina?", bruto) == (None, "Rotina é uma lista de pedidos que eu faço de uma vez.")
+
+
+def test_prompt_manda_criar_rotina_pelo_arquivo():
+    from morrigan.cerebro import montar_sistema
+    cfg = Config()
+    cfg.rotinas = {"modo foco": ["volume em 20"]}
+    s = montar_sistema(cfg, so_conversa=False)
+    assert "criar ou mudar rotina" in s and "nenhuma combinar" in s
+
+
+def test_cerebro_com_nome_parecido_pergunta_a_rotina_certa(feitos):
+    cfg = Config()
+    cfg.rotinas = {"prepara o PC para jogar": ["volume em 60"], "modo foco": ["volume em 20"]}
+    ex, perguntas = _executor(cfg, ["não"])
+    assert ex.executar(Comando("rotina", "modo jogar", origem="cerebro")) != "Não conheço essa rotina."
+    assert perguntas == ["Quer que eu rode a rotina prepara o PC para jogar?"] and feitos == []

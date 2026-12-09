@@ -28,10 +28,25 @@ _PEDIDO = re.compile(r"^(?:(?:ativ|lig|inici|fa[zc]|execut|rod|comec)\w*\s+)?(?:
 _SOBRA = {"o", "a", "os", "as", "meu", "minha", "meus", "minhas", "seu", "sua"}
 
 
+_IGUAIS = {"pra": "para", "pro": "para", "computador": "pc", "maquina": "pc"}  # como a fala sai transcrita
+
+
 def _chave(t: str) -> str:
     """Nome sem pedido ("ativa a rotina"), artigos e possessivos: "prepara o ambiente" = "prepara meu ambiente"."""
     t = _PEDIDO.sub("", normalizar(t))
-    return " ".join(p for p in t.split() if p not in _SOBRA) or t
+    return " ".join(_IGUAIS.get(p, p) for p in t.split() if p not in _SOBRA) or t
+
+
+_GENERICAS = {"modo", "rotina", "prepara", "para", "ativa", "liga", "deixa", "tudo"}  # não dizem qual rotina
+
+
+def parecida(alvo: str, rotinas: dict[str, list[str]]) -> str | None:
+    """Nome que o cérebro errou ("modo jogar"): a única rotina com uma palavra forte em comum, ou None."""
+    fortes = {p.rstrip("s") for p in _chave(alvo).split() if len(p) >= 4} - _GENERICAS
+    if not fortes:
+        return None
+    achadas = [n for n in rotinas if fortes & {p.rstrip("s") for p in _chave(n).split()}]
+    return achadas[0] if len(achadas) == 1 else None
 
 
 def achar(frase: str, rotinas: dict[str, list[str]]) -> str | None:

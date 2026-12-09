@@ -163,6 +163,8 @@ class Executor:
             return False, FRASE_DESLIGADA, None
         if c.acao == "rotina" and c.origem != "rotina":
             real = rotinas.achar(c.alvo, self.cfg.rotinas)
+            if real is None and c.origem == "cerebro":  # "modo jogar": a única parecida (e ela pergunta antes)
+                real = rotinas.parecida(c.alvo, self.cfg.rotinas)
             if real is None:  # o cérebro só escolhe rotina que existe
                 return False, "Não conheço essa rotina.", None
             c = replace(c, alvo=real)

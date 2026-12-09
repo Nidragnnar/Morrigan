@@ -83,8 +83,9 @@ def linha_instrucoes(cfg) -> str:
 def _linha_rotinas(rotinas: dict) -> str:
     """E4: o cérebro só escolhe o nome de uma rotina que existe (o executor confere de novo)."""
     nomes = ", ".join(f'"{n}"' for n in rotinas).replace("{", "{{").replace("}", "}}")
-    return ("\n" + f'Pedido para rodar uma rotina do usuário: ação "rotina", alvo = um destes nomes: {nomes}. '
-            "Nunca invente rotina nem passo.")
+    return ("\n" + f'Pedido para rodar uma rotina do usuário: ação "rotina", alvo = o nome exato, um destes: {nomes}. '
+            'Se nenhuma combinar, ou se pedir para criar ou mudar rotina, "conversa" (rotina nova é pelo arquivo '
+            'de configuração). Nunca invente rotina nem passo.')
 
 
 def montar_sistema(cfg_ou_intensidade: Config | str, so_conversa: bool) -> str:
@@ -405,6 +406,8 @@ class Cerebro:
         self._ultima_troca = self.relogio()
         self._gravar_conversa()
         acao = d.get("acao", "conversa")
+        if acao == "rotina" and not str(d.get("alvo") or "").strip():
+            acao = "conversa"  # "o que é uma rotina?": sem nome é conversa
         if acao in ACOES:
             return Comando(acao, str(d.get("alvo") or ""), d.get("valor")), resposta
         return None, resposta or "Não entendi. Pode repetir?"
