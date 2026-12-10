@@ -15,13 +15,20 @@ FATOR = {RESERVADA: 0.0, ATENTA: 0.0, OBJETIVA: 0.5, ANALITICA: 1.0, DESCONTRAID
 
 # Uma linha no pedido ao cérebro (Descontraída não acrescenta nada: igual a antes).
 LINHA = {
-    RESERVADA: ("Assunto sério: responda curta e gentil, sem ironia nem humor, mesmo que seu jeito peça; "
-                "acolha antes de aconselhar. Se houver risco à vida, sugira ligar 188 (CVV, de graça, 24 horas)."),
+    RESERVADA: ("Assunto sério: responda curta (até 2 frases) e gentil, sem ironia nem humor, mesmo que seu jeito "
+                "peça; acolha antes de aconselhar. Você não faz ligações."),
     ATENTA: "O pedido anterior não deu certo: seja clara e prática, sem piada; diga o que dá para fazer.",
     OBJETIVA: "Seja breve: uma frase, só o essencial.",
-    ANALITICA: "Pergunta técnica: responda com precisão e em ordem, sem ironia; até 3 frases.",
+    ANALITICA: ("Pergunta técnica: responda com precisão e em ordem, sem ironia; até 3 frases. Explicação de como "
+                "as coisas funcionam em geral é \"conversa\": responda você mesma."),
     DESCONTRAIDA: "",
 }
+
+# Risco à vida: só aqui ela fala do CVV (no hospital ou no luto, o 188 não é o caminho).
+RISCO = ("Há risco à vida: com carinho, diga para ligar 188 agora (CVV, de graça, 24 horas) ou procurar alguém "
+         "de confiança.")
+_RISCO = re.compile(r"\b(?:suicid\w*|me matar|quero morrer|queria morrer|vontade de morrer|nao quero mais viver"
+                    r"|me machucar|tirar (?:a )?minha (?:propria )?vida|acabar com (?:a )?minha vida)\b")
 
 # Assunto sério (frase já normalizada: sem acento, minúscula). Na dúvida, gentileza.
 _SERIO = re.compile(
@@ -37,7 +44,7 @@ _FRUSTRADO = re.compile(r"\b(?:nao funcionou|nao deu certo|errado de novo|de nov
                         r"|voce nao entendeu|nao foi isso|ta errado|esta errado|nao e isso)\b")
 
 _TECNICO = re.compile(
-    r"\b(?:por que|como funciona|como (?:eu )?(?:faco|configuro|instalo|resolvo|conserto|arrumo)|explica"
+    r"\b(?:por que|como funciona|como (?:eu )?(?:configuro|instalo|resolvo|conserto|arrumo)|explica"
     r"|erro|bug|driver|placa de video|processador|memoria ram|ram|ssd|hd|disco|windows|roteador|wifi|internet lenta"
     r"|codigo|programa(?:r|cao)|python|script|diagnostico|lento|travando|travou|configura\w*|instala\w*)\b")
 
@@ -55,5 +62,10 @@ def escolher(frase: str, no_jogo: bool = False, objetividade: int = 2, falhou_an
     return DESCONTRAIDA
 
 
-def linha(e: str) -> str:
-    return LINHA.get(e, "")
+def risco(frase: str) -> bool:
+    return bool(_RISCO.search(normalizar(frase)))
+
+
+def linha(e: str, risco: bool = False) -> str:
+    texto = LINHA.get(e, "")
+    return f"{texto} {RISCO}" if e == RESERVADA and risco else texto

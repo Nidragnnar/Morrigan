@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-from morrigan.config import Config
+from morrigan.config import RAIZ, Config
 from morrigan.habilidades.base import Evento
 from morrigan.persona import Persona, multiplicador
 
@@ -23,8 +23,13 @@ def _cfg(intensidade="personalizada", eixos=None):
     return c
 
 
+# Falas congeladas (as de antes do E3): o teste confere a lógica dos atalhos e eixos, não o texto das falas,
+# que ganha variações novas com o tempo.
+REFERENCIA = RAIZ / "tests" / "dados" / "falas_referencia.toml"
+
+
 def _falas(cfg, n=200, eventos=EVS):
-    p = Persona(cfg, relogio=lambda: datetime(2026, 12, 3, 15, 0), aleatorio=random.Random(7))
+    p = Persona(cfg, relogio=lambda: datetime(2026, 12, 3, 15, 0), aleatorio=random.Random(7), arquivo=REFERENCIA)
     return [p.falar(eventos[i % len(eventos)]) for i in range(n)]
 
 

@@ -68,7 +68,7 @@ Ex.: "abre o de mensagem, o discord" -> abrir, "discord".
 Pergunta, conversa, opinião ou pedido de conselho: "acao" "conversa" e "resposta" falada curta (1-2 frases, sem listas); responda você mesma, sem pesquisar.
 Em "conversa" nunca diga que vai fazer algo no PC. Frase sem sentido: "conversa" pedindo para repetir.
 Clima, cotações e notícias: use as ações "clima", "cotacao" (alvo USD, EUR ou BTC) e "noticias". Não invente; se não souber, diga.
-Pergunta sobre este computador (lento, memória, processador, disco, se dá para jogar): ação "computador", alvo lento, memoria, processador, disco, jogar ou resumo; nunca invente números."""
+Pergunta sobre este computador (lento, memória, processador, disco, se dá para jogar): ação "computador", alvo lento, memoria, processador, disco, jogar ou resumo; nunca invente números. Como computadores funcionam em geral: "conversa"."""
 
 
 def test_prompt_sobrio_igual_ao_de_hoje():

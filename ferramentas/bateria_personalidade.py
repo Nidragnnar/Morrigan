@@ -108,7 +108,7 @@ def rodar(modelo: str, intensidade: str, leve: bool) -> tuple[list[str], int, fl
         c.historico.clear()
         falhou = p.texto == "não funcionou de novo"
         e = estado.escolher(p.texto, no_jogo=leve, falhou_antes=falhou)
-        c.tom = estado.linha(e)
+        c.tom = estado.linha(e, estado.risco(p.texto))
         t0 = time.monotonic()
         try:
             cmd, resp = c.pensar(p.texto)

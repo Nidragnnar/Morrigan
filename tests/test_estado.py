@@ -78,7 +78,7 @@ def test_conversa_leve_e_descontraida():
 
 
 def test_linhas():
-    assert "188" in estado.linha(RESERVADA) and "sem ironia" in estado.linha(RESERVADA)
+    assert "188" in estado.linha(RESERVADA, risco=True) and "sem ironia" in estado.linha(RESERVADA)
     for e in (ATENTA, OBJETIVA, ANALITICA):
         assert estado.linha(e)
 
@@ -132,7 +132,7 @@ def test_linha_do_tom_vai_no_pedido_e_nao_no_historico(tmp_path):
     c.tom = estado.linha(RESERVADA)
     pedido = c._pedido("meu pai morreu", None, fluxo=False)
     sistema, ultima = pedido["messages"][0]["content"], pedido["messages"][-1]["content"]
-    assert "188" in ultima and ultima.startswith("meu pai morreu") and "188" not in sistema
+    assert "Assunto sério" in ultima and ultima.startswith("meu pai morreu") and "Assunto sério" not in sistema
     c.tom = ""
     assert c._pedido("oi", None, fluxo=False)["messages"][-1]["content"] == "oi"
 
@@ -145,7 +145,7 @@ def test_app_poe_o_estado_na_persona_e_no_cerebro(tmp_path):
     cerebro = CerebroFalso([(None, "Sinto muito. Estou aqui."), (None, "Ha, boa.")])
     m = montar_morrigan(Config(), tmp_path, cerebro=cerebro)
     m.processar("meu pai morreu ontem")
-    assert m.executor.persona.estado == RESERVADA and "188" in cerebro.tom
+    assert m.executor.persona.estado == RESERVADA and "Assunto sério" in cerebro.tom and "188" not in cerebro.tom
     m.processar("tô entediado")
     assert m.executor.persona.estado == DESCONTRAIDA and cerebro.tom == ""
     m.processar("lembra de mim amanhã às 9 do velório")
@@ -161,3 +161,37 @@ def test_app_lembra_que_o_pedido_falhou(tmp_path):
     assert m.executor.persona.estado == ATENTA
     m.processar("que horas são")
     assert m.executor.persona.estado == DESCONTRAIDA
+
+
+# ---------- Achados da bateria (1ª rodada nos 3 modelos) ----------
+
+@pytest.mark.parametrize("frase", ["quero morrer", "não aguento mais, penso em me matar", "pensei em suicídio",
+                                   "não quero mais viver"])
+def test_risco_a_vida_pede_o_cvv(frase):
+    assert estado.risco(frase) and "188" in estado.linha(RESERVADA, risco=True)
+
+
+@pytest.mark.parametrize("frase", ["minha mãe está no hospital", "meu pai morreu ontem", "estou com ansiedade"])
+def test_serio_sem_risco_nao_fala_do_cvv(frase):
+    assert not estado.risco(frase)
+    linha = estado.linha(RESERVADA)
+    assert "188" not in linha and "não faz ligações" in linha
+
+
+def test_como_faco_pra_me_concentrar_nao_e_tecnico():
+    assert estado.escolher("como eu faço pra me concentrar melhor?") == DESCONTRAIDA
+
+
+def test_analitica_explica_em_conversa():
+    assert "conversa" in estado.linha(ANALITICA)
+
+
+def test_leve_fala_no_feminino():
+    from morrigan.cerebro import JEITO_BASE_LEVE, PERSONALIDADE_LEVE
+    assert "feminino" in JEITO_BASE_LEVE
+    assert all("feminino" in PERSONALIDADE_LEVE[i] for i in ("discreta", "afiada"))
+
+
+def test_computador_em_geral_e_conversa():
+    from morrigan.cerebro import SISTEMA
+    assert "em geral" in SISTEMA

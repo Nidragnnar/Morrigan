@@ -586,7 +586,7 @@ class Morrigan:
         objetividade = cfg.objetividade if getattr(cfg, "personalidade", "") == "personalizada" else 2
         e = estado.escolher(frase, no_jogo, objetividade, getattr(self, "_falhou", False))
         self.executor.persona.estado = e
-        self.cerebro.tom = estado.linha(e)
+        self.cerebro.tom = estado.linha(e, estado.risco(frase))
         if e != estado.DESCONTRAIDA:
             log.info("tom: %s", e)
 
