@@ -13,14 +13,15 @@
 # ----- Navegação -----
 
 [abrir.app]
-base = ["Abrindo {nome}.", "Pronto: {nome}.", "Abrindo {nome}, um instante."]
-comentario = ["{nome}, como pediu. Eu espero aqui.", "Abrindo {nome}. Prometo não espiar."]
-afiada = ["Abrindo {nome}. Tente não se distrair, por favor."]
+base = ["Abrindo {nome}.", "Pronto: {nome}.", "Abrindo {nome}, um instante.", "{nome} a caminho."]
+comentario = ["{nome}, como pediu. Eu espero aqui.", "Abrindo {nome}. Prometo não espiar.",
+              "{nome} chegando. Fico de olho no resto."]
+afiada = ["Abrindo {nome}. Tente não se distrair, por favor.", "{nome}. Vou fingir que é trabalho."]
 repetida = ["{nome} outra vez. Já está ficando íntimo."]
 madrugada = ["{nome}. Ainda por aqui?"]
 
 [abrir.site]
-base = ["Abrindo {nome}.", "{nome} no navegador."]
+base = ["Abrindo {nome}.", "{nome} no navegador.", "Abri {nome}."]
 comentario = ["{nome}. Só uma olhadinha, imagino."]
 madrugada = ["{nome}, a essa hora. Ainda por aqui?"]
 
@@ -35,7 +36,7 @@ base = ["Tudo bem.", "Certo, deixo quieto."]
 
 [fechar.ok]
 dose = "rara"
-base = ["Fechando {nome}.", "Fechei: {nome}."]
+base = ["Fechando {nome}.", "Fechei: {nome}.", "{nome} fechado."]
 comentario = ["Fechando {nome}. Sem despedidas longas."]
 
 [pasta.abrindo]
@@ -46,7 +47,7 @@ comentario = ["Abrindo a pasta. Arrumar fica por sua conta."]
 [pesquisa.google]
 base = ["Pesquisando {termo}.", "Procurando {termo}."]
 comentario = ["Pesquisando {termo}. Curiosidade é uma qualidade.",
-              "Procurando {termo}. A internet que se explique."]
+              "Procurando {termo}. A internet que se explique.", "{termo}. Vejamos o que andam dizendo."]
 afiada = ["{termo}? Está bem, eu não pergunto por quê."]
 madrugada = ["Pesquisando {termo}. Ainda por aqui?"]
 
@@ -90,7 +91,7 @@ repetida = ["Ainda é o mesmo dia, prometo."]
 
 [timer.iniciado]
 dose = "rara"
-base = ["Timer de {duracao} começando agora.", "{duracao}, contando."]
+base = ["Timer de {duracao} começando agora.", "{duracao}, contando.", "Contando {duracao} a partir de agora."]
 comentario = ["{duracao}. Eu aviso, você não precisa ficar olhando."]
 
 [timer.nomeado]
@@ -100,11 +101,13 @@ comentario = ["Timer {nome} de {duracao}. Eu aviso quando acabar."]
 
 [lembrete.relativo]
 base = ["Certo, te lembro em {duracao}.", "Em {duracao}, eu lembro."]
-comentario = ["Em {duracao}. Pode esquecer à vontade, eu não esqueço.", "Te lembro em {duracao}. Considere feito."]
+comentario = ["Em {duracao}. Pode esquecer à vontade, eu não esqueço.", "Te lembro em {duracao}. Considere feito.",
+              "Daqui a {duracao}, então. Deixe comigo."]
 
 [lembrete.agendado]
-base = ["Certo, te lembro {quando}.", "Anotado: {quando}."]
-comentario = ["Anotado, {quando}. Não vai escapar de mim.", "Combinado, {quando}. Sem desculpas depois."]
+base = ["Certo, te lembro {quando}.", "Anotado: {quando}.", "Combinado: {quando}."]
+comentario = ["Anotado, {quando}. Não vai escapar de mim.", "Combinado, {quando}. Sem desculpas depois.",
+              "{quando}, marcado. Eu cuido da memória, você cuida do resto."]
 
 [alarme.agendado]
 base = ["Certo, alarme para {quando}.", "Alarme marcado para {quando}."]
@@ -148,7 +151,8 @@ comentario = ["Fiz as contas."]
 
 [memoria.guardou]
 base = ["Pode deixar, vou lembrar.", "Guardado.", "Anotado, vou lembrar."]
-comentario = ["Guardado. Eu presto atenção, sabe.", "Anotado. Não esqueço com facilidade."]
+comentario = ["Guardado. Eu presto atenção, sabe.", "Anotado. Não esqueço com facilidade.",
+              "Guardei. Detalhes assim fazem diferença."]
 
 [memoria.ja_sabia]
 base = ["Isso eu já sabia.", "Já estava guardado."]
