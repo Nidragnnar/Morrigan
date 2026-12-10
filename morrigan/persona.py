@@ -164,6 +164,8 @@ class Persona:
         if ev.direto:
             return com_base()
         fator = estados.FATOR.get(self.estado, 1.0)
+        if self.estado == estados.OBJETIVA and mult is not None and self.cfg.objetividade >= 3:
+            fator = 1.0  # a barra de objetividade já cortou: não corta de novo
         if not fator:  # Reservada ou Atenta: nada de comentário, nem o da madrugada nem o da repetição
             return com_base()
         madrugada = agora_dt.hour < 5

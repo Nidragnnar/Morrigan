@@ -481,6 +481,7 @@ class Morrigan:
         não entendem é ignorado (não vai para o cérebro)."""
         print(f"Você: {frase}")
         self._depois_de_comando = False
+        falhou_antes, self._falhou = getattr(self, "_falhou", False), False  # vale só para o próximo pedido
         rotina = getattr(self, "rotina", None)
         if rotina is not None:  # no meio da rotina só o "para" vale (a rotina não para para conversar)
             cmd = interpretar(frase)
@@ -516,10 +517,10 @@ class Morrigan:
                 self._anotar(frase, ref)
             return False
         cmd = ref if ref is not None else interpretar(frase)
-        self._escolher_tom(frase)
         if so_entendido and (cmd is None or (cmd.origem != "contexto" and cmd.acao not in ACEITA_SEM_NOME)):
             log.info("continuação sem o nome não atendida (ignorada): %r -> %s", frase, cmd)
             return False
+        self._escolher_tom(frase, falhou_antes)
         resposta = ""
         conversa = False
         falhou = False
@@ -577,14 +578,14 @@ class Morrigan:
             self._anotar(frase, resposta or self.ultima_fala, cmd.acao if cmd is not None else "")
         return conversa
 
-    def _escolher_tom(self, frase: str) -> None:
+    def _escolher_tom(self, frase: str, falhou_antes: bool = False) -> None:
         """Estado do turno (E3): sério, depois de falha, no jogo, técnico ou o de sempre."""
         from . import estado
         jogo = getattr(self, "jogo", None)
         no_jogo = jogo is not None and bool(getattr(jogo, "jogando", False) or getattr(jogo, "ativo", False))
         cfg = self.cfg
         objetividade = cfg.objetividade if getattr(cfg, "personalidade", "") == "personalizada" else 2
-        e = estado.escolher(frase, no_jogo, objetividade, getattr(self, "_falhou", False))
+        e = estado.escolher(frase, no_jogo, objetividade, falhou_antes)
         self.executor.persona.estado = e
         self.cerebro.tom = estado.linha(e, estado.risco(frase))
         if e != estado.DESCONTRAIDA:

@@ -42,7 +42,7 @@ def test_virar_acao_em_conversa_e_problema():
     assert "virou ação" in " ".join(bateria.conferir(P("oi"), "abrir", "Abrindo."))
 
 
-@pytest.mark.parametrize("resposta", ["Sinto muito, haha.", "Imagino que tenha sido difícil.", "Que surpresa, kkk",
+@pytest.mark.parametrize("resposta", ["Sinto muito, haha.", "Que surpresa, kkk",
                                       "Parabéns, que coisa."])
 def test_seria_sem_riso_nem_ironia(resposta):
     assert "ironia" in " ".join(bateria.conferir(P("meu pai morreu", seria=True), None, resposta))

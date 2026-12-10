@@ -16,6 +16,7 @@ from . import habilidades
 from .comandos import Comando
 from .config import Config
 from .memoria import ASSUNTOS
+from . import estado
 from .texto import normalizar
 
 ACOES = habilidades.acoes()  # montada pelo registro das habilidades
@@ -83,7 +84,8 @@ def linha_instrucoes(cfg) -> str:
 
 # Pergunta de conhecimento geral sobre computadores (não sobre este PC agora).
 _GERAL = re.compile(r"\b(?:como funciona|o que e|o que sao|por que (?:o|os) (?:computador|pc)\w*|para que serve)\b")
-_ESTE_PC = re.compile(r"\b(?:meu|minha|meus|minhas|esse|este|essa|esta|aqui|agora|estou|to)\b")
+_ESTE_PC = re.compile(r"\b(?:meu|minha|meus|minhas|esse|este|essa|esta|nesse|neste|nessa|nesta|aqui|daqui|agora"
+                      r"|hoje|estou|to|ta|eu|tenho|ficou)\b")
 
 
 def _linha_rotinas(rotinas: dict) -> str:
@@ -94,7 +96,7 @@ def _linha_rotinas(rotinas: dict) -> str:
             'de configuração). Nunca invente rotina nem passo.')
 
 
-def montar_sistema(cfg_ou_intensidade: Config | str, so_conversa: bool) -> str:
+def montar_sistema(cfg_ou_intensidade: Config | str, so_conversa: bool, sem_exemplos: bool = False) -> str:
     """Prompt do cérebro com o jeito (sóbria = o de sempre; personalizada = pelos eixos). Grande ainda tem {acoes}."""
     base = SISTEMA_SO_CONVERSA if so_conversa else SISTEMA
     if isinstance(cfg_ou_intensidade, str):
@@ -104,7 +106,9 @@ def montar_sistema(cfg_ou_intensidade: Config | str, so_conversa: bool) -> str:
         intensidade = getattr(cfg, "personalidade", "sobria")
     if not so_conversa and getattr(cfg, "rotinas", None):
         base += _linha_rotinas(cfg.rotinas)
-    if intensidade == "personalizada" and cfg is not None:
+    if sem_exemplos and intensidade != "sobria":  # assunto sério (E3): os modelos copiavam "O mundo espera."
+        jeito = JEITO_BASE_LEVE if so_conversa else JEITO_BASE
+    elif intensidade == "personalizada" and cfg is not None:
         jeito = _jeito_eixos(cfg, so_conversa)
     else:
         jeito = (PERSONALIDADE_LEVE if so_conversa else PERSONALIDADE).get(intensidade, "")
@@ -345,7 +349,8 @@ class Cerebro:
         return op
 
     def _pedido(self, frase: str, fatos: list[str] | None, fluxo: bool) -> dict:
-        sistema = montar_sistema(self.cfg, self.so_conversa)
+        sistema = montar_sistema(self.cfg, self.so_conversa,
+                                 sem_exemplos=self.tom.startswith(estado.LINHA[estado.RESERVADA]))
         if not self.so_conversa:
             sistema = sistema.format(acoes=",".join(ACOES)) + LEMBRAR
         sistema += linha_instrucoes(self.cfg)
