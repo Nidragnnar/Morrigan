@@ -16,6 +16,7 @@ from . import habilidades
 from .comandos import Comando
 from .config import Config
 from .memoria import ASSUNTOS
+from .texto import normalizar
 
 ACOES = habilidades.acoes()  # montada pelo registro das habilidades
 
@@ -78,6 +79,11 @@ def linha_instrucoes(cfg) -> str:
     """Pedidos seus sobre o jeito dela; entram depois do .format (chaves no texto não quebram nada)."""
     texto = getattr(cfg, "instrucoes", "")
     return f"\nPedidos do usuário sobre o seu jeito: {texto}" if texto else ""
+
+
+# Pergunta de conhecimento geral sobre computadores (não sobre este PC agora).
+_GERAL = re.compile(r"\b(?:como funciona|o que e|o que sao|por que (?:o|os) (?:computador|pc)\w*|para que serve)\b")
+_ESTE_PC = re.compile(r"\b(?:meu|minha|meus|minhas|esse|este|essa|esta|aqui|agora|estou|to)\b")
 
 
 def _linha_rotinas(rotinas: dict) -> str:
@@ -411,6 +417,8 @@ class Cerebro:
         acao = d.get("acao", "conversa")
         if acao == "rotina" and not str(d.get("alvo") or "").strip():
             acao = "conversa"  # "o que é uma rotina?": sem nome é conversa
+        if acao == "computador" and resposta and _GERAL.search(normalizar(frase)) and not _ESTE_PC.search(normalizar(frase)):
+            acao = "conversa"  # "como funciona a RAM?": explicação, não o retrato deste PC (bateria do E3)
         if acao in ACOES:
             return Comando(acao, str(d.get("alvo") or ""), d.get("valor")), resposta
         return None, resposta or "Não entendi. Pode repetir?"

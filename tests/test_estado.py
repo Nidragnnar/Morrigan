@@ -195,3 +195,18 @@ def test_leve_fala_no_feminino():
 def test_computador_em_geral_e_conversa():
     from morrigan.cerebro import SISTEMA
     assert "em geral" in SISTEMA
+
+
+@pytest.mark.parametrize("frase, conversa", [
+    ("por que o computador esquenta?", True), ("como funciona a memória RAM?", True), ("o que é um SSD?", True),
+    ("por que meu PC está esquentando?", False), ("esse computador está lento?", False),
+    ("como está o PC agora?", False), ("quanto de memória estou usando?", False)])
+def test_computador_em_geral_vira_conversa(tmp_path, frase, conversa):
+    import json
+    from morrigan.cerebro import Cerebro
+    c = Cerebro(Config(), tmp_path / "conversa.json")
+    bruto = json.dumps({"acao": "computador", "resposta": "Explicação.", "alvo": "resumo"})
+    cmd, resp = c._resultado(frase, bruto)
+    assert (cmd is None) == conversa
+    if conversa:
+        assert resp == "Explicação."
