@@ -55,6 +55,7 @@ class Executor:
         self.persona.nome_usuario = self.memoria.nome
         self._estado: dict = {}  # estado das habilidades (ex.: última releitura do Menu Iniciar)
         self.ultimo_ok = False  # a última ação foi feita de verdade? (entra no contexto do E1)
+        self.ultima_falha = False  # a última ação falhou? (E3)
         self.nucleo = None  # a Morrigan (voz, modo jogo...), quando roda de verdade
         # Tarefas de texto livre no cérebro (traduzir, resumir): llm(instrução, texto) -> texto.
         self.llm: Callable[[str, str], str] | None = None
@@ -170,6 +171,7 @@ class Executor:
         """(rodou, frase, o que a habilidade devolveu). passo=True: passo de rotina, sem perguntas."""
         donos = habilidades.por_acao()
         self.ultimo_ok = False  # só vira True se a habilidade rodou (nem recusado, nem bloqueado, nem desligado)
+        self.ultima_falha = True  # o pedido não deu certo? (E3: o próximo turno fica "atento")
         if voz and self._desligada(c, donos):
             log.info("habilidade desligada: %s", c)
             eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=False)
@@ -186,6 +188,7 @@ class Executor:
             log.info("bloqueado: %s", c)
             return False, seguranca.BLOQUEADO_FRASE, None
         if risco is seguranca.Risco.CONFIRMAR and not passo and not self.confirmar(seguranca.pergunta(c)):
+            self.ultima_falha = False  # você disse "não": não é falha
             return False, seguranca.recusa(c), None
         eventos.canal.publicar("assistant.command_started", acao=c.acao)
         ok = False
@@ -196,6 +199,7 @@ class Executor:
             ev = donos[c.acao].executar(c, ctx)
             r = self.persona.falar(ev, registrar=falar)
             ok = self.ultimo_ok = True
+            self.ultima_falha = getattr(ev, "chave", "") in _FALHA or (isinstance(ev, str) and ev.startswith(_FALHA_TEXTO))
             return True, r, ev
         finally:
             eventos.canal.publicar("assistant.command_finished", acao=c.acao, ok=ok)

@@ -243,6 +243,7 @@ class Cerebro:
         self.so_processador = False
         self.so_conversa = False  # cérebro leve: não escolhe ações, só conversa
         self.contexto = ""  # uma linha com as últimas ações (E1), posta pelo app antes de cada pergunta
+        self.tom = ""  # uma linha com o estado do turno (E3: assunto sério, falha, jogo...), posta pelo app
         self.manter = "30m"  # quanto tempo o modelo fica carregado depois de usado
 
     # ----- conversa recente -----
@@ -347,6 +348,8 @@ class Cerebro:
         # A linha das últimas ações (E1) vai no fim, junto da frase: o começo do texto fica igual entre
         # uma pergunta e outra e o Ollama reaproveita o que já leu. O histórico guarda só a frase.
         pedido = frase + (f"\n\n({self.contexto} Use só se o pedido se referir a isso.)" if self.contexto else "")
+        if self.tom:
+            pedido += f"\n\n({self.tom})"
         msgs = [{"role": "system", "content": sistema}, *self.historico[-6:], {"role": "user", "content": pedido}]
         return {"model": self.modelo, "messages": msgs, "stream": fluxo, "think": False,
                 "format": ESQUEMA_SO_CONVERSA if self.so_conversa else ESQUEMA,

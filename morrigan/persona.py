@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from . import estado as estados
 from .habilidades.base import Evento
 
 log = logging.getLogger("morrigan.persona")
@@ -83,6 +84,7 @@ class Persona:
         self._dia = None
         self._madrugada_em = None                  # data da última "Ainda acordado?"
         self._desde_nome = NOME_A_CADA
+        self.estado = estados.DESCONTRAIDA  # estado do turno (E3), posto pelo app a cada pedido
         log.debug("falas carregadas em %.1f ms", (time.perf_counter() - t0) * 1000)
 
     # ----- escolha -----
@@ -161,6 +163,9 @@ class Persona:
         repetiu = self._repeticao(pedido, agora_dt.timestamp(), registrar)
         if ev.direto:
             return com_base()
+        fator = estados.FATOR.get(self.estado, 1.0)
+        if not fator:  # Reservada ou Atenta: nada de comentário, nem o da madrugada nem o da repetição
+            return com_base()
         madrugada = agora_dt.hour < 5
         if madrugada:
             variantes = self._opcoes(regras.get("madrugada"), dados)
@@ -175,7 +180,7 @@ class Persona:
                 if registrar:
                     self._repetida_feita.add(pedido)
                 return com_base(self._sortear(variantes))
-        chance = CHANCE.get(regras.get("dose", "normal"), CHANCE["normal"])
+        chance = CHANCE.get(regras.get("dose", "normal"), CHANCE["normal"]) * fator
         comentarios = self._opcoes(regras.get("comentario"), dados)
         if mult is not None:  # personalizada: pelos eixos
             chance = min(0.5, chance * mult)

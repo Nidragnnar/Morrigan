@@ -516,11 +516,13 @@ class Morrigan:
                 self._anotar(frase, ref)
             return False
         cmd = ref if ref is not None else interpretar(frase)
+        self._escolher_tom(frase)
         if so_entendido and (cmd is None or (cmd.origem != "contexto" and cmd.acao not in ACEITA_SEM_NOME)):
             log.info("continuação sem o nome não atendida (ignorada): %r -> %s", frase, cmd)
             return False
         resposta = ""
         conversa = False
+        falhou = False
         if cmd is None:
             if recente is not None:
                 self.cerebro.contexto = recente.linha()  # uma linha, não a conversa toda
@@ -541,6 +543,7 @@ class Morrigan:
                 log.warning("cérebro falhou: %s", e)
                 eventos.canal.publicar("assistant.error", tipo=type(e).__name__)
                 cmd, resposta = None, "Tive um problema para pensar nisso. Tente de novo."
+                falhou = True
             log.info("cérebro (%.1fs): %s | %s", time.monotonic() - t0, cmd, resposta)
             conversa = cmd is None
             if getattr(self.cerebro, "nova_sessao", False):
@@ -557,6 +560,7 @@ class Morrigan:
             log.info("comando: %s", cmd)
             try:
                 resposta = self.executor.executar(cmd)
+                falhou = getattr(self.executor, "ultima_falha", False)
                 if recente is not None and getattr(self.executor, "ultimo_ok", True):  # recusado não conta
                     recente.anotar(cmd)
                     self._depois_de_comando = self._abre_continuacao(cmd)
@@ -566,10 +570,25 @@ class Morrigan:
                 log.exception("comando falhou: %s", cmd)
                 eventos.canal.publicar("assistant.error", tipo=type(e).__name__)
                 resposta = "Não consegui fazer isso."
+                falhou = True
+        self._falhou = falhou  # o próximo turno fica "atento"
         self._falar(resposta)
         if not (cmd is not None and cmd.acao == "memoria_esquecer" and cmd.alvo == "ultima"):
             self._anotar(frase, resposta or self.ultima_fala, cmd.acao if cmd is not None else "")
         return conversa
+
+    def _escolher_tom(self, frase: str) -> None:
+        """Estado do turno (E3): sério, depois de falha, no jogo, técnico ou o de sempre."""
+        from . import estado
+        jogo = getattr(self, "jogo", None)
+        no_jogo = jogo is not None and bool(getattr(jogo, "jogando", False) or getattr(jogo, "ativo", False))
+        cfg = self.cfg
+        objetividade = cfg.objetividade if getattr(cfg, "personalidade", "") == "personalizada" else 2
+        e = estado.escolher(frase, no_jogo, objetividade, getattr(self, "_falhou", False))
+        self.executor.persona.estado = e
+        self.cerebro.tom = estado.linha(e)
+        if e != estado.DESCONTRAIDA:
+            log.info("tom: %s", e)
 
     def _abre_continuacao(self, cmd: Comando) -> bool:
         """Depois deste comando ela escuta 5 s sem o nome? (não no modo jogo: papo com amigos)"""
