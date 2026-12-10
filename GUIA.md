@@ -111,6 +111,10 @@ O jeito dela de falar muda no painel, em **Personalidade** (vale na hora): sóbr
 discreta (padrão: curta, às vezes uma ironia leve), afiada (mais comentários) ou o seu jeito em
 quatro barras, com instruções suas. Veja [O painel](#o-painel).
 
+Em qualquer jeito, ela percebe a situação: em assunto sério (morte, doença, ansiedade, briga, demissão)
+fica sem ironia nem piada, curta e gentil; se você falar em tirar a própria vida, ela sugere ligar
+**188** (CVV, de graça, 24 horas). Depois de algo que deu errado ela fica prática; no modo jogo, breve.
+
 Quando você conta algo seu numa conversa ("estou fazendo um jogo em Godot"), ela pode perguntar no
 fim: "Quer que eu guarde que está fazendo um jogo em Godot?". Só guarda com "sim". "Não" e ela não
 pergunta de novo; ficar em silêncio não muda nada. No máximo uma vez por conversa e três por dia,

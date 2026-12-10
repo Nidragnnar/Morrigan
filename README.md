@@ -255,6 +255,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `habilidades/` | um arquivo por assunto: regras que entendem a frase + execução das ações |
 | `seguranca.py` | decide se a ação executa direto, pede confirmação ou é bloqueada (pela ação e pela origem) |
 | `persona.py`, `falas.toml` | o jeito dela: escolhe a fala de cada resultado (intensidade, hora, repetição) |
+| `estado.py` | o tom de cada pedido: reservada em assunto sério, atenta depois de falha, objetiva no jogo, analítica em pergunta técnica |
 | `executor.py` | despachante: segurança, depois a habilidade dona da ação; rotinas do config |
 | `rotinas.py` | rotina em passos (só pelas regras), pula o que já está feito, roda em fundo com "para", resumo do que falhou |
 | `comandos.py` | o `Comando` e o vocabulário comum (números, teclas, pastas, horas faladas) |
@@ -329,6 +330,22 @@ Regras fixas: sem comentário em avisos, erros e confirmações; de madrugada fi
 repetido 3 vezes em 10 minutos ganha um comentário (uma vez); a mesma frase não sai duas vezes
 seguidas e um comentário não volta no mesmo dia.
 
+**Tom de cada pedido** (`morrigan/estado.py`, sem gastar o cérebro): por palavras e pelo estado dela,
+cada pedido ganha um tom. São estilos de comunicação, não emoções:
+
+| Tom | Quando | O que muda |
+|---|---|---|
+| Reservada | assunto sério (morte, luto, doença, hospital, ansiedade, briga, separação, demissão...) | nenhum comentário; o cérebro responde curto e gentil, sem ironia nem humor; com risco à vida, sugere o CVV (188) |
+| Atenta | o pedido anterior falhou, ou "não funcionou", "não era isso" | nenhum comentário; o cérebro fica claro e prático |
+| Objetiva | modo jogo, ou objetividade 3 ou 4 na personalizada | metade dos comentários; uma frase |
+| Analítica | pergunta técnica ("por que", "como funciona", erro, driver...) | o cérebro responde preciso, em ordem, até 3 frases |
+| Descontraída | o resto | nada (como antes) |
+
+`python ferramentas\bateria_personalidade.py` roda 30 perguntas fixas nos 3 modelos (principal,
+médio e o leve do modo jogo) e confere regras objetivas: sem emoji, curta, fala de si no feminino, sem
+"como IA", sem riso nem ironia em assunto sério e o 188 quando há risco. Relatório em
+`.cache/bateria-personalidade.md`.
+
 **Como mudar as falas:** edite `morrigan/falas.toml` (cada seção explica o formato no topo do
 arquivo) e reinicie a Morrigan. `python ferramentas\ouvir_falas.py discreta` toca 30 falas
 sorteadas para você ouvir o tom. Arquivo com erro: ela volta às frases de sempre e avisa no log.
@@ -387,6 +404,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `ouvir_falas.py` | toca 30 falas sorteadas da intensidade escolhida (não executa nada) |
 | `teste_interromper.py` | mede a interrupção pela voz sem microfone: tempo até calar, ruídos que não podem calá-la, começo da frase |
 | `teste_personalidade.py` | mede a conversa com personalidade: 12 perguntas, tempo e respostas por modelo |
+| `bateria_personalidade.py` | coerência nos 3 modelos: 30 perguntas e regras objetivas (assunto sério, CVV, feminino, tamanho) |
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
 | `montar_corvo.py` | junta os quadros do corvo (`amostras/corvo_morrigan/`) nas folhas de `morrigan/corvo/sprites/` e gera a prévia animada |
 | `teste_corvo.py` | corvo com a janela de verdade: estilos, clique atravessando, foco, CPU, memória, saída quando a Morrigan morre |
