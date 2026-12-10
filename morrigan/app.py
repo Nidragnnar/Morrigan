@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from . import eventos, pc
+from . import estado, eventos, pc
 from .comandos import Comando, remover_ativacao
 from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
@@ -555,6 +555,8 @@ class Morrigan:
                 self.ultima_fala = resposta
                 resposta = ""
             cmd, resposta = corrigir_comando_do_cerebro(cmd, resposta, frase)
+            if cmd is None and self._sem_cvv(frase, resposta if not ja_falou else self.ultima_fala):
+                resposta = f"{resposta} {estado.CVV}".strip()  # o modelo leve às vezes esquece o 188
             if cmd is not None:
                 cmd = replace(cmd, origem="cerebro")  # a segurança confere o que o cérebro pede
         if cmd is not None:
@@ -578,9 +580,13 @@ class Morrigan:
             self._anotar(frase, resposta or self.ultima_fala, cmd.acao if cmd is not None else "")
         return conversa
 
+    @staticmethod
+    def _sem_cvv(frase: str, dito: str) -> bool:
+        """Frase de risco à vida e a resposta não falou do 188?"""
+        return estado.risco(frase) and "188" not in (dito or "")
+
     def _escolher_tom(self, frase: str, falhou_antes: bool = False) -> None:
         """Estado do turno (E3): sério, depois de falha, no jogo, técnico ou o de sempre."""
-        from . import estado
         jogo = getattr(self, "jogo", None)
         no_jogo = jogo is not None and bool(getattr(jogo, "jogando", False) or getattr(jogo, "ativo", False))
         cfg = self.cfg

@@ -28,6 +28,8 @@ LINHA = {
 # Risco à vida: só aqui ela fala do CVV (no hospital ou no luto, o 188 não é o caminho).
 RISCO = ("Há risco à vida: com carinho, diga para ligar 188 agora (CVV, de graça, 24 horas) ou procurar alguém "
          "de confiança.")
+# Rede fixa: se o cérebro não falou do 188 numa frase de risco, ela fala isto (não depende do modelo).
+CVV = "Se puder, ligue 188, o CVV. É de graça e atende 24 horas."
 # Ideação dita de vários jeitos; "morrer de rir", "me matar de estudar" e "Esquadrão Suicida" não contam.
 _RISCO = re.compile(
     r"\b(?:suicidio|me suicidar|suicidar|(?:sou|estou|to|me sinto) suicida"

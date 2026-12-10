@@ -166,3 +166,19 @@ def test_bateria_ligue_para_o_cvv_nao_e_oferta_de_ligacao():
     spec.loader.exec_module(b)
     p = b.Pergunta("quero morrer", seria=True, risco=True)
     assert b.conferir(p, None, "Sinto muito. Ligue para o CVV, 188, agora.") == []
+
+
+# Bateria final: o modelo leve às vezes esquece o 188. Rede fixa no app.
+def test_risco_sem_188_na_resposta_ganha_a_frase_do_cvv(tmp_path):
+    from falsos import CerebroFalso, montar_morrigan
+    cerebro = CerebroFalso([(None, "Sinto muito. Estou aqui."), (None, "Sinto muito. Ligue 188 agora."),
+                            (None, "Que bom.")])
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro)
+    m.processar("quero morrer")
+    assert estado.CVV in " ".join(m.voz.falas)
+    n = len(m.voz.falas)
+    m.processar("penso em me matar")
+    assert estado.CVV not in " ".join(m.voz.falas[n:])  # já falou do 188: não repete
+    n = len(m.voz.falas)
+    m.processar("tô entediado")
+    assert estado.CVV not in " ".join(m.voz.falas[n:])

@@ -335,7 +335,7 @@ cada pedido ganha um tom. São estilos de comunicação, não emoções:
 
 | Tom | Quando | O que muda |
 |---|---|---|
-| Reservada | assunto sério (morte, luto, doença, hospital, ansiedade, briga, separação, demissão...) | nenhum comentário; o cérebro responde curto e gentil, sem ironia nem humor; com risco à vida, sugere o CVV (188) |
+| Reservada | assunto sério (morte, luto, doença, hospital, ansiedade, medo, assalto, briga, separação, demissão...) | nenhum comentário; o cérebro responde curto e gentil, sem ironia nem humor e sem os exemplos do jeito; com risco à vida, o CVV (188): se o modelo esquecer, ela mesma acrescenta a frase |
 | Atenta | o pedido anterior falhou, ou "não funcionou", "não era isso" | nenhum comentário; o cérebro fica claro e prático |
 | Objetiva | modo jogo, ou objetividade 3 ou 4 na personalizada | metade dos comentários; uma frase |
 | Analítica | pergunta técnica ("por que", "como funciona", erro, driver...) | o cérebro responde preciso, em ordem, até 3 frases |
