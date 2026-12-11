@@ -554,7 +554,7 @@ class Morrigan:
                 self._sugeriu_nesta_sessao = False  # 30 min sem falar: sessão nova
             if conversa and getattr(self.cerebro, "sugestao", None):  # perguntada no fim da conversa
                 self._sugestao_pendente = {**self.cerebro.sugestao, "frase": frase}
-            self.executor.memoria.anotar_uso(getattr(self, "_fatos_turno", []), resposta)
+            self.executor.memoria.anotar_uso(getattr(self, "_fatos_turno", []), resposta, frase)
             if ja_falou:  # a conversa já foi falada enquanto o cérebro escrevia
                 self.ultima_fala = resposta
                 resposta = ""
@@ -674,8 +674,9 @@ class Morrigan:
         if (not s or getattr(self.cerebro, "so_conversa", False) or getattr(self, "_sugeriu_nesta_sessao", False)
                 or sensivel(s["texto"]) or mem.recusado(s["texto"]) or mem.pausada() or not mem.pode_sugerir_hoje()):
             return
+        s = {**s, "texto": mem.sem_validade(s["texto"])}
         antigo = mem.conflito(s["texto"])  # contradiz uma antiga: pergunta se troca (E2), nunca guarda as duas
-        if antigo is None and mem.quase_igual(s["texto"]):
+        if antigo is None and mem.ja_sabe(s["texto"]):
             return
         self._sugeriu_nesta_sessao = True
         mem.contar_sugestao()

@@ -312,3 +312,73 @@ def test_busca_rapida_com_350(tmp_path):
     for _ in range(20):
         m.relevantes("me fala do projeto Projeto150 e da ferramenta nova")
     assert (time.perf_counter() - t0) / 20 < 0.010
+
+
+# ----- achados da medição com o cérebro de verdade -----
+
+def test_meu_jogo_sem_o_nome_traz_o_projeto(tmp_path):
+    m = _mem(tmp_path)
+    m.adicionar("Meu projeto Kingdom of Ashes é um jogo de terror")
+    m.adicionar("Kingdom of Ashes usa Godot 4")
+    for i in range(20):
+        m.adicionar(f"Eu gosto da cor {i}")
+    assert "Kingdom of Ashes usa Godot 4" in m.relevantes("qual engine eu uso no meu jogo?")
+    assert "Kingdom of Ashes usa Godot 4" in m.relevantes("como vai meu projeto?")
+
+
+def test_nome_proprio_na_resposta_conta_como_uso(tmp_path):
+    m = _mem(tmp_path)
+    m.adicionar("O vilão de Kingdom of Ashes se chama Morvain")
+    m.anotar_uso(m.relevantes("ideia de fase"), "Um templo subterrâneo, com Morvain esperando por você.")
+    assert [f["texto"] for f in m.usadas_na_resposta()] == ["O vilão de Kingdom of Ashes se chama Morvain"]
+
+
+def test_cerebro_sabe_sugerir_o_fato_novo_quando_muda():
+    from morrigan.cerebro import LEMBRAR
+    assert "mudou" in LEMBRAR
+
+
+@pytest.mark.parametrize("antigo, novo", [
+    ("Eu moro em Toledo", "Me mudei pra Curitiba semana passada"),
+    ("Eu gosto de café sem açúcar", "Comecei a odiar café sem açúcar"),
+])
+def test_contradicao_dita_de_outro_jeito(tmp_path, antigo, novo):
+    m = _mem(tmp_path)
+    m.adicionar(antigo)
+    assert m.conflito(novo) == antigo
+
+
+@pytest.mark.parametrize("sugestao", ["Esta semana estou de férias (vale até 13/12)", "O vilão do meu jogo se chama Morvain",
+                                      "Kingdom of Ashes usa Godot 4."])
+def test_ja_sabe(tmp_path, sugestao):
+    m = _mem(tmp_path)
+    for t in ["Esta semana estou de férias", "O vilão de Kingdom of Ashes se chama Morvain", "Kingdom of Ashes usa Godot 4"]:
+        m.adicionar(t)
+    assert m.ja_sabe(sugestao)
+
+
+@pytest.mark.parametrize("sugestao", ["Eu gosto de chá", "Minha irmã Ana faz aniversário em março", "O vilão usa uma espada"])
+def test_nao_sabe(tmp_path, sugestao):
+    m = _mem(tmp_path)
+    for t in ["Eu gosto de café", "Minha irmã Ana mora em Curitiba", "O vilão de Kingdom of Ashes se chama Morvain"]:
+        m.adicionar(t)
+    assert not m.ja_sabe(sugestao)
+
+
+def test_nome_que_voce_disse_nao_conta_como_memoria(tmp_path):
+    m = _mem(tmp_path)
+    m.adicionar("Minha irmã Ana mora em Curitiba")
+    m.anotar_uso(m.relevantes("me mudei pra Curitiba"), "Curitiba é um lugar bonito.", "me mudei pra Curitiba")
+    assert m.usadas_na_resposta() == []
+
+
+def test_app_nao_oferece_o_que_ja_sabe(tmp_path):
+    from falsos import CerebroFalso, montar_morrigan
+    cerebro = CerebroFalso([(None, "Aproveite.")])
+    cerebro.sugestoes["o que faço essa semana?"] = {"texto": "Esta semana estou de férias (vale até 13/12)",
+                                                     "assunto": "rotina"}
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro, respostas_usuario=["sim"])
+    m.executor.memoria.adicionar("Esta semana estou de férias")
+    m.processar("o que faço essa semana?")
+    m._oferecer_lembranca()
+    assert not any("guarde" in f for f in m.voz.falas) and len(m.executor.memoria.textos()) == 1

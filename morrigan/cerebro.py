@@ -137,6 +137,7 @@ ESQUEMA = {
 # (mãe -> lembretes_listar); esta sugeriu em 5 de 6 fatos, sem ações.
 LEMBRAR = ('\nSe o usuário contar um fato pessoal e duradouro sobre si (gosto, projeto, pessoa, rotina), isso é '
            '"conversa": responda e preencha "lembrar" com {"texto": frase dele em 1ª pessoa, "assunto": ...}. '
+           'Se ele mudou algo que já te contou ("me mudei", "não gosto mais"), preencha "lembrar" com o fato novo. '
            'Nunca use ação para isso. Senha, documento, dinheiro ou saúde: não preencha.')
 
 # Modo jogo: o cérebro leve (1,7B) erra a escolha de ação (chamou curiosidade de "clima"),

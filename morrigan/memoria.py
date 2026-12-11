@@ -80,18 +80,22 @@ _ENT_COISA = re.compile(r"\b(?i:projeto|jogo|livro|app|aplicativo|canal|empresa|
 _ENT_PESSOA = re.compile(r"\b(?i:irm[aã]o?|m[aã]e|pai|filh[oa]|esposa|marido|namorad[oa]|amig[oa]|av[oóô]|tia|tio"
                          r"|prim[oa]|chefe|colega|cachorr[oa]|gat[oa])(?:\s+(?i:se chama|chamad[oa]))?\s+"
                          r"([A-ZÀ-Ý][a-zà-ÿ]+)\b")
+_MEU = re.compile(r"\b(?:meu|minha|no meu|na minha|do meu|da minha) (projeto|jogo|livro|app|aplicativo|canal|empresa"
+                  r"|banda|serie|site|mod)\b")
 _CONECTORES_FIM = {"of", "the", "and", "de", "da", "do", "dos", "das", "e"}
+
+
+def _limpar(nome: str) -> str:
+    """Tira o conector do fim ("Kingdom of" -> "Kingdom") e a pontuação."""
+    palavras = nome.split()
+    while palavras and palavras[-1].lower() in _CONECTORES_FIM:
+        palavras.pop()
+    return " ".join(palavras).strip(".,;:!?")
 
 
 def entidades_de(texto: str, conhecidas=()) -> list[str]:
     """Projetos e pessoas citados pelo nome; também os nomes que já conhece e aparecem no texto."""
-    achadas = []
-    for m in [*_ENT_COISA.finditer(texto), *_ENT_PESSOA.finditer(texto)]:
-        palavras = m.group(1).split()
-        while palavras and palavras[-1].lower() in _CONECTORES_FIM:
-            palavras.pop()
-        if palavras:
-            achadas.append(" ".join(palavras).strip(".,;:!?"))
+    achadas = [n for m in [*_ENT_COISA.finditer(texto), *_ENT_PESSOA.finditer(texto)] if (n := _limpar(m.group(1)))]
     t = f" {normalizar(texto)} "
     achadas += [e for e in conhecidas if f" {normalizar(e)} " in t]
     return list({normalizar(e): e for e in reversed(achadas) if e}.values())[::-1]
@@ -131,14 +135,24 @@ def _e_nome(texto: str) -> bool:
 
 # Contradição: gosto que virou desgosto; atributo de valor único ("eu moro em ...").
 _GOSTA = re.compile(r"\b(?:gost\w*|ador\w*|amo|curt\w*|prefir\w*|prefer\w*)\b")
-_DESGOSTA = re.compile(r"\b(?:odei\w*|odeio|detest\w*|nao (?:gost|curt|suport)\w*)\b")
-_UNICO = re.compile(r"^(?:eu )?(?:(moro|trabalho|estudo|nasci)\b|(tenho \d+ anos)|(?:o )?(meu aniversario|minha idade)\b)")
+_DESGOSTA = re.compile(r"\b(?:odi\w*|odei\w*|detest\w*|nao (?:gost|curt|suport)\w*|enjoei\w*)\b")
+# Atributo de valor único: a chave diz qual ("me mudei pra X" troca "eu moro em Y").
+_UNICO = (("moro", re.compile(r"^(?:eu )?(?:moro|vivo|me mudei|mudei)\b")),
+          ("trabalho", re.compile(r"^(?:eu )?trabalho (?:na|no|em|de|como)\b")),
+          ("estudo", re.compile(r"^(?:eu )?estudo (?:na|no|em)\b")),
+          ("idade", re.compile(r"^(?:eu )?tenho \d+ anos|^(?:a )?minha idade\b")),
+          ("aniversario", re.compile(r"^(?:o )?meu aniversario\b|^(?:eu )?faco aniversario\b")),
+          ("nasci", re.compile(r"^(?:eu )?nasci\b")))
 _SUFIXO = re.compile(r" \(vale até \d\d/\d\d\)$")
 
 
 def _raizes(texto: str) -> set[str]:
     """Palavras de conteúdo cortadas em 4 letras ("gosto" ~ "gosta"), para achar a lembrança numa resposta."""
     return {p[:4] for p in _palavras(texto)}
+
+
+def _chave_unica(t: str) -> str:
+    return next((chave for chave, r in _UNICO if r.search(t)), "")
 
 
 def _polaridade(t: str) -> int:
@@ -158,7 +172,7 @@ class Memoria:
         self.pausada_ate = ""
         self.sugestoes = {"dia": "", "n": 0}
         self.removido_por_limite: str | None = None
-        self._uso: tuple[list[str], str] = ([], "")  # o que foi ao cérebro no último pedido e a resposta
+        self._uso: tuple[list[str], str, str] = ([], "", "")  # o que foi ao cérebro, a resposta e a pergunta
         self._trava = threading.Lock()
         if arquivo and arquivo.exists():
             try:
@@ -378,6 +392,13 @@ class Memoria:
         """Todas as lembranças dos projetos e pessoas citados pelo nome (comparação exata, sem acento)."""
         t = f" {normalizar(pergunta)} "
         citadas = {n for n in {_norm(e) for f in self.fatos for e in f["entidades"]} if f" {n} " in t}
+        tipos = _MEU.findall(t)
+        if not citadas and tipos:  # "meu jogo", sem o nome: o último projeto desse tipo (senão, o último)
+            achados = [(_norm(m.group(0)).split()[0], _norm(_limpar(m.group(1)))) for f in self.fatos
+                       for m in _ENT_COISA.finditer(f["texto"])]
+            mesmo = [nome for tipo, nome in achados if tipo in tipos]
+            if mesmo or achados:
+                citadas.add((mesmo or [nome for _, nome in achados])[-1])
         if not citadas:
             return []
         return [f for f in self.fatos if citadas & {_norm(e) for e in f["entidades"]}][-POR_ENTIDADE:]
@@ -436,6 +457,22 @@ class Memoria:
         with self._trava:
             return any(_inteiras(f["texto"]) == alvo for f in self.fatos)
 
+    @staticmethod
+    def sem_validade(texto: str) -> str:
+        """Tira o "(vale até 13/12)" que o cérebro às vezes copia da lembrança."""
+        return _SUFIXO.sub("", texto.strip().rstrip("."))
+
+    def ja_sabe(self, texto: str) -> bool:
+        """A sugestão já está guardada, igual ou quase (2/3 das palavras numa lembrança só)."""
+        texto = self.sem_validade(texto)
+        if self.quase_igual(texto):
+            return True
+        novas = _palavras(texto)
+        if len(novas) < 3:
+            return False
+        with self._trava:
+            return any(len(novas & _palavras(f["texto"])) * 3 >= len(novas) * 2 for f in self.fatos)
+
     def conflito(self, novo: str) -> str | None:
         """Lembrança que a nova contradiz (a mais recente), ou None.
 
@@ -454,8 +491,8 @@ class Memoria:
                 p1, p2 = _polaridade(ft), _polaridade(t)
                 if p1 and p2 and p1 != p2 and _sem_gosto(ft) & _sem_gosto(t):
                     return f["texto"]
-                u1, u2 = _UNICO.match(ft), _UNICO.match(t)
-                if u1 and u2 and [g for g in u1.groups() if g][0].split()[0] == [g for g in u2.groups() if g][0].split()[0]:
+                chave = _chave_unica(t)
+                if chave and chave == _chave_unica(ft):
                     return f["texto"]
                 comuns = ents & {normalizar(e) for e in f["entidades"]}
                 if comuns:
@@ -467,13 +504,14 @@ class Memoria:
 
     # ----- de onde veio -----
 
-    def anotar_uso(self, enviadas: list[str], resposta: str) -> None:
+    def anotar_uso(self, enviadas: list[str], resposta: str, pergunta: str = "") -> None:
         """O que foi ao cérebro no último pedido e o que ele respondeu ("de onde você tirou isso?")."""
-        self._uso = ([_SUFIXO.sub("", t) for t in enviadas], resposta or "")
+        self._uso = ([_SUFIXO.sub("", t) for t in enviadas], resposta or "", pergunta or "")
 
     def usadas_na_resposta(self) -> list[dict]:
         """Lembranças enviadas que aparecem na última resposta (cópias), da que mais aparece para a que menos."""
-        enviadas, resposta = self._uso
+        enviadas, resposta, pergunta = self._uso
+        ditos = {_norm(p.strip(".,;:!?")) for p in pergunta.split()}  # nome que você disse não veio da memória
         r = _raizes(resposta)
         notas = []
         with self._trava:
@@ -482,6 +520,10 @@ class Memoria:
                     continue
                 raizes = _raizes(f["texto"])
                 comuns = len(raizes & r)
+                # Nome próprio da lembrança ("Morvain") na resposta também conta.
+                proprio = {_norm(p.strip(".,;:!?")) for p in f["texto"].split()[1:] if p[:1].isupper()}
+                if (proprio - ditos) & {_norm(p.strip(".,;:!?")) for p in resposta.split()}:
+                    comuns += 2
                 if comuns >= 2 or (comuns and comuns / len(raizes) >= 0.5):
                     notas.append((comuns / len(raizes), dict(f)))
         return [f for _, f in sorted(notas, key=lambda x: -x[0])]
