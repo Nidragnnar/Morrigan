@@ -119,7 +119,8 @@ A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 ## Privacidade
 
 Ficam no seu PC: o reconhecimento de fala (Whisper), a voz (Piper ou Kokoro), o cérebro (Ollama),
-a memória, os lembretes, o histórico de conversas e o registro.
+a busca por significado na memória (embeddings no Ollama), a memória, os lembretes, o histórico de
+conversas e o registro. Baixar o modelo de embeddings (`ollama pull`) é a única vez que ele usa a internet.
 
 Vai para a internet **só quando você pede**:
 
@@ -314,7 +315,13 @@ estou de folga") ganham uma validade, vencem sozinhas e não contam no limite (a
 
 Para cada pergunta, o cérebro recebe o seu nome, **todas** as lembranças do projeto ou pessoa citado
 (até 15; "meu jogo", sem o nome, vale o último projeto), as 8 com mais palavras em comum e as 2 mais
-recentes (busca por palavras, até ~4 ms com 350 lembranças, sem baixar nada). O cérebro principal pode
+recentes (busca por palavras, até ~4 ms com 350 lembranças). Com a **busca por significado** ligada
+(`[memoria] embeddings`, padrão `qwen3-embedding:0.6b`), entram também até 4 lembranças parecidas no
+sentido: "o que eu dou de comer pro meu bichinho?" acha "tenho um gato chamado Thor". O modelo (~640 MB,
+`ollama pull qwen3-embedding:0.6b`) roda no processador, fica ~1,2 GB na RAM enquanto você conversa
+(30 min) e leva ~60 ms por pergunta (o primeiro uso, ~1 s); os vetores ficam em `memoria.json.vetores`.
+Medido com 100 lembranças falsas: 20 de 20 perguntas ditas com outras palavras (só palavras: 4 de 20).
+Sem o modelo, com o Ollama parado ou no modo jogo, a busca é só por palavras, sem aviso. O cérebro principal pode
 sugerir uma lembrança no próprio JSON da resposta (campo `lembrar`); a Morrigan só guarda depois do seu
 "sim" e não oferece o que já sabe. Se a lembrança nova contradiz uma antiga ("eu moro em Toledo" →
 "me mudei pra Curitiba"; "gosto de café" → "odeio café"), ela pergunta "Troco, ou guardo as duas?" e

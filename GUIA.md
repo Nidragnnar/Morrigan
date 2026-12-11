@@ -126,6 +126,11 @@ algo novo contradiz o que ela sabe ("me mudei pra Curitiba" e ela lembra que voc
 pergunta: "Antes você disse que mora em Toledo. Troco por: se mudou pra Curitiba, ou guardo as duas?".
 Responda "troca", "as duas" ou "não". "De onde você tirou isso?" diz quando e como você contou.
 
+Ela também acha lembranças pelo **sentido**, não só pelas palavras: se você contou "tenho um gato
+chamado Thor" e pergunta "o que eu dou de comer pro meu bichinho?", ela lembra do Thor. Para isso
+precisa de um modelo extra no Ollama (cerca de 640 MB), baixado uma vez com `ollama pull
+qwen3-embedding:0.6b` num terminal. Sem ele, tudo funciona igual, só pelas palavras.
+
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
 forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir
 (até 7 dias de atraso). Os repetidos não avisam atrasado: só passam para a próxima vez.
