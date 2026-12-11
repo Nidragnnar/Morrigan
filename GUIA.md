@@ -247,6 +247,8 @@ passos, um por linha. Embaixo de cada passo ela já diz se entende ("Não entend
 confirmação por voz antes de começar a rotina"); um passo que ela não entende não deixa salvar. Vale
 na hora, sem reiniciar. "Editar" e "Apagar" (clique duas vezes) ficam ao lado de cada rotina; apagar
 uma das prontas só a esconde de você.
+O nome não pode ser um comando que ela já entende ("bom dia", "para", "volume em 30"), porque a rotina
+passaria na frente dele, nem parecido com outra rotina pela voz ("meu modo trabalho" e "modo trabalho").
 
 Também dá para escrever à mão no `config.local.toml` (crie se não existir, na pasta da Morrigan):
 
