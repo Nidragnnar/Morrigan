@@ -382,3 +382,26 @@ def test_app_nao_oferece_o_que_ja_sabe(tmp_path):
     m.processar("o que faço essa semana?")
     m._oferecer_lembranca()
     assert not any("guarde" in f for f in m.voz.falas) and len(m.executor.memoria.textos()) == 1
+
+
+@pytest.mark.parametrize("sugestao", [None, {"texto": "Eu gosto de café sem açúcar", "assunto": "preferencias"}])
+def test_frase_que_contradiz_vira_pergunta_mesmo_sem_o_cerebro(tmp_path, sugestao):
+    from falsos import CerebroFalso, montar_morrigan
+    cerebro = CerebroFalso([(None, "Entendo.")])
+    if sugestao:
+        cerebro.sugestoes["comecei a odiar café sem açúcar"] = sugestao  # o modelo sugeriu a antiga de volta
+    m = montar_morrigan(Config(), tmp_path, cerebro=cerebro, respostas_usuario=["sim"])
+    m.executor.memoria.adicionar("Eu gosto de café sem açúcar")
+    m.processar("comecei a odiar café sem açúcar")
+    m._oferecer_lembranca()
+    assert any("Troco" in f for f in m.voz.falas)
+    assert m.executor.memoria.textos() == ["Comecei a odiar café sem açúcar"]
+
+
+def test_pergunta_nao_vira_sugestao(tmp_path):
+    from falsos import CerebroFalso, montar_morrigan
+    m = montar_morrigan(Config(), tmp_path, cerebro=CerebroFalso([(None, "Mora sim.")]), respostas_usuario=["sim"])
+    m.executor.memoria.adicionar("Eu moro em Toledo")
+    m.processar("eu moro em Curitiba?")
+    m._oferecer_lembranca()
+    assert m.executor.memoria.textos() == ["Eu moro em Toledo"]

@@ -21,7 +21,7 @@ from .contexto import resolver
 from .ouvido import alucinacao
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .habilidades.base import Evento
-from .memoria import sensivel
+from .memoria import assunto_de, sensivel
 from .texto import normalizar, ordem_de_parar, parece_eco, segunda_pessoa  # noqa: F401 (reexportado)
 from .executor import (  # noqa: F401
     DIAS, MESES, SIM, SITES, Encerrar, Executor, data_falada, duracao_falada, hora_falada,
@@ -552,8 +552,10 @@ class Morrigan:
             conversa = cmd is None
             if getattr(self.cerebro, "nova_sessao", False):
                 self._sugeriu_nesta_sessao = False  # 30 min sem falar: sessão nova
-            if conversa and getattr(self.cerebro, "sugestao", None):  # perguntada no fim da conversa
-                self._sugestao_pendente = {**self.cerebro.sugestao, "frase": frase}
+            if conversa:  # sugestão perguntada no fim da conversa
+                sugestao = self._sugestao_da_conversa(frase, getattr(self.cerebro, "sugestao", None))
+                if sugestao:
+                    self._sugestao_pendente = {**sugestao, "frase": frase}
             self.executor.memoria.anotar_uso(getattr(self, "_fatos_turno", []), resposta, frase)
             if ja_falou:  # a conversa já foi falada enquanto o cérebro escrevia
                 self.ultima_fala = resposta
@@ -665,6 +667,17 @@ class Morrigan:
         if conversa:  # terminou em conversa (não em comando): hora de oferecer a lembrança
             self._oferecer_lembranca()
         self._sugestao_pendente = None
+
+    def _sugestao_da_conversa(self, frase: str, sugestao: dict | None) -> dict | None:
+        """A do cérebro; mas se a sua frase contradiz uma lembrança e o modelo não sugeriu nada novo, a sua frase
+        (o 8B às vezes sugere a lembrança antiga de volta)."""
+        mem = self.executor.memoria
+        if sugestao and not mem.ja_sabe(sugestao["texto"]):
+            return sugestao
+        if frase.strip().endswith("?") or mem.conflito(frase) is None:
+            return sugestao
+        texto = frase.strip().rstrip(".!")
+        return {"texto": texto[:1].upper() + texto[1:], "assunto": assunto_de(texto)}
 
     def _oferecer_lembranca(self) -> None:
         """'Quer que eu guarde que ...?' — só com o seu "sim" ela guarda (E3)."""
