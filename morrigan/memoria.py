@@ -480,7 +480,7 @@ class Memoria:
         if self.semantica is None or not fatos:
             return []
         try:
-            textos = self.semantica.parecidas(pergunta, [f["texto"] for f in fatos], n=4)
+            textos = self.semantica.parecidas(pergunta, [f["texto"] for f in fatos])
         except Exception as e:
             log.warning("busca por significado falhou (%s); só palavras.", e)
             return []

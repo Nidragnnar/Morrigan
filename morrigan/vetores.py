@@ -11,6 +11,7 @@ import base64
 import json
 import logging
 import math
+import statistics
 import threading
 import time
 from array import array
@@ -19,12 +20,16 @@ from typing import Callable
 
 import httpx
 
+from .memoria import _palavras
+
 log = logging.getLogger(__name__)
 
 MANTER = "30m"           # o modelo fica carregado (~1,2 GB de RAM) enquanto você conversa
 TEMPO_LIMITE = 1.5       # s por pergunta (carregar frio levou 0,9 s; quente, 70 ms)
-MINIMO = 0.35            # nota mínima (medido: certas a partir de 0,38; sem relação até 0,58: filtra pouco, e tudo bem)
-LOTE = 32
+MINIMO = 0.40            # nota mínima, e também acima da média + DESVIOS (medido: notas sem relação chegam a 0,6)
+DESVIOS = 1.5            # corte relativo: 15 de 20 certas e 0,4 lembrança a mais por frase de conversa sem relação
+POUCAS = 8               # abaixo disso, sem corte relativo
+LOTE = 8                 # pequeno: uma pergunta não espera muito atrás do cálculo
 ESPERA_SEM_MODELO = 600  # s sem tentar de novo quando o modelo não foi baixado
 ESPERA_FALHA = 30        # s sem tentar depois de o Ollama não responder
 
@@ -58,6 +63,9 @@ class Vetores:
         self._vetores: dict[str, list[float]] = {}
         self._trava = threading.Lock()
         self._calculando = False
+        self._alvo: list[str] = []   # as lembranças de agora (o cálculo em andamento segue esta lista)
+        self._pendente = False
+        self._carregado = False      # o modelo está na RAM do Ollama (para descarregar no modo jogo)
         self._parado_ate = 0.0
         self._ler()
 
@@ -69,7 +77,9 @@ class Vetores:
         try:
             d = json.loads(self.arquivo.read_text(encoding="utf-8"))
             if d.get("modelo") == self.modelo:
-                self._vetores = {str(t): _decodificar(v) for t, v in d.get("vetores", {}).items()}
+                vetores = {str(t): _decodificar(v) for t, v in d.get("vetores", {}).items()}
+                if len({len(v) for v in vetores.values()}) <= 1:  # tamanhos diferentes: veio de outro modelo
+                    self._vetores = vetores
         except Exception as e:
             log.warning("vetores da memória ilegíveis (%s); recalculo.", e)
             self._vetores = {}
@@ -78,6 +88,9 @@ class Vetores:
         if not self.arquivo:
             return
         try:
+            if not self._vetores:  # sem lembranças: nenhum texto fica no disco
+                self.arquivo.unlink(missing_ok=True)
+                return
             tmp = self.arquivo.with_name(self.arquivo.name + ".tmp")
             tmp.write_text(json.dumps({"modelo": self.modelo, "vetores": {t: _codificar(v) for t, v in
                                                                            self._vetores.items()}}), encoding="utf-8")
@@ -88,21 +101,39 @@ class Vetores:
     # ----- Ollama -----
 
     def _disponivel(self) -> bool:
-        return bool(self.modelo) and self.relogio() >= self._parado_ate and not self.pausado()
+        if not self.modelo:
+            return False
+        if self.pausado():
+            if self._carregado:  # modo jogo: devolve a RAM agora (não espera os 30 min)
+                self._carregado = False
+                self._chamar_fundo(self._descarregar)
+            return False
+        return self.relogio() >= self._parado_ate
+
+    def _descarregar(self) -> None:
+        try:
+            self.http.post("/api/embed", json={"model": self.modelo, "input": [], "keep_alive": 0}, timeout=5)
+        except Exception as e:
+            log.info("não consegui descarregar o modelo de embeddings (%s).", e)
 
     def _pedir(self, textos: list[str], tempo_limite: float | None = None) -> list[list[float]] | None:
         try:
             r = self.http.post("/api/embed", json={"model": self.modelo, "input": textos, "keep_alive": MANTER,
                                                    "options": {"num_gpu": 0}},
-                               timeout=tempo_limite or 60)
+                               timeout=httpx.Timeout(tempo_limite or 60, connect=0.5))
             if r.status_code == 404:
                 log.info("modelo de embeddings %s não está no Ollama; memória só por palavras.", self.modelo)
                 self._parado_ate = self.relogio() + ESPERA_SEM_MODELO
                 return None
             r.raise_for_status()
-            return [_normalizado(v) for v in r.json()["embeddings"]]
+            vetores = [_normalizado([float(x) for x in v]) for v in r.json()["embeddings"]]
+            if len(vetores) != len(textos) or len({len(v) for v in vetores}) > 1:
+                raise ValueError(f"{len(vetores)} vetores para {len(textos)} textos")
+            self._carregado = True
+            return vetores
         except httpx.TimeoutException:
-            log.info("embeddings demoraram mais de %.1fs; desta vez só palavras.", tempo_limite or 60)
+            log.info("embeddings demoraram mais de %.1fs; só palavras por %ds.", tempo_limite or 60, ESPERA_FALHA)
+            self._parado_ate = self.relogio() + ESPERA_FALHA  # Ollama parado ou travado: não paga a espera toda vez
             return None
         except Exception as e:
             log.info("embeddings indisponíveis (%s); só palavras por %ds.", e, ESPERA_FALHA)
@@ -111,54 +142,82 @@ class Vetores:
 
     # ----- uso -----
 
+    def _chamar_fundo(self, f: Callable[[], None]) -> bool:
+        try:
+            self.em_fundo(f)
+            return True
+        except Exception as e:
+            log.warning("vetores: não consegui rodar em segundo plano (%s).", e)
+            return False
+
     def preparar(self, textos: list[str]) -> None:
-        """Calcula (em segundo plano) os vetores que faltam e esquece os de lembranças apagadas."""
+        """Esquece na hora (e no disco) os vetores de lembranças apagadas; calcula em segundo plano os que faltam."""
         if not self.modelo:
             return
         textos = list(dict.fromkeys(textos))
         with self._trava:
+            self._alvo = textos
+            fora = set(self._vetores) - set(textos)
+            for t in fora:
+                del self._vetores[t]
+            if fora:
+                self._salvar()  # "esquece tudo": nenhum texto apagado fica em memoria.json.vetores
             if self._calculando:
+                self._pendente = True  # o cálculo em andamento repete com a lista nova
+                return
+            if all(t in self._vetores for t in textos):
                 return
             self._calculando = True
-        self.em_fundo(lambda: self._calcular(textos))
-
-    def _calcular(self, textos: list[str]) -> None:
-        try:
+        if not self._chamar_fundo(self._calcular):
             with self._trava:
-                mudou = set(self._vetores) - set(textos)
-                for t in mudou:
-                    del self._vetores[t]
-                faltam = [t for t in textos if t not in self._vetores]
-            for i in range(0, len(faltam), LOTE):
-                if not self._disponivel():
-                    break
-                lote = faltam[i:i + LOTE]
-                vetores = self._pedir(lote)
-                if vetores is None:
-                    break
+                self._calculando = False
+
+    def _calcular(self) -> None:
+        try:
+            while True:
                 with self._trava:
-                    self._vetores.update(zip(lote, vetores))
-                mudou = True
-            if mudou:
+                    self._pendente = False
+                    faltam = [t for t in self._alvo if t not in self._vetores]
+                mudou = False
+                for i in range(0, len(faltam), LOTE):
+                    if not self._disponivel():
+                        break
+                    lote = faltam[i:i + LOTE]
+                    vetores = self._pedir(lote)
+                    if vetores is None:
+                        break
+                    with self._trava:
+                        vale = set(self._alvo)  # apagada enquanto calculava: não volta
+                        self._vetores.update((t, v) for t, v in zip(lote, vetores) if t in vale)
+                    mudou = True
                 with self._trava:
-                    self._salvar()
+                    if mudou:
+                        self._salvar()
+                    if not self._pendente:
+                        return
         finally:
             with self._trava:
                 self._calculando = False
 
     def parecidas(self, pergunta: str, textos: list[str], n: int = 3, minimo: float = MINIMO) -> list[str]:
         """As lembranças (dentre textos) mais parecidas com a pergunta no sentido, da mais para a menos."""
-        if not self._disponivel() or not textos:
-            return []
+        if not textos or len(pergunta.split()) < 2 or not _palavras(pergunta) or not self._disponivel():
+            return []  # "oi", "obrigado": nada a buscar
         with self._trava:
+            calculando = self._calculando
             conhecidos = {t: self._vetores[t] for t in textos if t in self._vetores}
-        faltam = len(conhecidos) < len(set(textos))
-        notas = []
-        if conhecidos:
-            vp = self._pedir([pergunta], TEMPO_LIMITE)
-            if vp is not None:
-                notas = sorted(((sum(a * b for a, b in zip(vp[0], v)), t) for t, v in conhecidos.items()),
-                               reverse=True)
-        if faltam:
-            self.preparar(textos)  # a lembrança nova entra na próxima pergunta
-        return [t for nota, t in notas[:n] if nota >= minimo]
+        if len(conhecidos) < len(set(textos)):
+            self.preparar(textos)  # a lembrança nova entra numa próxima pergunta
+        if calculando or not conhecidos:
+            return []  # o Ollama atende um pedido por vez: não espera atrás do cálculo
+        vp = self._pedir([pergunta], TEMPO_LIMITE)
+        if vp is None:
+            return []
+        notas = [(sum(a * b for a, b in zip(vp[0], v)), t) for t, v in conhecidos.items() if len(v) == len(vp[0])]
+        if not notas:
+            return []
+        valores = [x for x, _ in notas]
+        corte = minimo
+        if len(valores) >= POUCAS:  # com poucas lembranças a média não diz nada: só a nota mínima
+            corte = max(minimo, statistics.fmean(valores) + DESVIOS * statistics.pstdev(valores))
+        return [t for nota, t in sorted(notas, reverse=True)[:n] if nota >= corte - 1e-9]

@@ -67,13 +67,13 @@ def test_nota_minima_e_limite(tmp_path):
     v, _ = _vetores(tmp_path)
     v.preparar(FATOS)
     assert v.parecidas("qual a capital da França?", FATOS) == []
-    assert len(v.parecidas("gato carro violão café", FATOS, n=2)) == 2
+    assert v.parecidas("meu gato bichinho", FATOS, n=1) == ["Eu tenho um gato chamado Thor"]
 
 
 def test_so_processador_e_mantem_carregado(tmp_path):
     v, ollama = _vetores(tmp_path)
     v.preparar(FATOS)
-    v.parecidas("gato", FATOS)
+    v.parecidas("meu gato", FATOS)
     assert all(c["options"]["num_gpu"] == 0 and c["keep_alive"] == "30m" for c in ollama.chamadas)
     assert all(c["model"] == "qwen3-embedding:0.6b" for c in ollama.chamadas)
 
@@ -87,7 +87,7 @@ def test_guarda_os_vetores_e_nao_recalcula(tmp_path):
     v2, ollama2 = _vetores(tmp_path)
     v2.preparar(FATOS)
     assert ollama2.chamadas == []  # leu do arquivo
-    assert v2.parecidas("gato", FATOS)[0] == "Eu tenho um gato chamado Thor"
+    assert v2.parecidas("meu gato", FATOS)[0] == "Eu tenho um gato chamado Thor"
 
 
 def test_esquece_vetor_de_lembranca_apagada(tmp_path):
@@ -121,18 +121,18 @@ def test_lembranca_nova_ganha_vetor_depois(tmp_path):
 def test_sem_modelo_ou_ollama_parado_so_palavras(tmp_path, falha):
     v, _ = _vetores(tmp_path, OllamaFalso(falhar=falha))
     v.preparar(FATOS)
-    assert v.parecidas("gato", FATOS) == []
+    assert v.parecidas("meu gato", FATOS) == []
 
 
 def test_sem_modelo_para_de_tentar_por_um_tempo(tmp_path):
     agora = [0.0]
     v, ollama = _vetores(tmp_path, OllamaFalso(falhar="sem_modelo"), relogio=lambda: agora[0])
-    v.parecidas("gato", FATOS)
+    v.parecidas("meu gato", FATOS)
     n = len(ollama.chamadas)
-    v.parecidas("gato", FATOS)
+    v.parecidas("meu gato", FATOS)
     assert len(ollama.chamadas) == n
     agora[0] = 601
-    v.parecidas("gato", FATOS)
+    v.parecidas("meu gato", FATOS)
     assert len(ollama.chamadas) > n
 
 
@@ -140,20 +140,20 @@ def test_lento_nao_trava(tmp_path):
     v, _ = _vetores(tmp_path)
     v.preparar(FATOS)
     v.http = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(OllamaFalso(demora=1)))
-    assert v.parecidas("gato", FATOS) == []
+    assert v.parecidas("meu gato", FATOS) == []
 
 
 def test_desligado_no_jogo(tmp_path):
     v, ollama = _vetores(tmp_path, pausado=lambda: True)
     v.preparar(FATOS)
-    assert v.parecidas("gato", FATOS) == [] and ollama.chamadas == []
+    assert v.parecidas("meu gato", FATOS) == [] and ollama.chamadas == []
 
 
 def test_arquivo_ruim_recomeca(tmp_path):
     (tmp_path / "memoria.json.vetores").write_text("{lixo", encoding="utf-8")
     v, _ = _vetores(tmp_path)
     v.preparar(FATOS)
-    assert v.parecidas("gato", FATOS)[0] == "Eu tenho um gato chamado Thor"
+    assert v.parecidas("meu gato", FATOS)[0] == "Eu tenho um gato chamado Thor"
 
 
 # ----- na memória -----
@@ -227,3 +227,134 @@ def test_app_liga_os_vetores_so_com_o_config(tmp_path):
     assert v is not None and v.modelo == "qwen3-embedding:0.6b"
     m.jogo = type("J", (), {"jogando": True})()
     assert v.pausado()
+
+
+# ----- achados da revisão -----
+
+class FundoGuardado:
+    """Segundo plano que só roda quando o teste manda (simula um cálculo em andamento)."""
+    def __init__(self):
+        self.fila = []
+
+    def __call__(self, f):
+        self.fila.append(f)
+
+    def rodar(self):
+        while self.fila:
+            self.fila.pop(0)()
+
+
+def test_esquecer_tira_os_textos_do_disco_na_hora(tmp_path):
+    fundo = FundoGuardado()
+    v, _ = _vetores(tmp_path)
+    v.em_fundo = fundo
+    v.preparar(FATOS)
+    fundo.rodar()
+    v.preparar(FATOS + ["Eu jogo Elden Ring"])  # cálculo em andamento (ainda na fila)
+    v.preparar([])                               # "esquece tudo"
+    assert not (tmp_path / "memoria.json.vetores").exists()
+    fundo.rodar()                                # o cálculo antigo termina depois
+    arq = tmp_path / "memoria.json.vetores"
+    assert not arq.exists() or json.loads(arq.read_text(encoding="utf-8"))["vetores"] == {}
+    assert v._vetores == {}
+
+
+def test_apagar_uma_durante_o_calculo(tmp_path):
+    fundo = FundoGuardado()
+    v, _ = _vetores(tmp_path)
+    v.em_fundo = fundo
+    v.preparar(FATOS)
+    v.preparar(FATOS[1:])
+    fundo.rodar()
+    dados = json.loads((tmp_path / "memoria.json.vetores").read_text(encoding="utf-8"))
+    assert FATOS[0] not in dados["vetores"] and set(dados["vetores"]) == set(FATOS[1:])
+
+
+def test_tempo_esgotado_tambem_espera(tmp_path):
+    agora = [0.0]
+    v, _ = _vetores(tmp_path, relogio=lambda: agora[0])
+    v.preparar(FATOS)
+    lento = OllamaFalso(demora=1)
+    v.http = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(lento))
+    v.parecidas("gato carro", FATOS)
+    v.parecidas("gato carro", FATOS)
+    assert len(lento.chamadas) == 1  # a segunda nem tentou
+
+
+def test_durante_o_calculo_so_palavras(tmp_path):
+    fundo = FundoGuardado()
+    v, ollama = _vetores(tmp_path)
+    v.em_fundo = fundo
+    v.preparar(FATOS)
+    fundo.rodar()
+    v.preparar(FATOS + ["Eu jogo Elden Ring"])
+    n = len(ollama.chamadas)
+    assert v.parecidas("meu gato", FATOS) == [] and len(ollama.chamadas) == n
+
+
+def test_frase_de_uma_palavra_nao_usa(tmp_path):
+    v, ollama = _vetores(tmp_path)
+    v.preparar(FATOS)
+    n = len(ollama.chamadas)
+    assert v.parecidas("oi", FATOS) == [] and v.parecidas("obrigado!", FATOS) == []
+    assert len(ollama.chamadas) == n
+
+
+def test_corte_relativo_ignora_o_que_so_parece_um_pouco(tmp_path):
+    v, _ = _vetores(tmp_path)
+    muitos = FATOS + [f"Eu gosto de {x}" for x in ("cafe com leite", "cafe gelado", "cafe forte", "musica alta",
+                                                   "musica calma", "musica boa")]
+    v.preparar(muitos)
+    r = v.parecidas("meu bichinho de estimação", muitos)
+    assert r == ["Eu tenho um gato chamado Thor"]
+
+
+def test_resposta_vazia_espera(tmp_path):
+    agora = [0.0]
+
+    class Vazio(OllamaFalso):
+        def __call__(self, request):
+            self.chamadas.append(1)
+            return httpx.Response(200, json={"embeddings": []})
+    v, _ = _vetores(tmp_path, relogio=lambda: agora[0])
+    v._vetores = {"Eu tenho um gato chamado Thor": [1.0] + [0.0] * 9}
+    vazio = Vazio()
+    v.http = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(vazio))
+    assert v.parecidas("gato bichinho", ["Eu tenho um gato chamado Thor"]) == []
+    v.parecidas("gato bichinho", ["Eu tenho um gato chamado Thor"])
+    assert len(vazio.chamadas) == 1
+
+
+def test_dimensao_diferente_recalcula(tmp_path):
+    v, ollama = _vetores(tmp_path)
+    v.preparar(FATOS)
+    v._vetores[FATOS[0]] = [1.0, 0.0]  # de outro modelo com o mesmo nome
+    v._salvar()
+    v2, ollama2 = _vetores(tmp_path)
+    v2.preparar(FATOS)
+    assert all(len(x) == len(EIXOS) + 1 for x in v2._vetores.values())
+
+
+def test_fundo_que_falha_nao_trava_para_sempre(tmp_path):
+    v, _ = _vetores(tmp_path)
+
+    def quebra(f):
+        raise RuntimeError("sem thread")
+    v.em_fundo = quebra
+    v.preparar(FATOS)
+    v.em_fundo = lambda f: f()
+    v.preparar(FATOS)
+    assert set(v._vetores) == set(FATOS)
+
+
+def test_no_jogo_descarrega_o_modelo(tmp_path):
+    jogando = [False]
+    v, ollama = _vetores(tmp_path, pausado=lambda: jogando[0])
+    v.preparar(FATOS)
+    v.parecidas("gato carro", FATOS)
+    jogando[0] = True
+    v.parecidas("gato carro", FATOS)
+    assert ollama.chamadas[-1]["keep_alive"] == 0
+    n = len(ollama.chamadas)
+    v.parecidas("gato carro", FATOS)
+    assert len(ollama.chamadas) == n  # descarrega uma vez só
