@@ -68,6 +68,7 @@ class Config:
     instrucoes: str = ""  # pedidos seus sobre o jeito dela (vão para o cérebro)
     habilidades_desligadas: list[str] = field(default_factory=list)
     historico_gravar: bool = True
+    memoria_embeddings: str = ""  # modelo de busca por significado no Ollama ("" = só palavras)
     procurar_versao: bool = True  # avisa (só na tela) quando sai Release nova
 
 
@@ -237,6 +238,9 @@ def carregar(caminho: Path | None = None) -> Config:
     desligadas = h.get("desligadas", []) if isinstance(h, dict) else []
     c.habilidades_desligadas = [m for m in dict.fromkeys(map(str, desligadas if isinstance(desligadas, list) else []))
                                 if m in DESLIGAVEIS]
+    mem = d.get("memoria", {})
+    if isinstance(mem, dict):
+        c.memoria_embeddings = str(mem.get("embeddings", "") or "").strip()
     hist = d.get("historico", {})
     c.historico_gravar = _sim(hist.get("gravar", True)) if isinstance(hist, dict) else True
     atu = d.get("atualizacao", {})

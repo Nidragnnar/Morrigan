@@ -205,6 +205,7 @@ class Memoria:
         self.pausada_ate = ""
         self.sugestoes = {"dia": "", "n": 0}
         self.removido_por_limite: str | None = None
+        self.semantica = None  # busca por significado (vetores.Vetores), ligada pelo app
         self._uso: tuple[list[str], str, str] = ([], "", "")  # o que foi ao cérebro, a resposta e a pergunta
         self._trava = threading.Lock()
         if arquivo and arquivo.exists():
@@ -274,6 +275,11 @@ class Memoria:
         tmp = self.arquivo.with_suffix(".tmp")
         tmp.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(self.arquivo)
+        if self.semantica is not None:  # lembranças mudaram: os vetores acompanham (em segundo plano)
+            try:
+                self.semantica.preparar([f["texto"] for f in self.fatos])
+            except Exception as e:
+                log.warning("vetores da memória: %s", e)
 
     # ----- entidades e validade -----
 
@@ -465,8 +471,21 @@ class Memoria:
         saida = [f for f in fatos if _e_nome(f["texto"])] + entidade
         melhores = sorted((x for x in notas if x[0] >= 1), key=lambda x: (-x[0], -x[1]))[:n]
         saida += [f for _, _, f in melhores]
+        saida += self._por_sentido(pergunta, fatos)
         saida += fatos[-2:]
         return list(dict.fromkeys(self._para_cerebro(f) for f in saida))  # sem repetir, na ordem
+
+    def _por_sentido(self, pergunta: str, fatos: list[dict]) -> list[dict]:
+        """As mais parecidas no sentido ("bichinho" acha "gato"), se a busca por significado estiver ligada."""
+        if self.semantica is None or not fatos:
+            return []
+        try:
+            textos = self.semantica.parecidas(pergunta, [f["texto"] for f in fatos], n=4)
+        except Exception as e:
+            log.warning("busca por significado falhou (%s); só palavras.", e)
+            return []
+        por_texto = {f["texto"]: f for f in fatos}
+        return [por_texto[t] for t in textos if t in por_texto]
 
     def por_assunto(self, assunto: str) -> list[str]:
         with self._trava:

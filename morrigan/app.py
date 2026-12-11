@@ -113,6 +113,7 @@ class Morrigan:
                                     ao_mudar=lambda ligado, modelo: self._estado("esperando"),
                                     pode_aquecer=lambda: self.tem_cerebro)
         self.jogo.iniciar()
+        self._ligar_vetores(RAIZ / "memoria.json.vetores")  # busca por significado na memória (se configurada)
         # Computador: amostra processador e placa a cada 2 s ("por que o PC está lento?").
         from .maquina import Vigia as VigiaMaquina
         self.maquina = VigiaMaquina()
@@ -672,6 +673,16 @@ class Morrigan:
         if conversa:  # terminou em conversa (não em comando): hora de oferecer a lembrança
             self._oferecer_lembranca()
         self._sugestao_pendente = None
+
+    def _ligar_vetores(self, arquivo, em_fundo=None) -> None:
+        """Busca por significado: só com [memoria] embeddings; no modo jogo, pausa (só palavras)."""
+        if not self.cfg.memoria_embeddings:
+            return
+        from .vetores import Vetores
+        v = Vetores(self.cfg.memoria_embeddings, arquivo, base_url=self.cfg.ollama_url, em_fundo=em_fundo,
+                    pausado=lambda: bool(getattr(getattr(self, "jogo", None), "jogando", False)))
+        self.executor.memoria.semantica = v
+        v.preparar(self.executor.memoria.textos())
 
     def _sugestao_da_conversa(self, frase: str, sugestao: dict | None) -> dict | None:
         """A do cérebro; mas se a sua frase contradiz uma lembrança e o modelo não sugeriu nada novo, a sua frase

@@ -97,6 +97,12 @@ instrucoes = ""
 # memoria, contas, escrita, sistema, computador. O que já está marcado (lembretes) continua.
 desligadas = []
 
+[memoria]
+# Busca por significado: acha "tenho um gato" quando você pergunta do "bichinho". Precisa do modelo no
+# Ollama (ollama pull qwen3-embedding:0.6b, ~640 MB; roda no processador). Sem ele, busca por palavras.
+# Deixe "" para desligar.
+embeddings = "qwen3-embedding:0.6b"
+
 [historico]
 # Guarda as conversas dos últimos 30 dias em historico.jsonl (só no seu PC).
 gravar = true
