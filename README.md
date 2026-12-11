@@ -201,6 +201,15 @@ As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` 
 - **Interromper:** fale por cima dela: ela cala em ~0,5 s e o que você disse vira o próximo pedido
   ("para", "chega" só calam). Ctrl+Alt+M também cala. Desligado no modo jogo e no modo `atalho`;
   com caixa de som (sem fone), use `[ouvido] interromper_com_voz = false`.
+- **Com barulho (ventilador, música, ar-condicionado):** o detector de voz (Silero, que já vem com o
+  reconhecimento) ajuda o volume a perceber que você terminou. Medido com voz sintética e ruído gerado:
+  a fala termina ~0,3 a 0,4 s depois da voz em vez de ~11 s, e barulho sem voz nem vai ao reconhecimento
+  (antes, 4 reconhecimentos à toa por minuto). Em sala silenciosa, o corte é o mesmo de antes.
+  Para desligar: `[escuta] fim_pela_voz = false`.
+- **Menos ativação falsa:** "Morrigan" (ou "Morrigã", "Morrigão") sempre chama. As outras grafias da
+  config ("Morgan", "Moriga"...) e nomes só parecidos ("Morgana") só chamam com uma pausa depois do nome
+  ("Morgan, abre o Chrome") ou com um pedido que ela entende: "Morgana chegou atrasada" e "Morgan Freeman
+  é um ótimo ator" não a acordam mais. Se o reconhecimento estiver em dúvida, o nome parecido não vale.
 - **Bipes:** subindo = ouvindo · descendo = entendi · três bipes = timer ou lembrete.
 - **Ícone M** perto do relógio: a cor mostra o estado (azul esperando, verde ouvindo, amarelo pensando,
   roxo falando). O menu tem o painel, próximos lembretes, configuração, guia, registro, iniciar com
@@ -418,7 +427,8 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `teste_janelas.py` | trazer para a frente, maximizar, minimizar, fechar (não digita nada) |
 | `teste_extras.py` | clima, print, ícone, iniciar com o Windows, interromper a fala |
 | `teste_voz.py` | ponta a ponta sem microfone: a voz fala, o ouvido entende |
-| `testar_minha_voz.bat` | teste guiado com a **sua** voz: 21 frases, mede ativação, comando certo e tempo (não executa nada) |
+| `testar_minha_voz.bat` | teste guiado com a **sua** voz: 21 frases, mede ativação, comando certo e tempo (não executa nada); corta cada gravação dos dois jeitos (com o detector de voz e só pelo volume) para comparar |
+| `teste_fim_da_fala.py` | fim da fala com voz sintética e ruídos gerados (silêncio, ventilador, música): só volume x detector de voz |
 | `analisar_pausas.py` | usa as gravações do teste acima para sugerir o `silencio_fim` ideal para a sua voz |
 | `teste_ouvido.py` | compara modelos do Whisper (tempo e acerto) |
 | `teste_cerebro.py` | compara modelos do Ollama nas mesmas frases |

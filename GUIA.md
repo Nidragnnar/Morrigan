@@ -35,6 +35,10 @@ pergunta ("Quer mesmo desligar?"), o que você disse é a resposta.
 - Apertar **Ctrl+Alt+M enquanto ela fala** também faz ela calar.
 - Usa **caixa de som** em vez de fone? Desligue `[ouvido] interromper_com_voz` (veja Ajustes):
   com caixa, o microfone ouve a própria Morrigan e ela pode parar sozinha.
+
+**Com ventilador ou música ligados:** ela percebe que você terminou de falar mesmo com barulho, e o
+barulho sozinho não é tratado como fala. Para ela te chamar, diga "Morrigan" com uma pausa depois
+("Morrigan, abre o Chrome"): assim a TV falando "Morgana" ou "Morgan" não a acorda.
 **Bipes:** subindo = estou ouvindo; descendo = entendi, estou pensando; três bipes = timer ou lembrete.
 Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
