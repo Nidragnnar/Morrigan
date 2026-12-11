@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import estado, eventos, pc
 from .comandos import Comando, remover_ativacao
-from .roteador import corrigir_comando_do_cerebro, interpretar  # noqa: F401
+from .roteador import acordou, corrigir_comando_do_cerebro, interpretar  # noqa: F401
 from .config import RAIZ, Config, carregar
 from .contexto import resolver
 from .ouvido import alucinacao
@@ -55,7 +55,7 @@ _DECLARACAO = re.compile(r"(?!.*\b(?:qual|quais|como|onde|quando|quanto|quanta|p
 class Morrigan:
     def __init__(self, cfg: Config) -> None:
         from .cerebro import Cerebro
-        from .ouvido import Cortador, Microfone, Transcritor
+        from .ouvido import Cortador, Microfone, Transcritor, aquecer_detector, detector_da_config
         from .voz import Voz, alarme, bipe
 
         self.cfg = cfg
@@ -90,9 +90,12 @@ class Morrigan:
             self.apps = f_apps.result()
         # Numa pausa curta ela já começa a reconhecer; se a fala continuar, descarta.
         if cfg.antecipar_fala:
-            self.cortador = Cortador(cfg, ao_pausar=self._antecipar, ao_retomar=self.ouvido.descartar)
+            self.cortador = Cortador(cfg, ao_pausar=self._antecipar, ao_retomar=self.ouvido.descartar,
+                                     detector=detector_da_config(cfg))
         else:
-            self.cortador = Cortador(cfg)
+            self.cortador = Cortador(cfg, detector=detector_da_config(cfg))
+        if cfg.fim_pela_voz:  # o Silero carrega agora, não na primeira fala
+            threading.Thread(target=aquecer_detector, daemon=True, name="silero").start()
         log.info("carregada em %.1fs (%d programas)", time.monotonic() - t0, len(self.apps))
         self.cerebro = Cerebro(cfg, RAIZ / "conversa.json")
         self.tem_cerebro = self.cerebro.disponivel()
@@ -782,8 +785,10 @@ class Morrigan:
             if audio is None or modo == "atalho":
                 continue
             texto = self.ouvido.transcrever(audio)
-            chamou, resto = remover_ativacao(texto, self.cfg.palavras_ativacao)
-            log.info("fundo: %r (chamou=%s)", texto, chamou)
+            confianca = getattr(self.ouvido, "confianca", None)
+            chamou, resto = acordou(texto, self.cfg.palavras_ativacao, confianca)
+            log.info("fundo: %r (chamou=%s, confiança=%s)", texto, chamou,
+                     "?" if confianca is None else f"{confianca:.2f}")
             if not chamou:
                 continue
             if self.em_silencio():

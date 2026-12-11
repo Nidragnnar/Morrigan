@@ -67,6 +67,12 @@ class Comando:
 
 def remover_ativacao(texto: str, palavras: list[str]) -> tuple[bool, str]:
     """Diz se a frase começa chamando a Morrigan e devolve o resto (texto original)."""
+    chamou, resto, _ = ativacao(texto, palavras)
+    return chamou, resto
+
+
+def ativacao(texto: str, palavras: list[str]) -> tuple[bool, str, bool]:
+    """(chamou, resto, o nome veio escrito certo)."""
     n = normalizar(texto)
     # "Ei, Morrigan" costuma sair escrito "E Morrigan".
     sem_saudacao = re.sub(r"^(?:oi|ei|e|em|e ai|ola|hey|ok)\s+", "", n)
@@ -74,13 +80,13 @@ def remover_ativacao(texto: str, palavras: list[str]) -> tuple[bool, str]:
     for p in sorted(alvos, key=len, reverse=True):
         m = re.match(rf"^{re.escape(p)}\b\s*(.*)$", sem_saudacao)
         if m:
-            return True, _resto_original(texto, m.group(1).strip())
+            return True, _resto_original(texto, m.group(1).strip()), True
     # Tolerância: primeira palavra parecida com o nome ("morridao", "moriga").
     primeira, _, resto = sem_saudacao.partition(" ")
     if primeira.startswith("mo") and len(primeira) >= 6:
         if difflib.SequenceMatcher(None, primeira, "morrigan").ratio() >= 0.72:
-            return True, _resto_original(texto, resto.strip())
-    return False, texto.strip()
+            return True, _resto_original(texto, resto.strip()), False
+    return False, texto.strip(), False
 
 
 def _numero(t: str) -> int | None:

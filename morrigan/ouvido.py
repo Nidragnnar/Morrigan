@@ -153,6 +153,29 @@ class FonteArquivo:
         pass
 
 
+# Fim da fala pelo Silero (E6): um quadro é silêncio se o volume é baixo OU se o Silero diz que não é voz
+# (ventilador, música). Só termina mais cedo, nunca mais tarde. Roda só depois de o volume dizer "começou".
+SILENCIO_SILERO = 0.15  # abaixo disto, não é voz
+VOZ_SILERO = 0.5        # acima disto, é voz
+VOZ_MINIMA = 0.25       # s de voz (pelo Silero) para valer como fala; menos é ruído: nem vai ao Whisper
+
+
+def detector_da_config(cfg: Config) -> Callable[[], Callable[[np.ndarray], float]] | None:
+    """Fábrica de detectores (um por fala, com o próprio contexto) ou None (só volume)."""
+    return (lambda: DetectorVoz().prob) if cfg.fim_pela_voz else None
+
+
+def aquecer_detector() -> bool:
+    """Carrega o Silero (~0,2 s) na abertura, para não atrasar a primeira fala."""
+    try:
+        from faster_whisper.vad import get_vad_model
+        get_vad_model()
+        return True
+    except Exception as e:
+        log.warning("detector de voz não carregou (%s): fim da fala só pelo volume", e)
+        return False
+
+
 def _rms(q: np.ndarray) -> float:
     return float(np.sqrt(np.mean(q.astype(np.float32) ** 2))) if q.size else 0.0
 
@@ -161,8 +184,10 @@ class Cortador:
     """Separa as falas do ruído de fundo pelo volume."""
 
     def __init__(self, cfg: Config, ao_pausar: Callable[[np.ndarray], None] | None = None,
-                 ao_retomar: Callable[[], None] | None = None) -> None:
+                 ao_retomar: Callable[[], None] | None = None,
+                 detector: Callable[[], Callable[[np.ndarray], float]] | None = None) -> None:
         self.cfg = cfg
+        self.detector = detector  # Silero (E6); None = só volume
         self.ruido = 150.0  # estimativa do fundo, ajustada em tempo real
         self.ao_pausar = ao_pausar  # recebe o áudio até a pausa (float32)
         self.ao_retomar = ao_retomar  # você voltou a falar: o áudio da pausa não serve mais
@@ -232,6 +257,11 @@ class Cortador:
         # Quadros com voz; do pré-áudio só o fim (o da Vigia pode ter até 1 s, com o eco dela).
         voz = sum(1 for q in inicio[-10:] if _rms(q) >= self.limiar() * 0.7)
         maximo = int(15 * TAXA / QUADRO)
+        prob = self._novo_detector()
+        voz_silero = 0
+        for q in inicio:  # o pré-áudio aquece o contexto do Silero
+            p, prob = self._prob(prob, q)
+            voz_silero += p is not None and p >= VOZ_SILERO
         while True:
             if interromper is not None and interromper.is_set():
                 return self._sem_fala(avisado)
@@ -248,7 +278,10 @@ class Cortador:
                 continue
             fala.append(q)
             r = _rms(q)
-            silencio = silencio + 1 if r < self.limiar() * 0.7 else 0
+            p, prob = self._prob(prob, q)
+            voz_silero += p is not None and p >= VOZ_SILERO
+            calado = r < self.limiar() * 0.7 or (p is not None and p < SILENCIO_SILERO)
+            silencio = silencio + 1 if calado else 0
             voz += silencio == 0
             # Depois da pausa, até voz baixinha (acima do fundo) invalida o antecipado.
             if avisado and (silencio == 0 or r >= max(self.ruido * 1.5, self.limiar() * 0.35)):
@@ -260,7 +293,30 @@ class Cortador:
             if silencio >= fim_silencio or len(fala) >= maximo:
                 break
         audio = np.concatenate(fala).astype(np.float32) / 32768.0
+        if prob is not None and voz_silero * QUADRO < TAXA * VOZ_MINIMA:
+            log.info("som sem voz (%.2fs pelo Silero): ignorado", voz_silero * QUADRO / TAXA)
+            return self._sem_fala(avisado)
         return audio if audio.size > TAXA * 0.3 else self._sem_fala(avisado)
+
+    def _novo_detector(self) -> Callable[[np.ndarray], float] | None:
+        if self.detector is None:
+            return None
+        try:
+            return self.detector()
+        except Exception as e:
+            log.warning("detector de voz indisponível (%s): fim da fala só pelo volume", e)
+            return None
+
+    @staticmethod
+    def _prob(prob, q: np.ndarray) -> tuple[float | None, Callable | None]:
+        """Probabilidade de voz do quadro; se o detector falhar, desliga-o nesta fala (só volume)."""
+        if prob is None:
+            return None, None
+        try:
+            return prob(q), prob
+        except Exception as e:
+            log.warning("detector de voz falhou (%s): esta fala termina só pelo volume", e)
+            return None, None
 
 
 class DetectorVoz:
@@ -463,6 +519,7 @@ class Transcritor:
         self._antecipado: tuple[np.ndarray, object] | None = None
         self._ultimo = None  # o último antecipado mandado para a fila
         self.sem_fala: float | None = None  # chance de não haver fala no último reconhecido
+        self.confianca: float | None = None  # média do avg_logprob do Whisper (0 = certeza; -1 ou menos = dúvida)
 
     def antecipar(self, audio: np.ndarray) -> None:
         """Começa a reconhecer na pausa: se a fala acabar ali, o texto já está (quase) pronto."""
@@ -482,10 +539,10 @@ class Transcritor:
             velho[1].cancel()
 
     def transcrever(self, audio: np.ndarray) -> str:
-        texto, self.sem_fala = self._transcrever(audio)
+        texto, self.sem_fala, self.confianca = self._transcrever(audio)
         return texto
 
-    def _transcrever(self, audio: np.ndarray) -> tuple[str, float | None]:
+    def _transcrever(self, audio: np.ndarray) -> tuple[str, float | None, float | None]:
         with self._trava:
             antecipado, self._antecipado = self._antecipado, None
         if antecipado is not None:
@@ -500,7 +557,7 @@ class Transcritor:
                 futuro.cancel()
         return self._fila.submit(self._reconhecer, audio).result()
 
-    def _reconhecer(self, audio: np.ndarray) -> tuple[str, float | None]:
+    def _reconhecer(self, audio: np.ndarray) -> tuple[str, float | None, float | None]:
         segs, _ = self.modelo.transcribe(
             audio, language="pt", beam_size=3, condition_on_previous_text=False,
             initial_prompt=self.dica,
@@ -508,5 +565,7 @@ class Transcritor:
         )
         segs = list(segs)
         chances = [p for s in segs if (p := getattr(s, "no_speech_prob", None)) is not None]
+        logprobs = [p for s in segs if isinstance(p := getattr(s, "avg_logprob", None), (int, float))]
         # O trecho mais parecido com fala decide: um pedaço com voz basta para ser você.
-        return " ".join(s.text.strip() for s in segs).strip(), (min(chances) if chances else None)
+        return (" ".join(s.text.strip() for s in segs).strip(), (min(chances) if chances else None),
+                (sum(logprobs) / len(logprobs) if logprobs else None))

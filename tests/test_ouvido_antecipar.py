@@ -216,4 +216,4 @@ def test_app_liga_o_cortador_ao_transcritor():
     from pathlib import Path
     fonte = (Path(ouvido.__file__).parent / "app.py").read_text(encoding="utf-8")
     assert "if cfg.antecipar_fala:" in fonte
-    assert "Cortador(cfg, ao_pausar=self._antecipar, ao_retomar=self.ouvido.descartar)" in fonte
+    assert "Cortador(cfg, ao_pausar=self._antecipar, ao_retomar=self.ouvido.descartar," in fonte

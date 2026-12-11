@@ -6,7 +6,7 @@ import re
 from dataclasses import replace
 
 from . import habilidades
-from .comandos import Comando
+from .comandos import Comando, ativacao
 from .habilidades.base import PARAR, Etapa, Regra
 from .texto import normalizar, termo_da_frase, trecho_original
 
@@ -68,3 +68,26 @@ def corrigir_comando_do_cerebro(cmd: Comando | None, resposta: str, frase: str) 
     if cmd.acao == "calcular" and not re.search(r"\d", cmd.alvo):
         return None, resposta  # escolheu "calcular" sem a conta: fala a resposta do próprio cérebro
     return cmd, resposta
+
+
+# Confiança mínima do Whisper (avg_logprob) quando o nome veio só "parecido" ("Morigan"): abaixo disso,
+# provavelmente foi TV, música ou outra pessoa. O nome escrito certo sempre vale.
+CONFIANCA_MINIMA = -1.0
+
+
+def acordou(texto: str, palavras: list[str], confianca: float | None) -> tuple[bool, str]:
+    """Como remover_ativacao, para a escuta de fundo: nome parecido com o Whisper em dúvida não acorda."""
+    chamou, resto, exato = ativacao(texto, palavras)
+    if not chamou or exato:
+        return chamou, resto
+    if confianca is not None and confianca < CONFIANCA_MINIMA:
+        return False, texto.strip()
+    # Nome só parecido ("Morgana chegou atrasada"): vale se foi chamado (vírgula ou ponto depois),
+    # se é só o nome, ou se o resto é um pedido que ela entende.
+    i = texto.find(resto) if resto else -1
+    antes = texto[:i].rstrip() if i > 0 else ""
+    if not resto or antes[-1:] in ",.!?:;":
+        return chamou, resto
+    if interpretar(resto) is not None:
+        return chamou, resto
+    return False, texto.strip()
