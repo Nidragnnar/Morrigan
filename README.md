@@ -306,11 +306,23 @@ escolhe pelo nome, entre as que existem no config; os passos são sempre os que 
 
 ### Memória
 
-`memoria.json` (só no seu PC) guarda até 300 lembranças, cada uma com um assunto. Para cada pergunta,
-o cérebro recebe só o seu nome, as 8 lembranças com mais palavras em comum com a pergunta e as 2 mais
-recentes (busca por palavras, ~2 ms, sem baixar nada). O cérebro principal pode sugerir uma lembrança
-no próprio JSON da resposta (campo `lembrar`); a Morrigan só guarda depois do seu "sim". A conversa
-recente fica em `conversa.json` e recomeça depois de 30 min sem falar.
+`memoria.json` (só no seu PC, formato v3) guarda até 300 lembranças duradouras, cada uma com um
+assunto, a **origem** (por voz, numa conversa, no painel ou numa correção, com a data e a frase que a
+criou) e as **entidades** (projetos e pessoas pelo nome: "meu projeto Kingdom of Ashes", "minha irmã
+Ana"). Lembranças **temporárias** ("esta semana estou de férias", "até sexta estou viajando", "hoje
+estou de folga") ganham uma validade, vencem sozinhas e não contam no limite (até 50).
+
+Para cada pergunta, o cérebro recebe o seu nome, **todas** as lembranças do projeto ou pessoa citado
+(até 15; "meu jogo", sem o nome, vale o último projeto), as 8 com mais palavras em comum e as 2 mais
+recentes (busca por palavras, até ~4 ms com 350 lembranças, sem baixar nada). O cérebro principal pode
+sugerir uma lembrança no próprio JSON da resposta (campo `lembrar`); a Morrigan só guarda depois do seu
+"sim" e não oferece o que já sabe. Se a lembrança nova contradiz uma antiga ("eu moro em Toledo" →
+"me mudei pra Curitiba"; "gosto de café" → "odeio café"), ela pergunta "Troco?" e nunca guarda as duas.
+"De onde você tirou isso?" diz a origem das lembranças que apareceram na última resposta.
+
+Ao abrir pela primeira vez a versão com a v3, o arquivo antigo é copiado para `memoria.json.v2.bak`
+(uma vez só) e convertido. A v3 só acrescenta campos: uma versão antiga da Morrigan lê o arquivo novo.
+A conversa recente fica em `conversa.json` e recomeça depois de 30 min sem falar.
 
 ### Personalidade e falas
 

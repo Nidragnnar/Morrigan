@@ -62,7 +62,7 @@ iniciar com o Windows, reiniciar e sair.
 | Música/vídeo | "pausa a música", "continua", "próxima música", "passa a música", "música anterior" |
 | O que está tocando | "que música é essa?", "o que está tocando?" (Spotify, YouTube no navegador e outros players) |
 | Spotify | "toca Linkin Park no Spotify" ou só "toca Linkin Park" (abre a busca; o play é com você), "bota uma música" (ela pergunta o quê) |
-| Memória | "lembra que eu prefiro café sem açúcar", "meu nome é Ana", "o que você sabe sobre mim?", "o que você sabe sobre meu projeto / minhas preferências / meu gato?", "corrige: eu prefiro chá" (ela confirma o que troca), "esquece que eu tomo café", "esquece isso" (a última lembrança e a conversa recente), "esquece tudo sobre mim" (pede confirmação), "não guarda nada por hoje", "pode voltar a sugerir" |
+| Memória | "lembra que eu prefiro café sem açúcar", "meu nome é Ana", "lembra que esta semana estou de férias" (vale até domingo), "de onde você tirou isso?", "como você sabe que eu moro em Toledo?", "o que você sabe sobre mim?", "o que você sabe sobre meu projeto / minhas preferências / meu gato?", "corrige: eu prefiro chá" (ela confirma o que troca), "esquece que eu tomo café", "esquece isso" (a última lembrança e a conversa recente), "esquece tudo sobre mim" (pede confirmação), "não guarda nada por hoje", "pode voltar a sugerir" |
 | Timer | "timer de 5 minutos", "timer do arroz de 10 minutos", "marca uma hora e meia", "quanto falta?", "cancela o timer" |
 | Soneca | logo depois de um aviso: "soneca" (5 min), "mais 10 minutos", "adia por 15 minutos" |
 | Datas | "quantos dias faltam para o Natal?", "quantos dias faltam pro dia 15 de março?", "que dia da semana cai 25 de dezembro?" |
@@ -119,6 +119,12 @@ Quando você conta algo seu numa conversa ("estou fazendo um jogo em Godot"), el
 fim: "Quer que eu guarde que está fazendo um jogo em Godot?". Só guarda com "sim". "Não" e ela não
 pergunta de novo; ficar em silêncio não muda nada. No máximo uma vez por conversa e três por dia,
 e nunca senha, documento, dinheiro ou saúde.
+
+Quando você fala de um projeto pelo nome ("meu projeto Kingdom of Ashes"), ela junta tudo o que sabe
+dele: depois, ao citar o nome (ou "meu jogo"), todas as lembranças do projeto entram na conversa. Se
+algo novo contradiz o que ela sabe ("me mudei pra Curitiba" e ela lembra que você mora em Toledo), ela
+pergunta: "Antes você disse que mora em Toledo. Troco por: se mudou pra Curitiba?". "De onde você
+tirou isso?" diz quando e como você contou.
 
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
 forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir
