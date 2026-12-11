@@ -71,6 +71,10 @@ def remover_ativacao(texto: str, palavras: list[str]) -> tuple[bool, str]:
     return chamou, resto
 
 
+# O nome escrito certo (as outras grafias da config, como "morgan", são só "parecidas").
+NOMES_CERTOS = frozenset({"morrigan", "morriga", "morrigao"})
+
+
 def ativacao(texto: str, palavras: list[str]) -> tuple[bool, str, bool]:
     """(chamou, resto, o nome veio escrito certo)."""
     n = normalizar(texto)
@@ -80,12 +84,12 @@ def ativacao(texto: str, palavras: list[str]) -> tuple[bool, str, bool]:
     for p in sorted(alvos, key=len, reverse=True):
         m = re.match(rf"^{re.escape(p)}\b\s*(.*)$", sem_saudacao)
         if m:
-            return True, _resto_original(texto, m.group(1).strip()), True
+            return True, _resto_original(texto, m.group(1).strip()), p in NOMES_CERTOS
     # Tolerância: primeira palavra parecida com o nome ("morridao", "moriga").
     primeira, _, resto = sem_saudacao.partition(" ")
     if primeira.startswith("mo") and len(primeira) >= 6:
         if difflib.SequenceMatcher(None, primeira, "morrigan").ratio() >= 0.72:
-            return True, _resto_original(texto, resto.strip()), False
+            return True, _resto_original(texto, resto.strip()), primeira in NOMES_CERTOS
     return False, texto.strip(), False
 
 

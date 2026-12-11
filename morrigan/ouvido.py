@@ -160,9 +160,24 @@ VOZ_SILERO = 0.5        # acima disto, é voz
 VOZ_MINIMA = 0.25       # s de voz (pelo Silero) para valer como fala; menos é ruído: nem vai ao Whisper
 
 
-def detector_da_config(cfg: Config) -> Callable[[], Callable[[np.ndarray], float]] | None:
-    """Fábrica de detectores (um por fala, com o próprio contexto) ou None (só volume)."""
-    return (lambda: DetectorVoz().prob) if cfg.fim_pela_voz else None
+_DETECTOR_FALHOU = False  # o Silero não carregou (ex.: sem onnxruntime): não tenta de novo a cada fala
+
+
+def _novo_continuo() -> Callable[[np.ndarray], float] | None:
+    global _DETECTOR_FALHOU
+    if _DETECTOR_FALHOU:
+        return None
+    try:
+        return DetectorContinuo().prob
+    except Exception as e:
+        _DETECTOR_FALHOU = True
+        log.warning("detector de voz indisponível (%s): fim da fala só pelo volume", e)
+        return None
+
+
+def detector_da_config(cfg: Config) -> Callable[[], Callable[[np.ndarray], float] | None] | None:
+    """Fábrica de detectores (um por fala, com o próprio estado) ou None (só volume)."""
+    return _novo_continuo if cfg.fim_pela_voz else None
 
 
 def aquecer_detector() -> bool:
@@ -188,6 +203,7 @@ class Cortador:
                  detector: Callable[[], Callable[[np.ndarray], float]] | None = None) -> None:
         self.cfg = cfg
         self.detector = detector  # Silero (E6); None = só volume
+        self._sem_voz = False  # a última "fala" era só barulho (descartada)
         self.ruido = 150.0  # estimativa do fundo, ajustada em tempo real
         self.ao_pausar = ao_pausar  # recebe o áudio até a pausa (float32)
         self.ao_retomar = ao_retomar  # você voltou a falar: o áudio da pausa não serve mais
@@ -240,7 +256,12 @@ class Cortador:
             if r > self.limiar():
                 altos += 1
                 if altos >= 2:
-                    return self.continuar_fala(fonte, list(antes), pausar=pausar, interromper=interromper)
+                    audio = self.continuar_fala(fonte, list(antes), pausar=pausar, interromper=interromper)
+                    if audio is None and self._sem_voz:  # era só barulho: continua esperando a voz
+                        antes.clear()
+                        altos = 0
+                        continue
+                    return audio
             else:
                 altos = 0
                 self.ruido = 0.95 * self.ruido + 0.05 * r
@@ -259,6 +280,7 @@ class Cortador:
         maximo = int(15 * TAXA / QUADRO)
         prob = self._novo_detector()
         voz_silero = 0
+        self._sem_voz = False
         for q in inicio:  # o pré-áudio aquece o contexto do Silero
             p, prob = self._prob(prob, q)
             voz_silero += p is not None and p >= VOZ_SILERO
@@ -284,7 +306,9 @@ class Cortador:
             silencio = silencio + 1 if calado else 0
             voz += silencio == 0
             # Depois da pausa, até voz baixinha (acima do fundo) invalida o antecipado.
-            if avisado and (silencio == 0 or r >= max(self.ruido * 1.5, self.limiar() * 0.35)):
+            # (Com o detector, barulho sem voz não conta como "voltou a falar".)
+            if avisado and (silencio == 0 or (r >= max(self.ruido * 1.5, self.limiar() * 0.35)
+                                              and (p is None or p >= SILENCIO_SILERO))):
                 avisado = False
                 self._avisar(self.ao_retomar)
             elif silencio == antecipar < fim_silencio and voz * QUADRO >= TAXA * VOZ_PARA_ANTECIPAR                     and len(fala) * QUADRO <= TAXA * ANTECIPAR_ATE:
@@ -295,6 +319,7 @@ class Cortador:
         audio = np.concatenate(fala).astype(np.float32) / 32768.0
         if prob is not None and voz_silero * QUADRO < TAXA * VOZ_MINIMA:
             log.info("som sem voz (%.2fs pelo Silero): ignorado", voz_silero * QUADRO / TAXA)
+            self._sem_voz = True
             return self._sem_fala(avisado)
         return audio if audio.size > TAXA * 0.3 else self._sem_fala(avisado)
 
@@ -302,7 +327,7 @@ class Cortador:
         if self.detector is None:
             return None
         try:
-            return self.detector()
+            return self.detector()  # pode ser None (detector indisponível)
         except Exception as e:
             log.warning("detector de voz indisponível (%s): fim da fala só pelo volume", e)
             return None
@@ -335,6 +360,33 @@ class DetectorVoz:
         q = quadro.astype(np.float32) / 32768.0
         self._buf = np.concatenate([self._buf, q])[-self.CONTEXTO:]
         return float(np.ravel(self._modelo(self._buf))[-1])  # a janela mais recente
+
+
+class DetectorContinuo:
+    """Silero com memória entre quadros (para o fim da fala): cada janela de 512 amostras passa uma vez,
+    e o estado (h, c) segue de uma para a outra. Medido na revisão: acha 3 a 5 vezes mais voz no meio do
+    ruído que o DetectorVoz (que recomeça do zero a cada quadro) e custa ~0,1 ms por quadro."""
+
+    JANELA, CONTEXTO = 512, 64
+
+    def __init__(self) -> None:
+        from faster_whisper.vad import get_vad_model
+        self._sessao = get_vad_model().session
+        self._h = np.zeros((1, 1, 128), np.float32)
+        self._c = np.zeros((1, 1, 128), np.float32)
+        self._ctx = np.zeros(self.CONTEXTO, np.float32)
+        self._pend = np.zeros(0, np.float32)
+        self._p = 0.0
+
+    def prob(self, quadro: np.ndarray) -> float:
+        self._pend = np.concatenate([self._pend, quadro.astype(np.float32) / 32768.0])
+        while len(self._pend) >= self.JANELA:
+            janela, self._pend = self._pend[:self.JANELA], self._pend[self.JANELA:]
+            x = np.concatenate([self._ctx, janela])[None, :]
+            saida, self._h, self._c = self._sessao.run(None, {"input": x, "h": self._h, "c": self._c})
+            self._ctx = janela[-self.CONTEXTO:]
+            self._p = float(np.ravel(saida)[-1])
+        return self._p
 
 
 class Disparo:

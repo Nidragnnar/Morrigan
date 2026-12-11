@@ -179,3 +179,70 @@ def test_aquece_o_detector_na_abertura(monkeypatch):
     from pathlib import Path
     fonte = (Path(ouvido.__file__).parent / "app.py").read_text(encoding="utf-8")
     assert "aquecer_detector" in fonte
+
+
+# ----- achados da revisão -----
+
+def test_ruido_descartado_continua_esperando_a_voz():
+    # Ventilador forte antes de você falar: o barulho abre uma "fala", é descartado, e ela continua ouvindo.
+    som = _som(("ruido", 1.5), ("voz", 1.0))
+    a = Cortador(Config(), detector=_detector()).proxima_fala(FonteArquivo(som), espera_max=8)
+    assert a is not None and len(a) / TAXA > 1.0
+
+
+def test_antecipar_nao_e_desfeito_pelo_ruido():
+    c = Cortador(Config(), detector=_detector())
+    pausas, retomadas = [], []
+    c.ao_pausar, c.ao_retomar = pausas.append, lambda: retomadas.append(1)
+    c.proxima_fala(FonteArquivo(_som(("voz", 1.0), ("ruido", 2.0))))
+    assert len(pausas) == 1 and retomadas == []
+
+
+def test_detector_continuo_guarda_o_estado(monkeypatch):
+    import faster_whisper.vad as vad
+
+    class Sessao:
+        def __init__(self):
+            self.chamadas = []
+
+        def run(self, _, ent):
+            self.chamadas.append((ent["input"].shape, float(ent["h"][0, 0, 0])))
+            h = ent["h"] + 1
+            return [np.array([[0.8]], np.float32)], h, ent["c"]
+    sessao = Sessao()
+    monkeypatch.setattr(vad, "get_vad_model", lambda: types.SimpleNamespace(session=sessao))
+    prob = ouvido.DetectorContinuo().prob
+    for _ in range(4):  # 4 × 480 = 1920 amostras = 3 janelas de 512
+        p = prob(np.full(480, 1000, np.int16))
+    assert p == pytest.approx(0.8)
+    assert [s for s, _ in sessao.chamadas] == [(1, 576)] * 3        # 64 de contexto + 512
+    assert [h for _, h in sessao.chamadas] == [0.0, 1.0, 2.0]       # o estado passa de uma janela à outra
+
+
+def test_detector_que_nao_carrega_nao_tenta_a_cada_fala(monkeypatch):
+    import faster_whisper.vad as vad
+    tentativas = []
+
+    def quebra():
+        tentativas.append(1)
+        raise RuntimeError("sem onnxruntime")
+    monkeypatch.setattr(vad, "get_vad_model", quebra)
+    monkeypatch.setattr(ouvido, "_DETECTOR_FALHOU", False)
+    c = Cortador(Config(), detector=ouvido.detector_da_config(Config()))
+    som = _som(("voz", 0.8))
+    assert c.proxima_fala(FonteArquivo(som)) is not None
+    assert c.proxima_fala(FonteArquivo(som)) is not None
+    assert len(tentativas) == 1
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("Morrigão qual a capital da França", True),      # grafia comum do nome em português
+    ("Morrigã, abre o Chrome", True),
+    ("Morgan Freeman é um ótimo ator", False),         # variante da config, sem vírgula e sem pedido
+    ("Morgan, abre o Chrome", True),
+    ("Morgana—está atrasada", False),                  # resto não achado ao pé da letra
+])
+def test_acordou_com_as_variantes_da_config(texto, esperado):
+    from morrigan.roteador import acordou
+    variantes = ["morrigan", "morrigã", "morigan", "moriga", "morgan", "morrígan", "morrigam"]
+    assert acordou(texto, variantes, -0.2)[0] is esperado

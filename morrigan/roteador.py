@@ -86,7 +86,7 @@ def acordou(texto: str, palavras: list[str], confianca: float | None) -> tuple[b
     # se é só o nome, ou se o resto é um pedido que ela entende.
     i = texto.find(resto) if resto else -1
     antes = texto[:i].rstrip() if i > 0 else ""
-    if not resto or antes[-1:] in ",.!?:;":
+    if not resto or (antes and antes[-1] in ",.!?:;"):
         return chamou, resto
     if interpretar(resto) is not None:
         return chamou, resto

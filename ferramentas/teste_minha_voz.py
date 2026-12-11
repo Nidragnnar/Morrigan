@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morrigan.comandos import normalizar
+from morrigan.comandos import normalizar, remover_ativacao
 from morrigan.roteador import acordou, interpretar
 from morrigan.config import RAIZ, carregar
 from morrigan.ouvido import QUADRO, TAXA, Cortador, FonteArquivo, Microfone, Transcritor, detector_da_config
@@ -117,8 +117,12 @@ def cortar_so_volume(quadros, ruido: float, cfg) -> tuple[np.ndarray | None, int
 
 
 def avaliar(frase: str, deve_acordar: bool, acao_esperada: str, texto: str, cfg,
-            confianca: float | None = None) -> dict:
-    chamou, resto = acordou(texto, cfg.palavras_ativacao, confianca)
+            confianca: float | None = None, antigo: bool = False) -> dict:
+    # antigo: a regra de antes do E6 (qualquer grafia da config acorda, sem olhar a confiança)
+    if antigo:
+        chamou, resto = remover_ativacao(texto, cfg.palavras_ativacao)
+    else:
+        chamou, resto = acordou(texto, cfg.palavras_ativacao, confianca)
     cmd = interpretar(resto) if (chamou and resto) else None
     acao = cmd.acao if cmd else ("conversa" if (chamou and resto) else "")
     acordou_ok = chamou == deve_acordar
@@ -210,13 +214,16 @@ def main() -> int:
         # O mesmo áudio cortado só pelo volume (como antes do E6).
         velho, lidos_velho = cortar_so_volume(grav.quadros, ruido0, cfg)
         if velho is not None and np.array_equal(velho, audio):
-            texto_velho, av_velho = texto, av
+            texto_velho = texto
+            av_velho = avaliar(frase, deve_acordar, esperada, texto, cfg, antigo=True)
         elif velho is not None:
             texto_velho = ouvido.transcrever(velho)
-            av_velho = avaliar(frase, deve_acordar, esperada, texto_velho, cfg, ouvido.confianca)
+            av_velho = avaliar(frase, deve_acordar, esperada, texto_velho, cfg, antigo=True)
         else:
             texto_velho, av_velho = "", {"ok": False, "acao_ok": False, "chamou": False}
         antes_s = (lidos_velho - lidos_novo) * QUADRO / TAXA if velho is not None else None
+        # Só pelo volume nem terminou na gravação (barulho): a vantagem real é maior que a medida.
+        nao_terminou = velho is not None and lidos_velho >= len(grav.quadros)
         sim = palavras(frase, texto)
         nivel = float(np.sqrt(np.mean((audio * 32768) ** 2)))
         salvar_wav(pasta_audio / f"{i:02d}.wav", audio)
@@ -228,12 +235,13 @@ def main() -> int:
         print(f"   [{marca}] {detalhe}")
         if texto_velho != texto or antes_s:
             print(f"   só volume: [{'OK ' if av_velho['ok'] else 'ERRO'}] \"{texto_velho}\""
-                  + (f"; o detector terminou {antes_s:+.2f}s antes" if antes_s is not None else ""))
+                  + (f"; o detector terminou {antes_s:+.2f}s antes" if antes_s is not None else "")
+                  + (" (só volume nem tinha terminado: o barulho não deixava)" if nao_terminou else ""))
         resultados.append({"frase": frase, "ouviu": True, "texto": texto, "deve_acordar": deve_acordar,
                            "esperada": esperada, **av, "palavras": round(sim, 3),
                            "confianca": None if confianca is None else round(confianca, 2),
                            "so_volume": {"texto": texto_velho, "ok": av_velho["ok"], "acao_ok": av_velho["acao_ok"],
-                                         "chamou": av_velho["chamou"],
+                                         "chamou": av_velho["chamou"], "nao_terminou": nao_terminou,
                                          "detector_terminou_antes_s": None if antes_s is None else round(antes_s, 2)},
                            "segundos_reconhecimento": round(dt, 2), "duracao_fala": round(len(audio) / TAXA, 2),
                            "nivel_voz": round(nivel)})
