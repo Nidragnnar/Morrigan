@@ -182,6 +182,8 @@ Um corvo pousa em cima da barra de tarefas e acompanha a Morrigan:
 - **Botão direito**: "Ouvir" (como o Ctrl+Alt+M; enquanto ela fala, a cala), "Esconder o corvo",
   "Ficar quieto aqui" e "Voar".
 - **Pela voz**: "esconde o corvo" / "mostra o corvo". No ícone perto do relógio: "Mostrar o corvo".
+- Pousado, ele **vira para o lado do mouse** quando o mouse chega perto. Para desligar:
+  `[corvo] olhar_cursor = false` ou painel > Configurações > "Olhar para o mouse".
 - O corvo nunca rouba o foco da janela em que você está e o clique passa pelo espaço vazio em volta dele.
 
 Ajustes em `[corvo]`: `tamanho` (1 pequeno, 2 médio, 3 grande), `velocidade` (`devagar`, `normal`,
@@ -200,12 +202,13 @@ vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 | Seção | O que tem |
 |---|---|
 | Visão geral | o vitral com o corvo e o estado dela ao vivo; cérebro, Ollama, voz, modo jogo, microfone, saída, corvo, desde quando está acordada; próximos lembretes; o que ela fez há pouco; quanto ela gasta do PC |
-| Memórias | o que ela sabe de você: procurar, filtrar por assunto, editar, esquecer uma ou todas (pede confirmação) |
-| Conversas | o histórico dos últimos 30 dias, por dia: procurar, ver só comandos ou só conversas, "Mais antigos", apagar tudo (pede confirmação) e a chave "Gravar conversas" |
+| Memórias | o que ela sabe de você: procurar, filtrar por assunto ou por projeto/pessoa, editar, esquecer uma ou todas (pede confirmação). Embaixo de cada uma: de onde veio ("pela voz", "por sugestão", "pelo painel", "por correção"; parando o mouse em cima aparece a frase que você disse), até quando vale (as temporárias) e os projetos e pessoas citados |
+| Conversas | o histórico dos últimos 30 dias, por dia: procurar, ver só comandos ou só conversas, escolher uma ação ("Abri um programa", "Mudei o volume"...), "Mais antigos", apagar tudo (pede confirmação) e a chave "Gravar conversas" |
 | Personalidade | sóbria, discreta ou afiada, ou o seu jeito em quatro barras (sarcasmo, formalidade, humor, objetividade) e instruções suas; "Ouvir um exemplo"; vale na hora |
 | Voz e áudio | motor, voz, velocidade, volume da voz e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir |
 | Habilidades | as 10 habilidades com uma chave para ligar ou desligar cada uma, e as opções delas: cidade do clima (Informações), pausar sugestões de lembrança (Memória), modo jogo automático, cérebro leve e lista de jogos (Morrigan) |
-| Lembretes e rotinas | cancelar lembretes, alarmes e timers; criar um lembrete ("amanhã às 9", "daqui a 20 minutos", "todo dia às 15"); rodar suas rotinas |
+| Lembretes e rotinas | cancelar lembretes, alarmes e timers; criar um lembrete ("amanhã às 9", "daqui a 20 minutos", "todo dia às 15"); rodar, criar, editar e apagar rotinas (veja [Rotinas](#rotinas-e-comandos-seus)) |
+| Computador | processador, memória, placa de vídeo e discos; o que está pesando e quem mais usa; onde está o cérebro dela. Atualiza a cada 2 segundos só com essa página aberta |
 | Configurações | como chamar, atalho, cérebro, abrir com o Windows e as opções do corvo |
 | Diagnóstico | como estão Ollama, microfone, saída, corvo e a própria Morrigan; erros recentes; quantas vezes ela não entendeu hoje; últimos comandos; "Copiar relatório" para mandar a quem te ajuda |
 
@@ -239,7 +242,13 @@ vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 
 ## Rotinas e comandos seus
 
-No `config.local.toml` (crie se não existir, na pasta da Morrigan):
+O jeito mais fácil é pelo painel, em **Lembretes e rotinas > Nova rotina**: dê um nome e escreva os
+passos, um por linha. Embaixo de cada passo ela já diz se entende ("Não entendo esse passo", "Pede
+confirmação por voz antes de começar a rotina"); um passo que ela não entende não deixa salvar. Vale
+na hora, sem reiniciar. "Editar" e "Apagar" (clique duas vezes) ficam ao lado de cada rotina; apagar
+uma das prontas só a esconde de você.
+
+Também dá para escrever à mão no `config.local.toml` (crie se não existir, na pasta da Morrigan):
 
 ```toml
 [rotinas]
@@ -268,7 +277,7 @@ Como a rotina funciona:
   começar, e no fim lembra que dá para cancelar. Encerrar ou reiniciar a Morrigan e mexer na memória
   não rodam em rotina.
 - Pelo painel, a rotina que pede confirmação só roda por voz.
-Depois de editar, use "Reiniciar" no menu do ícone.
+Depois de editar o arquivo à mão, use "Reiniciar" no menu do ícone (pelo painel não precisa).
 
 ## Ajustes (`config.toml`, ou "Abrir configuração" no menu do ícone)
 

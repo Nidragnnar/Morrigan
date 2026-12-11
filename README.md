@@ -112,7 +112,7 @@ Versão atual: **0.4.8**
 | Computador | "como está meu PC?", "por que está lento?" (diz o programa que mais pesa), "o que está consumindo a memória?", "está pronto para jogar?", "quanto espaço livre tem no disco?", "qual modelo você está usando?"; só números lidos no Windows |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
 | Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando) |
-| Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias, histórico de 30 dias com busca, personalidade por barras, habilidades que ligam e desligam, voz, lembretes, configurações e diagnóstico, sem abrir o `config.toml` |
+| Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias (com origem, validade e projetos), histórico de 30 dias com busca e filtro por ação, personalidade por barras, habilidades que ligam e desligam, voz, lembretes, editor de rotinas, o computador ao vivo, configurações e diagnóstico, sem abrir o `config.toml` |
 
 A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 
@@ -283,7 +283,7 @@ microfone ──► Cortador ──► Whisper ──► palavra "Morrigan"? ─
 | `corvo_ponte.py` | abre o corvo (`pythonw -m morrigan.corvo`), manda os eventos em linhas JSON e aceita só três pedidos de volta: `painel` (clique), `ouvir` e `esconder` (menu); reabre até 3 vezes em 5 min se ele cair |
 | `corvo/` | o corvo, em outro processo: janela Tkinter transparente (cor-chave, o clique passa pelo vazio), fora da barra de tarefas, sem roubar o foco, ciente do DPI de cada monitor. `mensagens.py` confere o que chega, `estados.py` escolhe a animação, `voo.py` escolhe poleiro e trajeto, `sprites.py` reduz os quadros. Sai sozinho quando a entrada fecha (a Morrigan fechou ou morreu) |
 | `painel_ponte.py` | abre o painel (`pythonw -m morrigan.painel`) quando você pede; se já está aberto, só traz para a frente. Repassa os eventos e atende os pedidos da página, cada um conferido contra a lista de `painel/mensagens.py` |
-| `painel_atendente.py` | o lado da Morrigan que lê e muda o que o painel pede, pelas mesmas funções da voz (memória, agenda, `salvar_valor`); o painel nunca abre os arquivos de dados |
+| `painel_atendente.py` | o lado da Morrigan que lê e muda o que o painel pede, pelas mesmas funções da voz (memória, agenda, `salvar_valor`, `salvar_rotina`); o painel nunca abre os arquivos de dados. O editor de rotinas só aceita passo que as regras entendem, comando seu ou outra rotina, e recusa o que a segurança bloqueia em rotina |
 | `painel/` | o painel, em outro processo: janela pywebview + WebView2 com a página de `painel/web/` (HTML, CSS e JS sem nada da internet, fontes embutidas). `opcoes.py` é a lista branca do que dá para mudar e como conferir cada valor. Uma instância só; fecha sozinho quando a Morrigan fecha |
 | `registro.py` | o que o painel mostra de "agora": as últimas 10 conversas (só na memória, 30 min), ações, erros e "não entendi"; nunca vai para o disco |
 | `versao.py` | o aviso de versão nova: uma pergunta por dia à última Release do GitHub, um aviso por versão (notificação, menu do ícone e painel), estado em `versao.json` |
@@ -441,7 +441,7 @@ Roteiros de teste com o PC de verdade (em `ferramentas\`):
 | `medir_interpretar.py` | tempo médio para entender uma frase (frases da foto de referência) |
 | `montar_corvo.py` | junta os quadros do corvo (`amostras/corvo_morrigan/`) nas folhas de `morrigan/corvo/sprites/` e gera a prévia animada |
 | `teste_corvo.py` | corvo com a janela de verdade: estilos, clique atravessando, foco, CPU, memória, saída quando a Morrigan morre |
-| `teste_painel.py` | painel com a janela de verdade: abre, troca as seções com capturas, procura no histórico, mexe numa barra, desliga uma habilidade e confere o "Copiar relatório" (devolve a sua área de transferência), mede memória, confere que fecha junto e não deixa processo para trás (faz cópia dos seus dados antes e devolve depois) |
+| `teste_painel.py` | painel com a janela de verdade: abre, troca as seções com capturas, procura no histórico (também por ação), mexe numa barra, desliga uma habilidade, grava uma rotina pelo editor, mede quanto cada pedido leva e quanto a seção Computador gasta aberta e fechada, confere o "Copiar relatório" (devolve a sua área de transferência), mede memória, confere que fecha junto e não deixa processo para trás (faz cópia dos seus dados antes e devolve depois) |
 | `fontes_painel.py` | baixa de novo as fontes do painel (licença OFL) do repositório google/fonts |
 | `gerar_referencia.py` | regrava a foto de referência (`tests/dados`) quando uma mudança no entendimento é intencional |
 | `empacotar.ps1` | gera `dist\Morrigan.zip` para amigos, sem dados pessoais |
@@ -459,7 +459,8 @@ No PC de desenvolvimento (Ryzen 5 5600G, Radeon RX 7600 8 GB, 16 GB de RAM):
 | Cérebro (`qwen3:8b`, na placa de vídeo) | ~1,2 s por resposta |
 | Comandos por regra fixa (abrir, volume, timer...) | instantâneo, sem o cérebro |
 | Falar por cima até ela calar (voz sintetizada, `ferramentas/teste_interromper.py`) | ~0,5 s (0,4–0,6 s) |
-| Corvo pousado (`ferramentas/teste_corvo.py`, 20 s) | ~0,5% de um núcleo (0,04% do PC), ~39 MB |
+| Corvo pousado (`ferramentas/teste_corvo.py`, 3 trechos de 20 s) | 0,3–1,8% de um núcleo (até 0,15% do PC), ~40 MB; a mesma faixa da 0.4.8 |
+| Painel, seção Computador aberta (`ferramentas/teste_painel.py`) | ~10 ms por atualização, ~0,8% de um núcleo; fechada, para |
 | Corvo voando (10 s de voltas) | ~3,6% de um núcleo (0,3% do PC) |
 
 Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lento.
