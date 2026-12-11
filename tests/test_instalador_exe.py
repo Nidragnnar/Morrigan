@@ -627,7 +627,9 @@ def test_modelos_para_baixar():
     r = _ps("(Modelos-Para-Baixar 'qwen3:8b') -join ','; (Modelos-Para-Baixar 'qwen3:4b') -join ','; "
             "(Modelos-Para-Baixar 'qwen3:1.7b') -join ','")
     assert r.returncode == 0, r.stderr
-    assert r.stdout.split() == ["qwen3:8b,qwen3:4b", "qwen3:4b", "qwen3:1.7b"]
+    # 0.5.0: todos levam também o modelo da busca por significado na memória (~640 MB)
+    assert r.stdout.split() == ["qwen3:8b,qwen3:4b,qwen3-embedding:0.6b", "qwen3:4b,qwen3-embedding:0.6b",
+                                "qwen3:1.7b,qwen3-embedding:0.6b"]
 
 
 def test_passo_7_baixa_a_reserva_sem_falhar():
@@ -637,6 +639,15 @@ def test_passo_7_baixa_a_reserva_sem_falhar():
     assert "Modelos-Para-Baixar $Modelo" in passo
     assert passo.count("Falha ") == 1          # só o cérebro principal derruba a instalação
     assert "Aviso" in passo or "Write-Host" in passo
+
+
+def test_passo_7_avisa_a_busca_por_significado():
+    texto = (FERR / "instalar.ps1").read_text(encoding="utf-8-sig")
+    passo = texto[texto.index("# ---------------------------------------------------------------- 7."):
+                  texto.index("# ---------------------------------------------------------------- 8.")]
+    assert "busca por significado" in passo      # diz o que está baixando
+    # sem ele a memória busca só por palavras: avisa, não chama de "cérebro de reserva"
+    assert "A Morrigan funciona sem ele" in passo and "qwen3-embedding" in passo
 
 
 def test_opcao_8gb_fala_da_reserva():

@@ -5,15 +5,17 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 
 
-def test_versao_048():
+def test_versao_050():
     from morrigan import DATA_VERSAO, __version__
-    assert __version__ == "0.4.8" and DATA_VERSAO == "2026-12-05"
+    assert __version__ == "0.5.0" and DATA_VERSAO == "2026-12-11"
     leia = (RAIZ / "README.md").read_text(encoding="utf-8")
-    assert "Versão atual: **0.4.8**" in leia and "## Novidades da 0.4.8" in leia
-    for v in ("0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0"):  # as anteriores continuam
+    assert "Versão atual: **0.5.0**" in leia and "## Novidades da 0.5.0" in leia
+    for v in ("0.4.8", "0.4.7", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "0.4.2", "0.4.1", "0.4.0"):  # as anteriores continuam
         assert f"## Novidades da {v}" in leia, v
     texto = (RAIZ / "LEIA-ME.txt").read_text(encoding="utf-8")
-    assert "MORRIGAN 0.4.8" in texto and "NOVO NA 0.4.8" in texto and "NOVO NA 0.4.7" in texto
+    assert "MORRIGAN 0.5.0" in texto and "NOVO NA 0.5.0" in texto and "NOVO NA 0.4.8" in texto
+    import tomllib
+    assert tomllib.loads((RAIZ / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"] == "0.5.0"
 
 
 # Frases do GUIA que só viram comando com contexto (e por quê).

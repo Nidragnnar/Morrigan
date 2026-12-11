@@ -66,7 +66,7 @@ Write-Host "=========================================" -ForegroundColor Magenta
 Write-Host "  Instalador da Morrigan" -ForegroundColor Magenta
 Write-Host "  Assistente de voz que roda no seu PC" -ForegroundColor Magenta
 Write-Host "=========================================" -ForegroundColor Magenta
-Write-Host "Vai baixar de 7 a 10 GB no total (a maior parte é o 'cérebro')."
+Write-Host "Vai baixar de 5 a 12 GB no total (a maior parte é o 'cérebro')."
 Write-Host "Pasta: $Raiz"
 # O instalador .exe usa o número do processo para o botão Cancelar.
 Escrever-Status $Status "pid|$PID"
@@ -240,13 +240,17 @@ Passo 7 "Baixando o cérebro ($Modelo)"
 # Já baixado (atualização): não baixa de novo, e assim funciona até sem internet.
 $lista = & $ollama list
 foreach ($m in Modelos-Para-Baixar $Modelo) {
-    if ($m -ne $Modelo -and -not (Tem-Modelo $lista $m)) { Write-Host "      Baixando o cérebro de reserva ($m, 2,5 GB)..." }
+    $busca = $m -eq $ModeloBusca  # qwen3-embedding: busca por significado na memória
+    if ($busca -and -not (Tem-Modelo $lista $m)) { Write-Host "      Baixando a busca por significado na memória ($m, 640 MB)..." }
+    elseif ($m -ne $Modelo -and -not (Tem-Modelo $lista $m)) { Write-Host "      Baixando o cérebro de reserva ($m, 2,5 GB)..." }
     if (-not (Tem-Modelo $lista $m)) {
         & $ollama pull $m
         if ($LASTEXITCODE -eq 0) { continue }
         # Sem a reserva ela funciona como antes (com a placa cheia usa o leve): só avisa.
         if ($m -eq $Modelo) { Falha "Não consegui baixar o modelo $m." }
-        Aviso "Não consegui baixar o cérebro de reserva $m. A Morrigan funciona sem ele."
+        # Sem a busca por significado, a memória busca só por palavras: também só avisa.
+        if ($busca) { Aviso "Não consegui baixar a busca por significado ($m). A Morrigan funciona sem ele, buscando só por palavras." }
+        else { Aviso "Não consegui baixar o cérebro de reserva $m. A Morrigan funciona sem ele." }
     }
 }
 Ok "Cérebro $Modelo pronto."

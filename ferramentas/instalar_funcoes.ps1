@@ -51,11 +51,12 @@ function Tem-Modelo([string[]] $lista, [string] $modelo) {
     return $false
 }
 
-# Cérebros a baixar: quem escolhe o grande (8b) leva também o médio (4b) de reserva,
-# usado quando a placa de vídeo está cheia.
+# Modelos a baixar: quem escolhe o grande (8b) leva também o médio (4b) de reserva,
+# usado quando a placa de vídeo está cheia. Todos levam o da busca por significado na memória.
+$ModeloBusca = 'qwen3-embedding:0.6b'
 function Modelos-Para-Baixar([string] $modelo) {
-    if ($modelo -eq 'qwen3:8b') { return @('qwen3:8b', 'qwen3:4b') }
-    return @($modelo)
+    if ($modelo -eq 'qwen3:8b') { return @('qwen3:8b', 'qwen3:4b', $ModeloBusca) }
+    return @($modelo, $ModeloBusca)
 }
 
 # Traz os dados (e as vozes e o reconhecimento já baixados) de uma instalação antiga pelo zip.

@@ -7,7 +7,29 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.4.8**
+Versão atual: **0.5.0**
+
+## Novidades da 0.5.0
+
+- **Conversa de verdade:** ela entende continuações sem repetir o pedido inteiro ("fecha ele", "faz de novo",
+  "mais um pouco", "e amanhã?") e, por 5 s depois de um comando, escuta sem precisar do nome.
+- **Fala sobre o seu PC:** "como está o computador?", "por que está lento?", "o que está usando a memória?",
+  "dá para jogar agora?". Ela vigia processador e placa de vídeo sem internet, e o painel ganhou a seção
+  **Computador**.
+- **Rotinas v2:** cada passo é um pedido que ela já entende, a rotina roda em segundo plano, "Morrigan, para"
+  interrompe, ela pergunta uma vez antes do que é sensível e pula o que já está feito. Dá para criar e editar
+  rotinas pelo painel.
+- **Personalidade com tom:** em assunto sério ela fica reservada (sem piada nem comentário); depois de uma falha,
+  atenta; no jogo, objetiva. Quando há risco à vida, ela sempre diz o CVV (188).
+- **Memória v3:** cada lembrança guarda de onde veio; lembranças temporárias vencem sozinhas; projetos e pessoas
+  pelo nome (falar do seu jogo pelo nome traz tudo o que ela sabe dele); "de onde você tirou isso?"; quando você diz algo que
+  contradiz uma lembrança, ela pergunta se troca. A memória antiga é convertida sozinha, com cópia.
+- **Busca por significado:** "o que dou de comer pro meu bichinho?" acha "tenho um gato". Usa o modelo
+  `qwen3-embedding:0.6b` (640 MB, no processador, no seu PC); o instalador baixa. Sem ele, busca por palavras.
+- **Fim da fala com barulho:** com ventilador ou música ela percebe que você parou de falar em ~0,4 s (antes
+  podia levar ~11 s), e barulho sem voz não vira pedido. Na TV, um nome só parecido não a acorda.
+- **Painel e corvo:** memórias com origem, validade e filtro por projeto ou pessoa; conversas filtradas por ação;
+  o corvo pousado olha para o lado do mouse (desliga em Configurações).
 
 ## Novidades da 0.4.8
 
@@ -120,7 +142,7 @@ A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 
 Ficam no seu PC: o reconhecimento de fala (Whisper), a voz (Piper ou Kokoro), o cérebro (Ollama),
 a busca por significado na memória (embeddings no Ollama), a memória, os lembretes, o histórico de
-conversas e o registro. Baixar o modelo de embeddings (`ollama pull`) é a única vez que ele usa a internet.
+conversas e o registro. O modelo de embeddings só usa a internet para ser baixado (o instalador baixa, uma vez).
 
 Vai para a internet **só quando você pede**:
 
@@ -144,7 +166,7 @@ na tela. Nada é baixado sozinho. Para desligar: painel > Configurações > "Avi
 
 - Windows 10 (1809) ou 11
 - Microfone (o do fone serve)
-- ~8 GB livres em disco
+- 7 a 13 GB livres em disco (o cérebro grande, com a reserva, ocupa mais)
 - WebView2 da Microsoft, para o painel (já vem no Windows 11; o instalador instala se faltar)
 - Placa de vídeo ajuda muito no cérebro; sem ela funciona, porém mais devagar
 
@@ -185,6 +207,7 @@ O passo a passo para leigos está no **[LEIA-ME.txt](LEIA-ME.txt)**.
 uv sync                      # cria .venv com Python 3.13 e as dependências
 ollama pull qwen3:8b         # cérebro (precisa do Ollama instalado)
 ollama pull qwen3:4b         # cérebro médio, para quando a placa de vídeo está cheia
+ollama pull qwen3-embedding:0.6b  # busca por significado na memória (opcional; sem ele, só palavras)
 ```
 
 As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` mostra de onde baixar cada uma.
@@ -327,7 +350,7 @@ Para cada pergunta, o cérebro recebe o seu nome, **todas** as lembranças do pr
 recentes (busca por palavras, até ~4 ms com 350 lembranças). Com a **busca por significado** ligada
 (`[memoria] embeddings`, padrão `qwen3-embedding:0.6b`), entram também até 3 lembranças que se destacam
 no sentido (bem acima da média das outras; frases de uma palavra, como "oi", não buscam): "o que eu dou de comer pro meu bichinho?" acha "tenho um gato chamado Thor". O modelo (~640 MB,
-`ollama pull qwen3-embedding:0.6b`) roda no processador, fica ~1,2 GB na RAM enquanto você conversa
+o instalador baixa desde a 0.5.0) roda no processador, fica ~1,2 GB na RAM enquanto você conversa
 (30 min) e leva ~60 ms por pergunta (o primeiro uso, ~1 s); os vetores ficam em `memoria.json.vetores`.
 Medido com 100 lembranças falsas: 18 de 20 perguntas ditas com outras palavras (só palavras: 4 de 20);
 10 frases sem relação levaram 12 lembranças a mais, no total. Sem o modelo, com o Ollama parado ou lento,

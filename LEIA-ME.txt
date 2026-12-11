@@ -1,9 +1,19 @@
-MORRIGAN 0.4.8 - assistente de voz para o PC
+MORRIGAN 0.5.0 - assistente de voz para o PC
 ============================================
 
 Você fala com o computador e ela obedece: abre programas, mexe no volume,
 põe timers e lembretes, diz as horas e o clima, pesquisa na internet e conversa.
 Tudo roda no seu PC: o que você fala não vai para nenhuma empresa.
+
+NOVO NA 0.5.0
+- Entende continuações: "fecha ele", "faz de novo", "mais um pouco".
+- Responde sobre o seu PC: "por que está lento?", "dá para jogar?".
+- Rotinas que rodam em segundo plano ("Morrigan, para" interrompe),
+  criadas também pelo painel.
+- Memória melhor: sabe de onde veio cada lembrança, entende projetos
+  e pessoas pelo nome e acha pelo sentido ("bichinho" acha "gato").
+- Com ventilador ou música, percebe mais rápido que você parou de falar.
+- Em assunto sério ela não faz piada.
 
 NOVO NA 0.4.8
 - Entende mais jeitos de falar: "bota uma música", "passa essa",
@@ -49,7 +59,7 @@ NOVO NA 0.4.0
 O QUE PRECISA
 - Windows 10 ou 11
 - Microfone (o do fone serve)
-- Uns 8 GB livres no disco
+- De 7 a 13 GB livres no disco (depende da placa de vídeo escolhida)
 - Internet só na instalação (depois funciona sem, menos pesquisa e clima)
 - Placa de vídeo ajuda muito. Sem ela funciona, mas responde mais devagar.
 
