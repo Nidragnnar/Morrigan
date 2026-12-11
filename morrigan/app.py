@@ -194,7 +194,7 @@ class Morrigan:
         """Pergunta ao cérebro e já vai falando cada frase da conversa assim que fica pronta.
 
         Devolve (comando, resposta completa, se algo já foi falado)."""
-        fatos = self.executor.memoria.relevantes(frase)  # só o que tem a ver com a pergunta
+        fatos = self._fatos_turno = self.executor.memoria.relevantes(frase)  # só o que tem a ver com a pergunta
         if not self.voz.pode_falar_de_outra_thread:  # voz do Windows: jeito antigo
             with self._trava_cerebro:
                 cmd, resposta = self.cerebro.pensar(frase, fatos)
@@ -482,6 +482,7 @@ class Morrigan:
         print(f"Você: {frase}")
         self._depois_de_comando = False
         falhou_antes, self._falhou = getattr(self, "_falhou", False), False  # vale só para o próximo pedido
+        self.frase_atual = frase  # origem de uma lembrança guardada por voz (E2)
         rotina = getattr(self, "rotina", None)
         if rotina is not None:  # no meio da rotina só o "para" vale (a rotina não para para conversar)
             cmd = interpretar(frase)
@@ -521,6 +522,8 @@ class Morrigan:
             log.info("continuação sem o nome não atendida (ignorada): %r -> %s", frase, cmd)
             return False
         self._escolher_tom(frase, falhou_antes)
+        if cmd is not None and cmd.acao != "memoria_origem":
+            self.executor.memoria.anotar_uso([], "")  # "de onde você tirou isso?" fala da última conversa
         resposta = ""
         conversa = False
         falhou = False
@@ -549,8 +552,9 @@ class Morrigan:
             conversa = cmd is None
             if getattr(self.cerebro, "nova_sessao", False):
                 self._sugeriu_nesta_sessao = False  # 30 min sem falar: sessão nova
-            if conversa and getattr(self.cerebro, "sugestao", None):
-                self._sugestao_pendente = self.cerebro.sugestao  # perguntada no fim da conversa
+            if conversa and getattr(self.cerebro, "sugestao", None):  # perguntada no fim da conversa
+                self._sugestao_pendente = {**self.cerebro.sugestao, "frase": frase}
+            self.executor.memoria.anotar_uso(getattr(self, "_fatos_turno", []), resposta)
             if ja_falou:  # a conversa já foi falada enquanto o cérebro escrevia
                 self.ultima_fala = resposta
                 resposta = ""
@@ -668,12 +672,18 @@ class Morrigan:
         self._sugestao_pendente = None
         mem = self.executor.memoria
         if (not s or getattr(self.cerebro, "so_conversa", False) or getattr(self, "_sugeriu_nesta_sessao", False)
-                or sensivel(s["texto"]) or mem.recusado(s["texto"]) or mem.pausada()
-                or mem.quase_igual(s["texto"]) or not mem.pode_sugerir_hoje()):
+                or sensivel(s["texto"]) or mem.recusado(s["texto"]) or mem.pausada() or not mem.pode_sugerir_hoje()):
+            return
+        antigo = mem.conflito(s["texto"])  # contradiz uma antiga: pergunta se troca (E2), nunca guarda as duas
+        if antigo is None and mem.quase_igual(s["texto"]):
             return
         self._sugeriu_nesta_sessao = True
         mem.contar_sugestao()
-        resposta = self._perguntar(f"Quer que eu guarde que {segunda_pessoa(s['texto'])}?")
+        if antigo is not None:
+            pergunta = f"Antes você disse que {segunda_pessoa(antigo)}. Troco por: {segunda_pessoa(s['texto'])}?"
+        else:
+            pergunta = f"Quer que eu guarde que {segunda_pessoa(s['texto'])}?"
+        resposta = self._perguntar(pergunta)
         r = normalizar(resposta)
         if not r:
             return  # silêncio: nem guarda nem conta como recusa
@@ -681,7 +691,10 @@ class Morrigan:
             self._atender(resposta)  # um comando ("não perturbe", "deixa o volume em 50"): atende
             return
         if r in SIM or r.startswith("sim") or re.fullmatch(_ACEITE, r):
-            mem.adicionar(s["texto"], s["assunto"])
+            if antigo is not None:
+                mem.substituir(antigo, s["texto"], via="sugestao", frase=s.get("frase", ""))
+            else:
+                mem.adicionar(s["texto"], s["assunto"], origem={"via": "sugestao", "frase": s.get("frase", "")})
             self._falar(self.executor.persona.falar(Evento("memoria.guardou", "Pode deixar, vou lembrar.")))
         elif re.fullmatch(r"(?:nao|n)(?: .*)?|deixa(?: .*)?|nem precisa|pode deixar pra la", r):
             mem.recusar(s["texto"])

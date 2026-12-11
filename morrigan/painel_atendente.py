@@ -307,7 +307,7 @@ class Atendente:
             raise Recusa("A memória não pode ficar vazia.")
         if antigo not in mem.textos():
             raise Recusa("Essa memória não existe mais.")
-        mem.substituir(antigo, novo)
+        mem.substituir(antigo, novo, via="painel")
         return {}
 
     def _memoria_esquecer(self, texto: str) -> dict:

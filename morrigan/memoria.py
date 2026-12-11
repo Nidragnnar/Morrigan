@@ -1,10 +1,11 @@
 """Memória da Morrigan: o que você contou (salvo em memoria.json, só no seu PC).
 
 Cada lembrança tem um assunto. Para cada pergunta, só as relevantes vão para o cérebro
-(busca por palavras em comum, sem acento). Formato v2:
-{"versao": 2, "fatos": [{texto, assunto, quando}], "recusados": [...],
- "sugestoes_pausadas_ate": "AAAA-MM-DD", "sugestoes": {"dia": "AAAA-MM-DD", "n": 0}}
-O formato antigo (lista de {texto, quando}) é lido e convertido na próxima gravação."""
+(busca por palavras em comum, sem acento, e todas as do projeto ou pessoa citado). Formato v3:
+{"versao": 3, "fatos": [{texto, assunto, quando, origem: {via, frase, quando}, tipo, validade?, entidades}],
+ "recusados": [...], "sugestoes_pausadas_ate": "AAAA-MM-DD", "sugestoes": {"dia": "AAAA-MM-DD", "n": 0}}
+A v3 só acrescenta campos (a v2 lê o arquivo novo). Formatos antigos são convertidos ao abrir, com cópia
+em memoria.json.v2.bak."""
 
 from __future__ import annotations
 
@@ -21,7 +22,10 @@ from .texto import normalizar
 
 log = logging.getLogger(__name__)
 
-LIMITE = 300          # lembranças guardadas (só as relevantes vão para o cérebro)
+LIMITE = 300          # lembranças duradouras guardadas (só as relevantes vão para o cérebro)
+LIMITE_TEMPORARIAS = 50  # "esta semana estou de férias": vencem sozinhas e não contam no LIMITE
+POR_ENTIDADE = 15     # lembranças de um projeto ou pessoa citado na pergunta
+VIAS = ("voz", "sugestao", "painel", "correcao", "antes")
 LIMITE_RECUSADOS = 200
 SUGESTOES_POR_DIA = 3
 ASSUNTOS = ("voce", "preferencias", "projetos", "pessoas", "rotina")
@@ -40,6 +44,57 @@ _VAZIAS = set("""de da do das dos o a os as um uma uns umas e eu meu minha meus 
 em no na nos nas para pra pro por com sem voce vc sabe sobre mim me mais muito tenho ter tem sou esta estou
 isso esse essa este esta ao aos eh onde quando quem algum alguma lhe te ja nao sim seu sua chama chamado
 chamada vai vou foi fala diz dizer coisa coisas""".split())
+
+
+_DIAS = ("segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo")
+_NUMEROS = {"dois": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "dez": 10, "quinze": 15}
+
+
+def validade_de(texto: str, hoje: date) -> str:
+    """Até quando vale uma lembrança temporária ("esta semana estou de férias"); "" se é duradoura."""
+    t = normalizar(texto)
+    if re.search(r"\bhoje\b(?! em dia)", t):
+        fim = hoje
+    elif re.search(r"\bamanha\b", t):
+        fim = hoje + timedelta(days=1)
+    elif re.search(r"\b(?:esta|essa|nesta|nessa) semana\b", t):
+        fim = hoje + timedelta(days=6 - hoje.weekday())  # até domingo
+    elif re.search(r"\b(?:este|esse|neste|nesse) mes\b", t):
+        proximo = (hoje.replace(day=28) + timedelta(days=4)).replace(day=1)
+        fim = proximo - timedelta(days=1)
+    elif m := re.search(r"\bate (?:a |o )?(" + "|".join(_DIAS) + r")\b", t):
+        fim = hoje + timedelta(days=(_DIAS.index(m.group(1)) - hoje.weekday()) % 7)
+    elif m := re.search(r"\b(?:nos|pelos) proximos (\d+|" + "|".join(_NUMEROS) + r") dias\b", t):
+        n = m.group(1)
+        fim = hoje + timedelta(days=int(n) if n.isdigit() else _NUMEROS[n])
+    else:
+        return ""
+    return fim.isoformat()
+
+
+# Nome depois de projeto/jogo/livro... ("meu projeto Kingdom of Ashes", "um jogo chamado X"): começa com maiúscula.
+_NOME = r"[A-ZÀ-Ý0-9][\wÀ-ÿ'’-]*(?:\s+(?:of|the|and|de|da|do|dos|das|e|[A-ZÀ-Ý0-9][\wÀ-ÿ'’-]*))*"
+_ENT_COISA = re.compile(r"\b(?i:projeto|jogo|livro|app|aplicativo|canal|empresa|banda|s[eé]rie|site|mod)"
+                        r"(?:\s+(?i:chamad[oa]|que se chama|se chama|de nome))?\s+(" + _NOME + ")")
+# Pessoa (ou bicho) com nome: "minha irmã Ana", "meu amigo se chama João".
+_ENT_PESSOA = re.compile(r"\b(?i:irm[aã]o?|m[aã]e|pai|filh[oa]|esposa|marido|namorad[oa]|amig[oa]|av[oóô]|tia|tio"
+                         r"|prim[oa]|chefe|colega|cachorr[oa]|gat[oa])(?:\s+(?i:se chama|chamad[oa]))?\s+"
+                         r"([A-ZÀ-Ý][a-zà-ÿ]+)\b")
+_CONECTORES_FIM = {"of", "the", "and", "de", "da", "do", "dos", "das", "e"}
+
+
+def entidades_de(texto: str, conhecidas=()) -> list[str]:
+    """Projetos e pessoas citados pelo nome; também os nomes que já conhece e aparecem no texto."""
+    achadas = []
+    for m in [*_ENT_COISA.finditer(texto), *_ENT_PESSOA.finditer(texto)]:
+        palavras = m.group(1).split()
+        while palavras and palavras[-1].lower() in _CONECTORES_FIM:
+            palavras.pop()
+        if palavras:
+            achadas.append(" ".join(palavras).strip(".,;:!?"))
+    t = f" {normalizar(texto)} "
+    achadas += [e for e in conhecidas if f" {normalizar(e)} " in t]
+    return list({normalizar(e): e for e in reversed(achadas) if e}.values())[::-1]
 
 
 def assunto_de(texto: str) -> str:
@@ -63,12 +118,35 @@ def _palavras(texto: str) -> frozenset[str]:
     return frozenset(p[:5] for p in normalizar(texto).split() if p not in _VAZIAS and len(p) > 1)
 
 
+_norm = lru_cache(maxsize=8192)(normalizar)  # nomes de projetos e pessoas se repetem a cada busca
+
+
 def _inteiras(texto: str) -> set[str]:
     return {p for p in normalizar(texto).split() if p not in _VAZIAS}
 
 
 def _e_nome(texto: str) -> bool:
     return bool(re.match(r"meu nome (?:e|eh)\b", normalizar(texto)))
+
+
+# Contradição: gosto que virou desgosto; atributo de valor único ("eu moro em ...").
+_GOSTA = re.compile(r"\b(?:gost\w*|ador\w*|amo|curt\w*|prefir\w*|prefer\w*)\b")
+_DESGOSTA = re.compile(r"\b(?:odei\w*|odeio|detest\w*|nao (?:gost|curt|suport)\w*)\b")
+_UNICO = re.compile(r"^(?:eu )?(?:(moro|trabalho|estudo|nasci)\b|(tenho \d+ anos)|(?:o )?(meu aniversario|minha idade)\b)")
+_SUFIXO = re.compile(r" \(vale até \d\d/\d\d\)$")
+
+
+def _raizes(texto: str) -> set[str]:
+    """Palavras de conteúdo cortadas em 4 letras ("gosto" ~ "gosta"), para achar a lembrança numa resposta."""
+    return {p[:4] for p in _palavras(texto)}
+
+
+def _polaridade(t: str) -> int:
+    return -1 if _DESGOSTA.search(t) else (1 if _GOSTA.search(t) else 0)
+
+
+def _sem_gosto(t: str) -> set[str]:
+    return {p[:5] for p in _inteiras(_DESGOSTA.sub(" ", _GOSTA.sub(" ", t)))}
 
 
 class Memoria:
@@ -80,23 +158,46 @@ class Memoria:
         self.pausada_ate = ""
         self.sugestoes = {"dia": "", "n": 0}
         self.removido_por_limite: str | None = None
+        self._uso: tuple[list[str], str] = ([], "")  # o que foi ao cérebro no último pedido e a resposta
         self._trava = threading.Lock()
         if arquivo and arquivo.exists():
             try:
-                self._carregar(json.loads(arquivo.read_text(encoding="utf-8")))
+                bruto = arquivo.read_bytes()
+                dados = json.loads(bruto.decode("utf-8"))
+                self._carregar(dados)
             except Exception as e:
                 log.warning("memoria.json ilegível (%s); começando vazia.", e)
                 # Nome com data: um segundo arquivo ruim não pode impedir a Morrigan de abrir.
                 arquivo.replace(arquivo.with_suffix(f".json.ruim-{datetime.now():%Y%m%d-%H%M%S}"))
+                return
+            antiga = not isinstance(dados, dict) or dados.get("versao", 1) < 3
+            if antiga:  # v1/v2 -> v3: cópia byte a byte antes de gravar (a volta é renomear)
+                copia = arquivo.with_name(arquivo.name + ".v2.bak")
+                if not copia.exists():
+                    copia.write_bytes(bruto)
+                log.info("memória convertida para a v3 (%d lembranças; cópia em %s)", len(self.fatos), copia.name)
+            if self._vencer() or antiga:
+                self._salvar()
 
     def _carregar(self, dados) -> None:
         if isinstance(dados, list):  # formato antigo
             dados = {"fatos": dados}
         for f in dados.get("fatos", []):
             texto = str(f.get("texto", "")).strip()
-            if texto:
-                assunto = f.get("assunto") if f.get("assunto") in ASSUNTOS else assunto_de(texto)
-                self.fatos.append({"texto": texto, "assunto": assunto, "quando": str(f.get("quando") or "")})
+            if not texto:
+                continue
+            assunto = f.get("assunto") if f.get("assunto") in ASSUNTOS else assunto_de(texto)
+            quando = str(f.get("quando") or "")
+            o = f.get("origem") if isinstance(f.get("origem"), dict) else {}
+            origem = {"via": o.get("via") if o.get("via") in VIAS else "antes", "frase": str(o.get("frase") or ""),
+                      "quando": str(o.get("quando") or quando)}
+            fato = {"texto": texto, "assunto": assunto, "quando": quando, "origem": origem, "tipo": "duradoura",
+                    "entidades": [str(e) for e in f.get("entidades", []) if str(e).strip()]
+                    if isinstance(f.get("entidades"), list) else entidades_de(texto)}
+            if f.get("tipo") == "temporaria" and re.fullmatch(r"\d{4}-\d\d-\d\d", str(f.get("validade", ""))):
+                fato["tipo"], fato["validade"] = "temporaria", f["validade"]  # da v2 ficam todas duradouras
+            self.fatos.append(fato)
+        self._marcar_conhecidas()
         self.recusados = [str(r) for r in dados.get("recusados", [])][-LIMITE_RECUSADOS:]
         self.pausada_ate = str(dados.get("sugestoes_pausadas_ate", ""))
         s = dados.get("sugestoes", {})
@@ -109,34 +210,90 @@ class Memoria:
     def _salvar(self) -> None:
         if not self.arquivo:
             return
-        dados = {"versao": 2, "fatos": self.fatos, "recusados": self.recusados,
+        dados = {"versao": 3, "fatos": self.fatos, "recusados": self.recusados,
                  "sugestoes_pausadas_ate": self.pausada_ate, "sugestoes": self.sugestoes}
         tmp = self.arquivo.with_suffix(".tmp")
         tmp.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(self.arquivo)
 
+    # ----- entidades e validade -----
+
+    def _conhecidas(self) -> list[str]:
+        return list({_norm(e): e for f in self.fatos for e in f["entidades"]}.values())
+
+    def _marcar_conhecidas(self, nomes: list[str] | None = None) -> None:
+        """Lembranças que citam um nome conhecido ganham a entidade ("Kingdom of Ashes usa Godot").
+
+        nomes: só estes (os que acabaram de aparecer); None = todos."""
+        nomes = self._conhecidas() if nomes is None else nomes
+        alvos = [(e, f" {normalizar(e)} ") for e in nomes]
+        for f in self.fatos:
+            t = f" {normalizar(f['texto'])} "
+            ja = {normalizar(x) for x in f["entidades"]}
+            f["entidades"] += [e for e, n in alvos if n in t and n.strip() not in ja]
+
+    def _vencer(self) -> bool:
+        """Tira as temporárias vencidas. True se tirou alguma (o chamador grava)."""
+        hoje = self.relogio().date().isoformat()
+        antes = len(self.fatos)
+        self.fatos = [f for f in self.fatos if f["tipo"] != "temporaria" or f.get("validade", "") >= hoje]
+        return len(self.fatos) != antes
+
+    def _vencer_e_salvar(self) -> None:
+        if self._vencer():
+            self._salvar()
+
+    @staticmethod
+    def _para_cerebro(f: dict) -> str:
+        if f["tipo"] == "temporaria":
+            d = f["validade"]
+            return f"{f['texto']} (vale até {d[8:10]}/{d[5:7]})"
+        return f["texto"]
+
     # ----- guardar e esquecer -----
 
     def textos(self) -> list[str]:
         with self._trava:
+            self._vencer_e_salvar()
             return [f["texto"] for f in self.fatos]
 
-    def adicionar(self, texto: str, assunto: str | None = None) -> bool:
-        """Guarda o fato. False se já existia igual. Passando do limite, esquece o mais antigo."""
+    def _origem(self, origem: dict | None) -> dict:
+        o = origem or {}
+        return {"via": o.get("via") if o.get("via") in VIAS else "voz", "frase": str(o.get("frase") or ""),
+                "quando": self.relogio().isoformat(timespec="seconds")}
+
+    def adicionar(self, texto: str, assunto: str | None = None, origem: dict | None = None) -> bool:
+        """Guarda o fato. False se já existia igual. Passando do limite, esquece o mais antigo.
+
+        origem: {"via": "voz" | "sugestao" | ..., "frase": o que você disse}."""
         texto = texto.strip().rstrip(".")
         self.removido_por_limite = None
         if not texto:
             return False
         texto = texto[0].upper() + texto[1:]
         with self._trava:
+            self._vencer()
             if any(normalizar(f["texto"]) == normalizar(texto) for f in self.fatos):
                 return False
             if _e_nome(texto):  # "Meu nome é X" substitui o nome anterior
                 self.fatos = [f for f in self.fatos if not _e_nome(f["texto"])]
-            self.fatos.append({"texto": texto, "assunto": assunto if assunto in ASSUNTOS else assunto_de(texto),
-                               "quando": self.relogio().isoformat(timespec="seconds")})
-            if len(self.fatos) > LIMITE:
-                velho = next(f for f in self.fatos if not _e_nome(f["texto"]))
+            agora = self.relogio()
+            conhecidas = self._conhecidas()
+            fato = {"texto": texto, "assunto": assunto if assunto in ASSUNTOS else assunto_de(texto),
+                    "quando": agora.isoformat(timespec="seconds"), "origem": self._origem(origem),
+                    "tipo": "duradoura", "entidades": entidades_de(texto, conhecidas)}
+            validade = validade_de(texto, agora.date())
+            if validade:
+                fato["tipo"], fato["validade"] = "temporaria", validade
+            self.fatos.append(fato)
+            velhas = {normalizar(e) for e in conhecidas}
+            novas = [e for e in fato["entidades"] if normalizar(e) not in velhas]
+            if novas:
+                self._marcar_conhecidas(novas)
+            tipo = fato["tipo"]
+            mesmos = [f for f in self.fatos if f["tipo"] == tipo]
+            if len(mesmos) > (LIMITE if tipo == "duradoura" else LIMITE_TEMPORARIAS):
+                velho = next(f for f in mesmos if not _e_nome(f["texto"]))
                 self.fatos.remove(velho)
                 self.removido_por_limite = velho["texto"]
             self._salvar()
@@ -162,9 +319,10 @@ class Memoria:
             return True
 
     def listar(self) -> list[dict]:
-        """Cópia dos fatos (texto, assunto, quando), na ordem em que foram guardados."""
+        """Cópia dos fatos (texto, assunto, quando, origem, tipo, entidades), na ordem em que foram guardados."""
         with self._trava:
-            return [dict(f) for f in self.fatos]
+            self._vencer_e_salvar()
+            return [json.loads(json.dumps(f)) for f in self.fatos]
 
     def esquecer_ultima(self, minutos: int = 10) -> str | None:
         """Apaga a lembrança guardada nos últimos minutos (None se não houver)."""
@@ -178,13 +336,21 @@ class Memoria:
             self._salvar()
             return ultima["texto"]
 
-    def substituir(self, antigo: str, novo: str) -> None:
+    def substituir(self, antigo: str, novo: str, via: str = "correcao", frase: str = "") -> None:
         novo = novo.strip().rstrip(".")
         novo = novo[:1].upper() + novo[1:]
         with self._trava:
             for f in self.fatos:
                 if f["texto"] == antigo:
-                    f["texto"], f["quando"] = novo, self.relogio().isoformat(timespec="seconds")
+                    agora = self.relogio()
+                    f["texto"], f["quando"] = novo, agora.isoformat(timespec="seconds")
+                    f["origem"] = self._origem({"via": via, "frase": frase})
+                    f["entidades"] = entidades_de(novo, self._conhecidas())
+                    validade = validade_de(novo, agora.date())
+                    f["tipo"] = "temporaria" if validade else "duradoura"
+                    f.pop("validade", None)
+                    if validade:
+                        f["validade"] = validade
                     break
             self._salvar()
 
@@ -208,25 +374,47 @@ class Memoria:
             notas.append((nota, i, f))
         return notas
 
+    def _da_entidade(self, pergunta: str) -> list[dict]:
+        """Todas as lembranças dos projetos e pessoas citados pelo nome (comparação exata, sem acento)."""
+        t = f" {normalizar(pergunta)} "
+        citadas = {n for n in {_norm(e) for f in self.fatos for e in f["entidades"]} if f" {n} " in t}
+        if not citadas:
+            return []
+        return [f for f in self.fatos if citadas & {_norm(e) for e in f["entidades"]}][-POR_ENTIDADE:]
+
     def relevantes(self, pergunta: str, n: int = 8) -> list[str]:
-        """O que vai para o cérebro: o nome, as n mais parecidas com a pergunta e as 2 mais recentes."""
+        """O que vai para o cérebro: o nome, as do projeto ou pessoa citado, as n mais parecidas com a
+        pergunta e as 2 mais recentes. Temporárias vão com a validade."""
         with self._trava:
+            self._vencer_e_salvar()
             fatos = list(self.fatos)
             notas = self._notas(pergunta)
-        saida = [f["texto"] for f in fatos if _e_nome(f["texto"])]
+            entidade = self._da_entidade(pergunta)
+        saida = [f for f in fatos if _e_nome(f["texto"])] + entidade
         melhores = sorted((x for x in notas if x[0] >= 1), key=lambda x: (-x[0], -x[1]))[:n]
-        saida += [f["texto"] for _, _, f in melhores]
-        saida += [f["texto"] for f in fatos[-2:]]
-        return list(dict.fromkeys(saida))  # sem repetir, na ordem
+        saida += [f for _, _, f in melhores]
+        saida += fatos[-2:]
+        return list(dict.fromkeys(self._para_cerebro(f) for f in saida))  # sem repetir, na ordem
 
     def por_assunto(self, assunto: str) -> list[str]:
         with self._trava:
+            self._vencer_e_salvar()
             return [f["texto"] for f in self.fatos if f["assunto"] == assunto]
 
     def buscar(self, termo: str) -> list[str]:
         with self._trava:
+            self._vencer_e_salvar()
             notas = self._notas(termo)
-        return [f["texto"] for nota, _, f in sorted(notas, key=lambda x: (-x[0], -x[1])) if nota >= 1]
+            entidade = self._da_entidade(termo)
+        achados = [f["texto"] for f in entidade]
+        achados += [f["texto"] for nota, _, f in sorted(notas, key=lambda x: (-x[0], -x[1])) if nota >= 1]
+        return list(dict.fromkeys(achados))
+
+    def achar(self, termo: str) -> dict | None:
+        """A lembrança mais parecida com o termo (cópia), ou None."""
+        textos = self.buscar(termo)
+        with self._trava:
+            return next((dict(f) for f in self.fatos if textos and f["texto"] == textos[0]), None)
 
     def contagem(self) -> dict[str, int]:
         with self._trava:
@@ -247,6 +435,56 @@ class Memoria:
         alvo = _inteiras(texto)
         with self._trava:
             return any(_inteiras(f["texto"]) == alvo for f in self.fatos)
+
+    def conflito(self, novo: str) -> str | None:
+        """Lembrança que a nova contradiz (a mais recente), ou None.
+
+        Contradiz: só um "não" de diferença; gosto que virou desgosto da mesma coisa; o mesmo atributo de
+        valor único (moro, trabalho, estudo, idade, aniversário); ou a mesma entidade com metade das
+        palavras em comum e o resto diferente ("Kingdom of Ashes usa Godot" -> "... usa Unity")."""
+        t = normalizar(novo.strip().rstrip("."))
+        with self._trava:
+            ents = {normalizar(e) for e in entidades_de(novo, self._conhecidas())}
+            for f in reversed(self.fatos):
+                ft = normalizar(f["texto"])
+                if ft == t or _e_nome(f["texto"]):
+                    continue
+                if _inteiras(ft) == _inteiras(t) and (" nao " in f" {ft} ") != (" nao " in f" {t} "):
+                    return f["texto"]
+                p1, p2 = _polaridade(ft), _polaridade(t)
+                if p1 and p2 and p1 != p2 and _sem_gosto(ft) & _sem_gosto(t):
+                    return f["texto"]
+                u1, u2 = _UNICO.match(ft), _UNICO.match(t)
+                if u1 and u2 and [g for g in u1.groups() if g][0].split()[0] == [g for g in u2.groups() if g][0].split()[0]:
+                    return f["texto"]
+                comuns = ents & {normalizar(e) for e in f["entidades"]}
+                if comuns:
+                    tira = set().union(*(_palavras(e) for e in comuns))
+                    a, b = _palavras(ft) - tira, _palavras(t) - tira
+                    if a and b and a != b and len(a & b) / min(len(a), len(b)) >= 0.5:
+                        return f["texto"]
+        return None
+
+    # ----- de onde veio -----
+
+    def anotar_uso(self, enviadas: list[str], resposta: str) -> None:
+        """O que foi ao cérebro no último pedido e o que ele respondeu ("de onde você tirou isso?")."""
+        self._uso = ([_SUFIXO.sub("", t) for t in enviadas], resposta or "")
+
+    def usadas_na_resposta(self) -> list[dict]:
+        """Lembranças enviadas que aparecem na última resposta (cópias), da que mais aparece para a que menos."""
+        enviadas, resposta = self._uso
+        r = _raizes(resposta)
+        notas = []
+        with self._trava:
+            for f in self.fatos:
+                if f["texto"] not in enviadas:
+                    continue
+                raizes = _raizes(f["texto"])
+                comuns = len(raizes & r)
+                if comuns >= 2 or (comuns and comuns / len(raizes) >= 0.5):
+                    notas.append((comuns / len(raizes), dict(f)))
+        return [f for _, f in sorted(notas, key=lambda x: -x[0])]
 
     # ----- sugestões -----
 

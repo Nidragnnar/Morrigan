@@ -80,7 +80,7 @@ def test_le_formato_antigo(tmp_path):
     assert [f["assunto"] for f in m.fatos] == ["preferencias", "voce"]
     m.adicionar("Eu tenho um gato")
     salvo = json.loads(arq.read_text(encoding="utf-8"))
-    assert salvo["versao"] == 2 and len(salvo["fatos"]) == 3
+    assert salvo["versao"] == 3 and len(salvo["fatos"]) == 3  # E2: convertido para a v3
 
 
 def test_arquivo_v2_sem_assunto_nao_quebra(tmp_path):

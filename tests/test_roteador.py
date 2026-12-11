@@ -14,7 +14,7 @@ ACOES_DE_HOJE = (
     "repetir", "voz_ajuste", "diagnostico", "reiniciar_morrigan", "tecla",
     "timer", "soneca", "datas", "nao_perturbe", "versao",
     "ler_selecao", "traduzir", "resumir", "converter", "pomodoro", "modo_jogo",
-    "memoria_corrigir", "memoria_pausar",  # E3: ações novas entram no fim
+    "memoria_corrigir", "memoria_pausar", "memoria_origem",  # E3 (memoria_origem: E2)
     "corvo",  # E5a
     "painel",  # E5b
     "primeiros_passos",  # primeiros passos

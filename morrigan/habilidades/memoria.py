@@ -21,7 +21,16 @@ _TITULO_ASSUNTO = {"voce": "Sobre você", "preferencias": "Sobre suas preferênc
                    "pessoas": "Sobre as pessoas", "rotina": "Sobre sua rotina"}
 
 
+_DE_ONDE = r"(?:de onde (?:voce|vc) tirou|como (?:voce|vc) sabe|quem (?:te|lhe) (?:disse|falou|contou))"
+
+
 def _memoria(t: str, original: str) -> Comando | None:
+    # "de onde você tirou isso?" / "como você sabe que eu moro em Toledo?" ("como você sabe que horas são" não)
+    if re.fullmatch(_DE_ONDE + r"(?: (?:isso|disso|essa|esse|aquilo|daquilo))?", t):
+        return Comando("memoria_origem")
+    m = re.fullmatch(_DE_ONDE + r" que ((?:eu|meu|minha|meus|minhas|o meu|a minha)\b.+)", t)
+    if m:
+        return Comando("memoria_origem", _trecho_original(original, m.group(1)))
     # Corrigir: "corrige: eu prefiro chá", "atualiza que ..." ("atualiza a página" é tecla).
     # Só fato pessoal ("eu/meu/minha..."): "corrige o texto" e "atualiza que horas são" não são memória.
     m = re.match(r"^(?:corri[gj]\w*|atualiz\w*)(?: que)?\s+((?:eu|meu|minha|meus|minhas|o meu|a minha)\b.+)$", t)
@@ -77,6 +86,64 @@ def _listar(c: Comando, ctx: Contexto) -> Evento:
                   conteudo=True)
 
 
+def _data(iso: str) -> str:
+    return f"{iso[8:10]}/{iso[5:7]}" if len(iso) >= 10 else "algum dia"
+
+
+def _de_onde(f: dict) -> str:
+    """Frase da origem de uma lembrança."""
+    o = f.get("origem") or {}
+    data, frase = _data(o.get("quando") or f.get("quando", "")), o.get("frase", "")
+    via = o.get("via", "antes")
+    if via == "voz":
+        return f"você me disse por voz em {data}: '{frase}'" if frase else f"você me pediu para guardar em {data}"
+    if via == "sugestao":
+        return (f"você me contou numa conversa em {data} ('{frase}') e aceitou guardar" if frase
+                else f"você me contou numa conversa em {data} e aceitou guardar")
+    if via == "painel":
+        return f"você escreveu no painel em {data}"
+    if via == "correcao":
+        return f"você corrigiu em {data}" + (f": '{frase}'" if frase else "")
+    return f"está guardado desde {data}; é de antes de eu anotar de onde vem cada coisa"
+
+
+def _origem(c: Comando, ctx: Contexto) -> Evento:
+    if c.alvo:
+        f = ctx.memoria.achar(c.alvo)
+        if f is None:
+            return Evento("memoria.origem_nada", "Isso não está na minha memória. Se eu disse, foi conhecimento geral "
+                          "ou a nossa conversa de agora.", direto=True)
+        usadas = [f]
+    else:
+        usadas = ctx.memoria.usadas_na_resposta()[:2]
+        if not usadas:
+            return Evento("memoria.origem_nada", "Isso não veio da minha memória: é conhecimento geral e pode estar "
+                          "errado.", direto=True)
+    partes = [f"{f['texto']}: {_de_onde(f)}" for f in usadas]
+    return Evento("memoria.origem", ". ".join(p[:1].upper() + p[1:] for p in partes) + ".", conteudo=True)
+
+
+def _guardar(c: Comando, ctx: Contexto) -> Evento:
+    """Pela voz: com contradição, pergunta se troca (nunca guarda as duas)."""
+    origem = {"via": "voz", "frase": getattr(ctx.nucleo, "frase_atual", "") or ""}
+    antigo = ctx.memoria.conflito(c.alvo)
+    if antigo is not None:
+        novo = c.alvo.strip().rstrip(".")
+        if not ctx.confirmar(f"Antes você disse que {segunda_pessoa(antigo)}. Troco por: {segunda_pessoa(novo)}?"):
+            return Evento("memoria.mantida", "Tudo bem, deixei como estava.", direto=True)
+        ctx.memoria.substituir(antigo, novo, via="voz", frase=origem["frase"])
+        return Evento("memoria.trocou", "Pronto, troquei.")
+    if not ctx.memoria.adicionar(c.alvo, origem=origem):
+        return Evento("memoria.ja_sabia", "Isso eu já sabia.")
+    if ctx.memoria.removido_por_limite:
+        return Evento("memoria.cheia", "Pode deixar, vou lembrar. Minha memória encheu; esqueci a mais antiga: "
+                      f"{ctx.memoria.removido_por_limite}.", conteudo=True)
+    nome = ctx.memoria.nome()
+    if normalizar(c.alvo).startswith("meu nome e") and nome:
+        return Evento("memoria.nome", f"Prazer, {nome}. Vou lembrar.")
+    return Evento("memoria.guardou", "Pode deixar, vou lembrar.")
+
+
 def _corrigir(c: Comando, ctx: Contexto) -> Evento:
     novo = c.alvo.strip().rstrip(".")
     novo = novo[:1].upper() + novo[1:]
@@ -84,11 +151,11 @@ def _corrigir(c: Comando, ctx: Contexto) -> Evento:
     if antigo is None:  # nada parecido: guardar como novo também precisa de um "sim"
         if not ctx.confirmar(f"Não achei nada parecido. Guardo que {segunda_pessoa(novo)}?"):
             return Evento("memoria.mantida", "Tudo bem, deixei como estava.", direto=True)
-        ctx.memoria.adicionar(novo)
+        ctx.memoria.adicionar(novo, origem={"via": "correcao", "frase": getattr(ctx.nucleo, "frase_atual", "")})
         return Evento("memoria.novo", "Guardei como novo.")
     if not ctx.confirmar(f"Troco '{antigo}' por '{novo}'?"):
         return Evento("memoria.mantida", "Tudo bem, deixei como estava.", direto=True)
-    ctx.memoria.substituir(antigo, novo)
+    ctx.memoria.substituir(antigo, novo, via="correcao", frase=getattr(ctx.nucleo, "frase_atual", "") or "")
     return Evento("memoria.corrigiu", "Corrigido.")
 
 
@@ -113,15 +180,9 @@ def _esquecer_ultima(ctx: Contexto) -> Evento:
 
 def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if c.acao == "memorizar":
-        if not ctx.memoria.adicionar(c.alvo):
-            return Evento("memoria.ja_sabia", "Isso eu já sabia.")
-        if ctx.memoria.removido_por_limite:
-            return Evento("memoria.cheia", "Pode deixar, vou lembrar. Minha memória encheu; esqueci a mais antiga: "
-                          f"{ctx.memoria.removido_por_limite}.", conteudo=True)
-        nome = ctx.memoria.nome()
-        if normalizar(c.alvo).startswith("meu nome e") and nome:
-            return Evento("memoria.nome", f"Prazer, {nome}. Vou lembrar.")
-        return Evento("memoria.guardou", "Pode deixar, vou lembrar.")
+        return _guardar(c, ctx)
+    if c.acao == "memoria_origem":
+        return _origem(c, ctx)
     if c.acao == "memoria_listar":
         return _listar(c, ctx)
     if c.acao == "memoria_corrigir":
@@ -142,6 +203,6 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
     return Evento("memoria.esqueceu", f"Esqueci {len(fora)} coisas.", conteudo=True)  # a contagem fica
 
 
-ACOES = ("memorizar", "memoria_listar", "memoria_esquecer", "memoria_corrigir", "memoria_pausar")
+ACOES = ("memorizar", "memoria_listar", "memoria_esquecer", "memoria_corrigir", "memoria_pausar", "memoria_origem")
 REGRAS = (Regra(70, _memoria),)
 HABILIDADE = Habilidade("memoria", ACOES, REGRAS, executar)

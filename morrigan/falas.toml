@@ -276,6 +276,9 @@ madrugada = ["Pronta. Mesmo a essa hora."]
 base = ["Corrigido.", "Pronto, corrigido."]
 comentario = ["Corrigido. Gosto de manter os fatos em ordem."]
 
+[memoria.trocou]
+base = ["Pronto, troquei.", "Troquei. Fica valendo a nova."]
+
 [memoria.novo]
 dose = "rara"
 base = ["Guardei como novo.", "Guardado como lembrança nova."]
