@@ -60,7 +60,7 @@ def _acao(v: Any) -> bool:
 
 
 def _passos(v: Any) -> bool:
-    return isinstance(v, list) and len(v) <= 15 and all(_texto(200)(p) for p in v)
+    return isinstance(v, list) and len(v) <= 15 and all(_texto(120)(p) for p in v)  # 15 x 120 cabe em MAXIMO
 # pedido -> campo -> conferência (todo pedido tem também "id")
 PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     **{nome: {} for nome in _LEITURAS},
@@ -75,9 +75,9 @@ PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "personalidade_exemplo": {"jeito": _uma_de("sobria", "discreta", "afiada", "personalizada")},
     "historico": {"busca": _texto(100), "tipo": _uma_de("todos", "comandos", "conversas"), "antes": _data_ou_vazio,
                   "acao": _acao},
-    "rotina_validar": {"passos": _passos},
-    "rotina_salvar": {"nome": _texto(60), "passos": _passos, "antigo": _texto(60)},
-    "rotina_apagar": {"nome": _texto(60)},
+    "rotina_validar": {"passos": _passos, "nome": _texto(80)},
+    "rotina_salvar": {"nome": _texto(80), "passos": _passos, "antigo": _texto(80)},
+    "rotina_apagar": {"nome": _texto(80)},
     "historico_apagar": {},
     "memoria_pausar": {"ligar": lambda v: isinstance(v, bool)},
     "reiniciar": {},
@@ -86,7 +86,7 @@ PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "primeiros_passos": {},
 }
 # campos que podem faltar (pedido de antes do E7 continua valendo)
-OPCIONAIS: dict[str, frozenset[str]] = {"historico": frozenset({"acao"})}
+OPCIONAIS: dict[str, frozenset[str]] = {"historico": frozenset({"acao"}), "rotina_validar": frozenset({"nome"})}
 
 _ESTADOS = frozenset({"esperando", "ouvindo", "pensando", "falando", "jogo"})
 _CAMPOS_EVENTO = {

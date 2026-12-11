@@ -671,13 +671,15 @@
       const naPlaca = d.cerebro.tamanho ? Math.round(100 * d.cerebro.na_placa / d.cerebro.tamanho) : 0;
       linhas.push(el('li', {}, el('span', {}, d.cerebro.modelo), el('span', {}, tamanho(d.cerebro.tamanho))));
       linhas.push(el('li', {}, el('span', {}, 'Na placa de vídeo'), el('span', {}, `${num(Math.min(100, naPlaca))}%`)));
-    } else linhas.push(el('li', { class: 'vazio' }, 'Fora da memória agora (carrega na próxima pergunta).'));
+    } else if (d.ollama === true) linhas.push(el('li', { class: 'vazio' }, 'Fora da memória agora (carrega na próxima pergunta).'));
+    else linhas.push(el('li', { class: 'vazio' }, 'Não consegui perguntar ao Ollama agora.'));
     if (d.mudo) linhas.push(el('li', {}, el('span', { class: 'mal' }, 'O som está no mudo.')));
     $('#pc-cerebro').replaceChildren(...linhas);
   }
 
   // a cada 2 s, só com a seção Computador aberta e a janela à vista (fechada, nada roda)
   setInterval(() => { if (atual === 'computador' && !document.hidden) carregarComputador(); }, 2000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && atual === 'computador') carregarComputador(); });
 
   // ----- Lembretes e rotinas -----
 
@@ -694,7 +696,6 @@
       "Nenhum lembrete. Diga 'Morrigan, me lembra...' ou crie aqui.");
     }
     if (r.ok) {
-      rotinas = r.dados;
       preencher('#r-lista', r.dados, ro => {
         const botao = el('button', { class: 'botao leve' }, 'Rodar');
         botao.addEventListener('click', () => rodar(ro.nome, botao));
@@ -715,12 +716,11 @@
 
   // ----- editor de rotinas (E7): só passos que as regras entendem -----
 
-  let rotinas = [];
   let rotinaAntiga = '';
   let esperaValidar = null;
 
   function linhaPasso(valor) {
-    const campo = el('input', { type: 'text', maxlength: '200', 'aria-label': 'Passo', placeholder: 'abre o Chrome' });
+    const campo = el('input', { type: 'text', maxlength: '120', 'aria-label': 'Passo', placeholder: 'abre o Chrome' });
     campo.value = valor || '';
     campo.addEventListener('input', validarDepois);
     const li = el('li', {}, el('span', { class: 'passo' }, campo,
@@ -748,7 +748,7 @@
 
   async function validar() {
     const passos = passosDoEditor();
-    const r = await pedir('rotina_validar', { passos });
+    const r = await pedir('rotina_validar', { passos, nome: rotinaAntiga });
     if (!r.ok) return;
     const agora = passosDoEditor();
     if (agora.length !== passos.length || agora.some((p, i) => p !== passos[i])) return; // mudou no meio
@@ -773,7 +773,11 @@
     const passos = passosDoEditor().map(p => p.trim()).filter(Boolean);
     if (!nome) { erro('lembretes', 'Dê um nome à rotina.'); $('#r-nome').focus(); return; }
     if (!passos.length) { erro('lembretes', 'A rotina precisa de pelo menos um passo.'); return; }
+    const botao = $('#r-salvar');
+    if (botao.disabled) return;
+    botao.disabled = true; // um clique duplo não grava duas vezes
     const r = await pedir('rotina_salvar', { nome, passos, antigo: rotinaAntiga });
+    botao.disabled = false;
     if (!r.ok) { erro('lembretes', r.erro); validar(); return; }
     $('#r-editor').hidden = true;
     carregarLembretes();

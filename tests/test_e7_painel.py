@@ -174,3 +174,60 @@ def test_pedidos_novos_validados():
     assert validar_pedido('{"pedido": "rotina_apagar", "id": 1, "nome": "foco"}') is not None
     assert validar_pedido('{"pedido": "rotina_validar", "id": 1, "passos": ["abre o Chrome"]}') is not None
     assert validar_pedido('{"pedido": "computador", "id": 1}') is not None
+
+
+# ----- revisão do E7 -----
+
+@pytest.mark.parametrize("nome", ["volume em 30", "que horas são", "para", "desliga o computador", "abre o chrome",
+                                  "esquece tudo"])
+def test_nome_que_ja_e_comando_e_recusado(m, nome):
+    r = _pede(m, "rotina_salvar", nome=nome, passos=["abre o bloco de notas"], antigo="")
+    assert not r["ok"] and "comando" in r["erro"], r
+    assert nome not in m.cfg.rotinas
+
+
+def test_nome_de_comando_seu_e_recusado(m):
+    m.cfg.comandos = {"abre meu projeto": "C:\\x"}
+    assert not _pede(m, "rotina_salvar", nome="abre meu projeto", passos=["volume em 10"], antigo="")["ok"]
+
+
+@pytest.mark.parametrize("nome", ["meu modo trabalho", "ativa modo trabalho", "Modo Trabalho"])
+def test_nome_que_a_voz_confunde_com_outra_rotina(m, nome):
+    m.cfg.rotinas = {"modo trabalho": ["volume em 30"]}
+    r = _pede(m, "rotina_salvar", nome=nome, passos=["volume em 10"], antigo="")
+    assert not r["ok"] and "modo trabalho" in r["erro"], r
+
+
+def test_editar_a_propria_rotina_sem_mudar_o_nome(m):
+    assert _pede(m, "rotina_salvar", nome="modo foco", passos=["volume em 20"], antigo="")["ok"]
+    assert _pede(m, "rotina_salvar", nome="modo foco", passos=["volume em 10"], antigo="modo foco")["ok"]
+    assert m.cfg.rotinas["modo foco"] == ["volume em 10"]
+
+
+def test_rotinas_em_circulo_recusadas(m):
+    assert _pede(m, "rotina_salvar", nome="aaa", passos=["volume em 10"], antigo="")["ok"]
+    assert _pede(m, "rotina_salvar", nome="bbb", passos=["aaa"], antigo="")["ok"]
+    r = _pede(m, "rotina_salvar", nome="aaa", passos=["bbb"], antigo="aaa")
+    assert not r["ok"] and "não faria nada" in r["erro"], r
+    assert m.cfg.rotinas["aaa"] == ["volume em 10"]
+
+
+def test_validar_ao_vivo_igual_ao_salvar(m):
+    m.cfg.rotinas = {"aaa": ["volume em 10"]}
+    d = _pede(m, "rotina_validar", passos=["aaa"], nome="aaa")["dados"]  # editando a própria "aaa"
+    assert d["passos"][0]["ok"] is False
+
+
+def test_limites_dos_pedidos_de_rotina():
+    longo = "a" * 80
+    assert validar_pedido('{"pedido": "rotina_apagar", "id": 1, "nome": "%s"}' % longo) is not None
+    passos = '["' + '", "'.join(["→" * 120] * 15) + '"]'
+    pedido = '{"pedido": "rotina_salvar", "id": 1, "nome": "x", "passos": %s, "antigo": ""}' % passos
+    assert len(pedido.encode("utf-8")) <= 8192 and validar_pedido(pedido) is not None
+    assert validar_pedido(pedido.replace("→" * 120, "→" * 121, 1)) is None
+
+
+def test_rotina_antiga_com_nome_de_comando_continua_editavel(m):
+    m.cfg.rotinas = {"bom dia": ["volume em 10"]}  # escrita à mão antes do E7
+    assert _pede(m, "rotina_salvar", nome="bom dia", passos=["volume em 20"], antigo="bom dia")["ok"]
+    assert not _pede(m, "rotina_salvar", nome="bom dia", passos=["volume em 20"], antigo="")["ok"]

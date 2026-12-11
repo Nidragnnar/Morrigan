@@ -320,9 +320,12 @@ def test_voando_ou_arrastado_nao_olha(raiz, tmp_path):
     c._passo(c.maq.atual(c.relogio()), c.relogio())
     assert c.direita is True
     c._apertado = None
-    c.fase, c.trajeto = "voando", [(c.pos[0] + 40, c.pos[1])]
-    c._passo(c.maq.atual(c.relogio()), c.relogio())
+    c.fase = "pousando"  # no ar quem manda é o trajeto
+    c._olhar_cursor()
     assert c.direita is True
+    c.fase = None
+    c._olhar_cursor()
+    assert c.direita is False  # pousado, agora sim
 
 
 def test_cursor_ilegivel_nao_quebra(raiz, tmp_path):

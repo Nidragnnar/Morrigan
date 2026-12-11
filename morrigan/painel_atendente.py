@@ -405,8 +405,9 @@ class Atendente:
                 saida.append({"frase": frase, "ok": True, "nota": ""})
         return saida
 
-    def _rotina_validar(self, passos: list[str]) -> dict:
-        return {"passos": self._avaliar_passos(passos)}
+    def _rotina_validar(self, passos: list[str], nome: str = "") -> dict:
+        """nome: a rotina que está sendo editada (ela não conta como passo de si mesma)."""
+        return {"passos": self._avaliar_passos(passos, editando=nome)}
 
     def _rotina_salvar(self, nome: str, passos: list[str], antigo: str) -> dict:
         from .config import salvar_rotina
@@ -418,14 +419,30 @@ class Atendente:
             raise Recusa("A rotina precisa de pelo menos um passo.")
         if len(passos) > 15:
             raise Recusa("No máximo 15 passos.")
+        if len(nome) > 60:
+            raise Recusa("O nome pode ter no máximo 60 letras.")
         if antigo and antigo not in self.cfg.rotinas:
             raise Recusa("Essa rotina não existe mais.")
-        if any(normalizar(k) == normalizar(nome) for k in self.cfg.rotinas if k != antigo):
-            raise Recusa("Já existe uma rotina com esse nome.")
+        from . import rotinas
+        from .roteador import interpretar
+        outras = {k: v for k, v in self.cfg.rotinas.items() if k != antigo}
+        mesma = next((k for k in outras if normalizar(k) == normalizar(nome)), None) or rotinas.achar(nome, outras)
+        if mesma is not None:  # a voz chega por _chave ("meu modo trabalho" = "modo trabalho")
+            raise Recusa(f"Já existe a rotina \"{mesma}\", e pela voz eu confundiria as duas. Escolha outro nome.")
+        if nome != antigo and (normalizar(nome) in {normalizar(k) for k in self.cfg.comandos}
+                               or interpretar(nome) is not None):
+            # a rotina roda antes das regras: com esse nome, o comando deixaria de funcionar
+            raise Recusa(f"\"{nome}\" já é um comando que eu entendo. Escolha outro nome, como \"modo {nome.split()[-1]}\".")
         ruins = [p for p in self._avaliar_passos(passos, editando=antigo or nome) if not p["ok"]]
         if ruins:
             raise Recusa(f"O passo \"{ruins[0]['frase'].strip() or '(vazio)'}\" não serve: {ruins[0]['nota']}")
         limpos = [p.strip() for p in passos]
+        novas = {(nome if k == antigo else k): v for k, v in self.cfg.rotinas.items()}
+        novas[nome] = limpos
+        for k in novas:  # rotina que chama outra que volta para ela não faria nada
+            if not rotinas.planejar(k, novas, comandos=self.cfg.comandos).passos \
+                    and (k == nome or rotinas.planejar(k, self.cfg.rotinas, comandos=self.cfg.comandos).passos):
+                raise Recusa(f"A rotina \"{k}\" não faria nada assim: uma rotina chama a outra e volta para ela.")
         try:
             salvar_rotina(nome, limpos)
             if antigo and antigo != nome:
@@ -433,8 +450,6 @@ class Atendente:
         except (ValueError, OSError) as e:
             log.warning("rotina não gravou: %s", e)
             raise Recusa("Não consegui gravar a rotina.") from e
-        novas = {(nome if k == antigo else k): v for k, v in self.cfg.rotinas.items()}
-        novas[nome] = limpos
         self.cfg.rotinas = novas
         return {}
 

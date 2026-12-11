@@ -132,7 +132,7 @@ def salvar_rotina(nome: str, passos: list[str] | None, caminho: Path | None = No
 
     Acha a chave com ou sem aspas (e a lista em várias linhas), troca só ela, e só grava se o arquivo
     continuar válido. Apagar grava [] (vazia = não existe), para valer também sobre o config.toml."""
-    if not isinstance(nome, str) or not nome.strip() or len(nome) > 60 or any(ord(ch) < 32 for ch in nome):
+    if not isinstance(nome, str) or not nome.strip() or len(nome) > 80 or any(ord(ch) < 32 for ch in nome):
         raise ValueError("nome de rotina inválido")
     valor = [str(p) for p in (passos or [])]
     linha = f"{json.dumps(nome, ensure_ascii=False)} = {json.dumps(valor, ensure_ascii=False)}"
