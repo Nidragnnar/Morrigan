@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..comandos import Comando, _trecho_original
+from ..memoria import resposta_troca
 from ..texto import normalizar, segunda_pessoa
 from .base import Contexto, Evento, Habilidade, Regra
 
@@ -124,17 +125,26 @@ def _origem(c: Comando, ctx: Contexto) -> Evento:
 
 
 def _guardar(c: Comando, ctx: Contexto) -> Evento:
-    """Pela voz: com contradição, pergunta se troca (nunca guarda as duas)."""
+    """Pela voz: com contradição, pergunta se troca ou guarda as duas (nunca as duas sem perguntar)."""
     origem = {"via": "voz", "frase": getattr(ctx.nucleo, "frase_atual", "") or ""}
+    if ctx.memoria.tem_igual(c.alvo):
+        return Evento("memoria.ja_sabia", "Isso eu já sabia.")
     antigo = ctx.memoria.conflito(c.alvo)
     if antigo is not None:
         novo = c.alvo.strip().rstrip(".")
-        if not ctx.confirmar(f"Antes você disse que {segunda_pessoa(antigo)}. Troco por: {segunda_pessoa(novo)}?"):
+        escolha = resposta_troca(ctx.perguntar(f"Antes você disse que {segunda_pessoa(antigo)}. Troco por: "
+                                               f"{segunda_pessoa(novo)}, ou guardo as duas?"))
+        if escolha == "trocar":
+            ctx.memoria.substituir(antigo, novo, via="voz", frase=origem["frase"])
+            return Evento("memoria.trocou", "Pronto, troquei.")
+        if escolha != "duas":
             return Evento("memoria.mantida", "Tudo bem, deixei como estava.", direto=True)
-        ctx.memoria.substituir(antigo, novo, via="voz", frase=origem["frase"])
-        return Evento("memoria.trocou", "Pronto, troquei.")
     if not ctx.memoria.adicionar(c.alvo, origem=origem):
         return Evento("memoria.ja_sabia", "Isso eu já sabia.")
+    ultima = ctx.memoria.listar()[-1:]
+    if ultima and ultima[0]["tipo"] == "temporaria":
+        d = ultima[0]["validade"]
+        return Evento("memoria.temporaria", f"Pode deixar, vou lembrar até {d[8:10]}/{d[5:7]}.")
     if ctx.memoria.removido_por_limite:
         return Evento("memoria.cheia", "Pode deixar, vou lembrar. Minha memória encheu; esqueci a mais antiga: "
                       f"{ctx.memoria.removido_por_limite}.", conteudo=True)

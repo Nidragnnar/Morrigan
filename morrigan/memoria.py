@@ -50,9 +50,18 @@ _DIAS = ("segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo")
 _NUMEROS = {"dois": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "dez": 10, "quinze": 15}
 
 
+# Hábito, começo de algo ou fato que já aconteceu: duradoura mesmo com "hoje" ou "até sexta" (revisão do E2).
+_DURADOURA = re.compile(
+    r"\b(?:tod[oa]s? (?:a |o |as |os )?(?:semanas?|dias?|mes|meses|anos?|" + "|".join(_DIAS) + r")"
+    r"|de (?:" + "|".join(_DIAS) + r") (?:ate|a)|desde|a partir de|nasce\w*|nasci|comec\w*|parei|parou|terminei"
+    r"|casei|casou|mudei|mudou|virei|decidi|resolvi|entrei|adotei|comprei)\b")
+
+
 def validade_de(texto: str, hoje: date) -> str:
     """Até quando vale uma lembrança temporária ("esta semana estou de férias"); "" se é duradoura."""
     t = normalizar(texto)
+    if _DURADOURA.search(t):  # "toda semana", "de segunda até sexta", "desde hoje", "nasceu hoje"
+        return ""
     if re.search(r"\bhoje\b(?! em dia)", t):
         fim = hoje
     elif re.search(r"\bamanha\b", t):
@@ -62,7 +71,7 @@ def validade_de(texto: str, hoje: date) -> str:
     elif re.search(r"\b(?:este|esse|neste|nesse) mes\b", t):
         proximo = (hoje.replace(day=28) + timedelta(days=4)).replace(day=1)
         fim = proximo - timedelta(days=1)
-    elif m := re.search(r"\bate (?:a |o )?(" + "|".join(_DIAS) + r")\b", t):
+    elif m := re.search(r"\bate (?:a |o )?(" + "|".join(_DIAS) + r")\b(?! serie)", t):
         fim = hoje + timedelta(days=(_DIAS.index(m.group(1)) - hoje.weekday()) % 7)
     elif m := re.search(r"\b(?:nos|pelos) proximos (\d+|" + "|".join(_NUMEROS) + r") dias\b", t):
         n = m.group(1)
@@ -73,7 +82,7 @@ def validade_de(texto: str, hoje: date) -> str:
 
 
 # Nome depois de projeto/jogo/livro... ("meu projeto Kingdom of Ashes", "um jogo chamado X"): começa com maiúscula.
-_NOME = r"[A-ZÀ-Ý0-9][\wÀ-ÿ'’-]*(?:\s+(?:of|the|and|de|da|do|dos|das|e|[A-ZÀ-Ý0-9][\wÀ-ÿ'’-]*))*"
+_NOME = r"[A-ZÀ-Ý][\wÀ-ÿ'’-]*(?:\s+(?:of|the|and|de|da|do|dos|das|e|[A-ZÀ-Ý0-9][\wÀ-ÿ'’-]*))*"
 _ENT_COISA = re.compile(r"\b(?i:projeto|jogo|livro|app|aplicativo|canal|empresa|banda|s[eé]rie|site|mod)"
                         r"(?:\s+(?i:chamad[oa]|que se chama|se chama|de nome))?\s+(" + _NOME + ")")
 # Pessoa (ou bicho) com nome: "minha irmã Ana", "meu amigo se chama João".
@@ -85,12 +94,19 @@ _MEU = re.compile(r"\b(?:meu|minha|no meu|na minha|do meu|da minha) (projeto|jog
 _CONECTORES_FIM = {"of", "the", "and", "de", "da", "do", "dos", "das", "e"}
 
 
+_COMUNS = set("""o a os as e um uma uns umas ele ela eles elas eu voce que se ja nao sim mas faz tem mora gosta joga
+trabalha vai foi esta era sou e ta""".split())
+
+
 def _limpar(nome: str) -> str:
-    """Tira o conector do fim ("Kingdom of" -> "Kingdom") e a pontuação."""
+    """Tira o conector do fim ("Kingdom of" -> "Kingdom") e a pontuação; "" se não parece nome ("O", "Ele", "2")."""
     palavras = nome.split()
     while palavras and palavras[-1].lower() in _CONECTORES_FIM:
         palavras.pop()
-    return " ".join(palavras).strip(".,;:!?")
+    nome = " ".join(palavras).strip(".,;:!?")
+    if len(nome) < 2 or normalizar(palavras[0] if palavras else "") in _COMUNS:
+        return ""
+    return nome
 
 
 def entidades_de(texto: str, conhecidas=()) -> list[str]:
@@ -137,12 +153,16 @@ def _e_nome(texto: str) -> bool:
 _GOSTA = re.compile(r"\b(?:gost\w*|ador\w*|amo|curt\w*|prefir\w*|prefer\w*)\b")
 _DESGOSTA = re.compile(r"\b(?:odi\w*|odei\w*|detest\w*|nao (?:gost|curt|suport)\w*|enjoei\w*)\b")
 # Atributo de valor único: a chave diz qual ("me mudei pra X" troca "eu moro em Y").
-_UNICO = (("moro", re.compile(r"^(?:eu )?(?:moro|vivo|me mudei|mudei)\b")),
-          ("trabalho", re.compile(r"^(?:eu )?trabalho (?:na|no|em|de|como)\b")),
-          ("estudo", re.compile(r"^(?:eu )?estudo (?:na|no|em)\b")),
+_UNICO = (("moro", re.compile(r"^(?:eu )?(?:moro|vivo) (?:em|no|na|nos|nas)\b|^(?:eu )?(?:me )?mudei (?:para|pra|pro)\b")),
+          ("trabalho_em", re.compile(r"^(?:eu )?trabalho (?:na|no|em)\b")),
+          ("trabalho_como", re.compile(r"^(?:eu )?trabalho como\b")),
           ("idade", re.compile(r"^(?:eu )?tenho \d+ anos|^(?:a )?minha idade\b")),
           ("aniversario", re.compile(r"^(?:o )?meu aniversario\b|^(?:eu )?faco aniversario\b")),
-          ("nasci", re.compile(r"^(?:eu )?nasci\b")))
+          ("nasci_ano", re.compile(r"^(?:eu )?nasci em \d")),
+          ("nasci_lugar", re.compile(r"^(?:eu )?nasci (?:em|no|na) (?!\d)")))
+# Palavras que não distinguem uma lembrança de outra da mesma entidade ("Ana tem 2 filhos" x "Ana tem um gato").
+_GENERICAS = {p[:5] for p in """irma irmao mae pai filho filhos filha esposa marido namorado namorada amigo amiga avo tia
+tio primo prima chefe colega tem projeto jogo livro app canal empresa banda serie site mod""".split()}
 _SUFIXO = re.compile(r" \(vale até \d\d/\d\d\)$")
 
 
@@ -152,7 +172,20 @@ def _raizes(texto: str) -> set[str]:
 
 
 def _chave_unica(t: str) -> str:
+    t = re.sub(r"^(?:agora|hoje|atualmente) ", "", t)
     return next((chave for chave, r in _UNICO if r.search(t)), "")
+
+
+def resposta_troca(resposta: str) -> str:
+    """Resposta a "Troco por ..., ou guardo as duas?": "trocar", "duas", "nao" ou "" (outra coisa)."""
+    r = normalizar(resposta)
+    if re.search(r"\b(?:as duas|ambas|os dois|guarda tudo|as 2)\b", r):
+        return "duas"
+    if re.fullmatch(r"(?:sim|s|isso|claro|ok|beleza|pode|troca\w*|pode trocar|substitui\w*)(?: .*)?", r):
+        return "trocar"
+    if re.fullmatch(r"(?:nao|n|deixa|nenhuma|nem precisa)(?: .*)?", r):
+        return "nao"
+    return ""
 
 
 def _polaridade(t: str) -> int:
@@ -184,14 +217,26 @@ class Memoria:
                 # Nome com data: um segundo arquivo ruim não pode impedir a Morrigan de abrir.
                 arquivo.replace(arquivo.with_suffix(f".json.ruim-{datetime.now():%Y%m%d-%H%M%S}"))
                 return
-            antiga = not isinstance(dados, dict) or dados.get("versao", 1) < 3
+            try:
+                antiga = not isinstance(dados, dict) or int(dados.get("versao") or 1) < 3
+            except (TypeError, ValueError):
+                antiga = True
             if antiga:  # v1/v2 -> v3: cópia byte a byte antes de gravar (a volta é renomear)
                 copia = arquivo.with_name(arquivo.name + ".v2.bak")
                 if not copia.exists():
-                    copia.write_bytes(bruto)
+                    try:
+                        tmp = copia.with_name(copia.name + ".tmp")  # inteira ou nada
+                        tmp.write_bytes(bruto)
+                        tmp.replace(copia)
+                    except OSError as e:
+                        log.warning("não consegui copiar a memória antiga (%s); sigo sem converter o arquivo.", e)
+                        return
                 log.info("memória convertida para a v3 (%d lembranças; cópia em %s)", len(self.fatos), copia.name)
             if self._vencer() or antiga:
-                self._salvar()
+                try:
+                    self._salvar()
+                except OSError as e:
+                    log.warning("não consegui gravar a memória (%s); sigo só com o que foi lido.", e)
 
     def _carregar(self, dados) -> None:
         if isinstance(dados, list):  # formato antigo
@@ -360,6 +405,8 @@ class Memoria:
                     f["texto"], f["quando"] = novo, agora.isoformat(timespec="seconds")
                     f["origem"] = self._origem({"via": via, "frase": frase})
                     f["entidades"] = entidades_de(novo, self._conhecidas())
+                    if via == "painel":
+                        break  # editar o texto no painel não muda o tipo
                     validade = validade_de(novo, agora.date())
                     f["tipo"] = "temporaria" if validade else "duradoura"
                     f.pop("validade", None)
@@ -396,9 +443,13 @@ class Memoria:
         if not citadas and tipos:  # "meu jogo", sem o nome: o último projeto desse tipo (senão, o último)
             achados = [(_norm(m.group(0)).split()[0], _norm(_limpar(m.group(1)))) for f in self.fatos
                        for m in _ENT_COISA.finditer(f["texto"])]
-            mesmo = [nome for tipo, nome in achados if tipo in tipos]
-            if mesmo or achados:
-                citadas.add((mesmo or [nome for _, nome in achados])[-1])
+
+            def do_tipo(tipo: str, nome: str) -> bool:  # "meu jogo": registrado como jogo ou "é um jogo de..."
+                return tipo in tipos or any(f" {x} " in f" {_norm(f['texto'])} " for x in tipos for f in self.fatos
+                                            if nome in {_norm(e) for e in f["entidades"]})
+            mesmo = [nome for tipo, nome in achados if do_tipo(tipo, nome)]
+            if mesmo:
+                citadas.add(mesmo[-1])
         if not citadas:
             return []
         return [f for f in self.fatos if citadas & {_norm(e) for e in f["entidades"]}][-POR_ENTIDADE:]
@@ -434,11 +485,20 @@ class Memoria:
     def achar(self, termo: str) -> dict | None:
         """A lembrança mais parecida com o termo (cópia), ou None."""
         textos = self.buscar(termo)
+        alvo = _palavras(termo)
+        if not textos or not alvo or len(alvo & _palavras(textos[0])) * 2 <= len(alvo):
+            return None  # "moro em Lima" não é "moro em Toledo"
         with self._trava:
-            return next((dict(f) for f in self.fatos if textos and f["texto"] == textos[0]), None)
+            return next((dict(f) for f in self.fatos if f["texto"] == textos[0]), None)
+
+    def tem_igual(self, texto: str) -> bool:
+        t = normalizar(texto.strip().rstrip("."))
+        with self._trava:
+            return any(normalizar(f["texto"]) == t for f in self.fatos)
 
     def contagem(self) -> dict[str, int]:
         with self._trava:
+            self._vencer_e_salvar()
             return {a: sum(f["assunto"] == a for f in self.fatos) for a in ASSUNTOS}
 
     def candidata(self, novo: str) -> str | None:
@@ -480,6 +540,8 @@ class Memoria:
         valor único (moro, trabalho, estudo, idade, aniversário); ou a mesma entidade com metade das
         palavras em comum e o resto diferente ("Kingdom of Ashes usa Godot" -> "... usa Unity")."""
         t = normalizar(novo.strip().rstrip("."))
+        if validade_de(novo, self.relogio().date()):
+            return None  # "hoje trabalho de casa" não troca "trabalho na Petrobras"
         with self._trava:
             ents = {normalizar(e) for e in entidades_de(novo, self._conhecidas())}
             for f in reversed(self.fatos):
@@ -496,7 +558,7 @@ class Memoria:
                     return f["texto"]
                 comuns = ents & {normalizar(e) for e in f["entidades"]}
                 if comuns:
-                    tira = set().union(*(_palavras(e) for e in comuns))
+                    tira = set().union(*(_palavras(e) for e in comuns)) | _GENERICAS
                     a, b = _palavras(ft) - tira, _palavras(t) - tira
                     if a and b and a != b and len(a & b) / min(len(a), len(b)) >= 0.5:
                         return f["texto"]
@@ -512,7 +574,7 @@ class Memoria:
         """Lembranças enviadas que aparecem na última resposta (cópias), da que mais aparece para a que menos."""
         enviadas, resposta, pergunta = self._uso
         ditos = {_norm(p.strip(".,;:!?")) for p in pergunta.split()}  # nome que você disse não veio da memória
-        r = _raizes(resposta)
+        r = _raizes(resposta) - _raizes(pergunta)  # palavra que veio da pergunta não prova uso da memória
         notas = []
         with self._trava:
             for f in self.fatos:

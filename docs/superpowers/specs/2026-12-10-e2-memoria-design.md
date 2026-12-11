@@ -33,8 +33,9 @@ versões que se contradizem. Fonte: auditoria 0.5.0, seção E2 e etapa 5.
    Troco por: Y?" e nunca guarda as duas sem perguntar. Contradiz quando são do mesmo assunto ou entidade
    e: (a) a única diferença é um "não"; (b) gosto virou desgosto sobre a mesma coisa; (c) mesmo
    atributo de valor único (moro, trabalho, estudo, idade, aniversário); (d) mesma entidade e pelo menos
-   metade das palavras em comum. "Não" deixa como estava (pela voz, a nova não é guardada; na sugestão
-   do cérebro, conta como recusa, como hoje).
+   metade das palavras em comum (sem contar "tem", "projeto", "irmã"...). A pergunta oferece três saídas:
+   "troca", "as duas" ou "não" (deixa como estava; na sugestão do cérebro, conta como recusa). Revisão:
+   a pergunta de três saídas evita que uma falsa contradição apague uma lembrança com um "sim".
 
 ## Fora desta etapa
 Busca por significado (embeddings); painel mostrando origem e entidades (E7).

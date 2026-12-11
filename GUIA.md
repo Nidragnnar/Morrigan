@@ -123,8 +123,8 @@ e nunca senha, documento, dinheiro ou saúde.
 Quando você fala de um projeto pelo nome ("meu projeto Kingdom of Ashes"), ela junta tudo o que sabe
 dele: depois, ao citar o nome (ou "meu jogo"), todas as lembranças do projeto entram na conversa. Se
 algo novo contradiz o que ela sabe ("me mudei pra Curitiba" e ela lembra que você mora em Toledo), ela
-pergunta: "Antes você disse que mora em Toledo. Troco por: se mudou pra Curitiba?". "De onde você
-tirou isso?" diz quando e como você contou.
+pergunta: "Antes você disse que mora em Toledo. Troco por: se mudou pra Curitiba, ou guardo as duas?".
+Responda "troca", "as duas" ou "não". "De onde você tirou isso?" diz quando e como você contou.
 
 Timers e lembretes ficam salvos em `lembretes.json` e sobrevivem se a Morrigan ou o PC
 forem desligados. Se um lembrete vencer com ela fechada, ela avisa assim que abrir

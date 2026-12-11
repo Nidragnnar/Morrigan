@@ -317,7 +317,9 @@ Para cada pergunta, o cérebro recebe o seu nome, **todas** as lembranças do pr
 recentes (busca por palavras, até ~4 ms com 350 lembranças, sem baixar nada). O cérebro principal pode
 sugerir uma lembrança no próprio JSON da resposta (campo `lembrar`); a Morrigan só guarda depois do seu
 "sim" e não oferece o que já sabe. Se a lembrança nova contradiz uma antiga ("eu moro em Toledo" →
-"me mudei pra Curitiba"; "gosto de café" → "odeio café"), ela pergunta "Troco?" e nunca guarda as duas.
+"me mudei pra Curitiba"; "gosto de café" → "odeio café"), ela pergunta "Troco, ou guardo as duas?" e
+nunca guarda as duas sem perguntar ("não" deixa como estava). Uma temporária nunca troca uma duradoura, e
+hábitos ("toda semana", "de segunda até sexta") ou começos ("desde hoje", "nasceu hoje") ficam duradouros.
 "De onde você tirou isso?" diz a origem das lembranças que apareceram na última resposta.
 
 Ao abrir pela primeira vez a versão com a v3, o arquivo antigo é copiado para `memoria.json.v2.bak`

@@ -23,7 +23,7 @@ DADOS_POR_CHAVE = {
     "memoria.cheia": set(), "memoria.assunto": set(), "memoria.resumo": set(), "memoria.novo": set(),
     "memoria.mantida": set(), "memoria.corrigiu": set(), "memoria.esqueceu_ultima": set(),
     "memoria.nada_recente": set(), "memoria.pausada": set(), "memoria.retomada": set(),
-    "memoria.trocou": set(), "memoria.origem": set(), "memoria.origem_nada": set(),  # E2
+    "memoria.trocou": set(), "memoria.origem": set(), "memoria.origem_nada": set(), "memoria.temporaria": set(),  # E2
     "info.resumo": set(), "info.clima": set(), "info.cotacao": set(), "info.noticias": set(),
     "info.sem_internet": set(), "contas.resultado": set(), "contas.sem_internet": set(),
     "selecao.vazia": set(), "selecao.sem_cerebro": set(), "selecao.lida": set(), "selecao.traduzida": set(),

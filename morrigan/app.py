@@ -21,7 +21,7 @@ from .contexto import resolver
 from .ouvido import alucinacao
 # Reexporta o que antes morava aqui (testes e outros módulos usam app.X).
 from .habilidades.base import Evento
-from .memoria import assunto_de, sensivel
+from .memoria import assunto_de, resposta_troca, sensivel
 from .texto import normalizar, ordem_de_parar, parece_eco, segunda_pessoa  # noqa: F401 (reexportado)
 from .executor import (  # noqa: F401
     DIAS, MESES, SIM, SITES, Encerrar, Executor, data_falada, duracao_falada, hora_falada,
@@ -46,6 +46,11 @@ SEGUIDAS_SEM_NOME = 3
 # Respostas naturais de "sim" para "Quer que eu guarde...?".
 _ACEITE = r"(?:pode )?guard\w*(?: sim| sim por favor| por favor)?|quero|aham|uhum|isso mesmo|por favor|pode sim|claro que sim"
 
+
+
+# Frase sua que pode virar lembrança: curta, sem vírgula, sem "ou" e sem palavra de pergunta (E2).
+_DECLARACAO = re.compile(r"(?!.*\b(?:qual|quais|como|onde|quando|quanto|quanta|por que|porque|sera|normal|ou|se)\b)"
+                         r"[^,]{3,90}")
 
 class Morrigan:
     def __init__(self, cfg: Config) -> None:
@@ -674,8 +679,8 @@ class Morrigan:
         mem = self.executor.memoria
         if sugestao and not mem.ja_sabe(sugestao["texto"]):
             return sugestao
-        if frase.strip().endswith("?") or mem.conflito(frase) is None:
-            return sugestao
+        if not _DECLARACAO.fullmatch(normalizar(frase)) or frase.strip().endswith("?") or mem.conflito(frase) is None:
+            return sugestao  # pergunta sem "?" ("moro longe, qual o melhor ônibus") não vira lembrança
         texto = frase.strip().rstrip(".!")
         return {"texto": texto[:1].upper() + texto[1:], "assunto": assunto_de(texto)}
 
@@ -694,13 +699,22 @@ class Morrigan:
         self._sugeriu_nesta_sessao = True
         mem.contar_sugestao()
         if antigo is not None:
-            pergunta = f"Antes você disse que {segunda_pessoa(antigo)}. Troco por: {segunda_pessoa(s['texto'])}?"
+            pergunta = (f"Antes você disse que {segunda_pessoa(antigo)}. Troco por: {segunda_pessoa(s['texto'])}, "
+                        "ou guardo as duas?")
         else:
             pergunta = f"Quer que eu guarde que {segunda_pessoa(s['texto'])}?"
         resposta = self._perguntar(pergunta)
         r = normalizar(resposta)
         if not r:
             return  # silêncio: nem guarda nem conta como recusa
+        escolha = resposta_troca(resposta) if antigo is not None else ""
+        if escolha == "duas":
+            mem.adicionar(s["texto"], s["assunto"], origem={"via": "sugestao", "frase": s.get("frase", "")})
+            self._falar(self.executor.persona.falar(Evento("memoria.guardou", "Pode deixar, vou lembrar.")))
+            return
+        if escolha == "nao":
+            mem.recusar(s["texto"])
+            return
         if interpretar(resposta) is not None:
             self._atender(resposta)  # um comando ("não perturbe", "deixa o volume em 50"): atende
             return
