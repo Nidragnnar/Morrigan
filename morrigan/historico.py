@@ -102,8 +102,18 @@ class Historico:
 
     # ----- consultar -----
 
+    def acoes(self) -> list[tuple[str, int]]:
+        """As ações que aparecem no histórico, da mais comum para a menos (para o filtro do painel)."""
+        with self._trava:
+            todas = self._ler()
+        contagem: dict[str, int] = {}
+        for t in todas:
+            if t.acao:
+                contagem[t.acao] = contagem.get(t.acao, 0) + 1
+        return sorted(contagem.items(), key=lambda x: (-x[1], x[0]))
+
     def buscar(self, busca: str = "", tipo: str = "todos", antes: date | None = None,
-               dias: int = 7, maximo_bytes: int = 900_000) -> dict:
+               dias: int = 7, maximo_bytes: int = 900_000, acao: str = "") -> dict:
         """Até 7 dias com trocas (do mais novo ao mais velho), antes de 'antes'. Dia grande demais
         fica só com as trocas mais novas que cabem (cortado)."""
         termo = normalizar(busca)
@@ -114,6 +124,8 @@ class Historico:
             if antes is not None and t.hora.date() >= antes:
                 continue
             if tipo == "comandos" and not t.acao or tipo == "conversas" and t.acao:
+                continue
+            if acao and t.acao != acao:
                 continue
             if termo and termo not in normalizar(t.voce) and termo not in normalizar(t.ela):
                 continue

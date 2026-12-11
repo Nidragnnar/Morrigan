@@ -274,3 +274,83 @@ def test_tela_ativa_so_muda_depois_de_3_segundos(raiz, tmp_path):
     assert c.plan.ativo == (2900, 500)  # alt-tab rápido: fica
     c._ler_janela_ativa()
     assert c.plan.ativo == (500, 500)
+
+
+# ----- E7: olha para o cursor e volta para a tela depois de mudar a resolução -----
+
+def _corvo_cursor(raiz, tmp_path, ponto, olhar=True):
+    op = Opcoes(posicao=tmp_path / "corvo.json", olhar_cursor=olhar)
+    estado = {"p": ponto}
+    c = Corvo(raiz, io.StringIO(""), io.StringIO(), op, monitores=lambda: TELA, mostrar=False,
+              cursor=lambda: estado["p"])
+    c.pos, c.direita, c.quieto = (900, 1040 - c.pe), True, True
+    return c, estado
+
+
+def test_pousado_vira_para_o_cursor_perto(raiz, tmp_path):
+    c, estado = _corvo_cursor(raiz, tmp_path, None)
+    meio_y = c.pos[1] + c.h // 2
+    estado["p"] = (c.pos[0] - c.w, meio_y)  # à esquerda, perto
+    c._passo(c.maq.atual(c.relogio()), c.relogio())
+    assert c.direita is False
+    estado["p"] = (c.pos[0] + 2 * c.w, meio_y)  # à direita, perto
+    c._passo(c.maq.atual(c.relogio()), c.relogio())
+    assert c.direita is True
+
+
+def test_cursor_longe_em_cima_ou_desligado_nao_mexe(raiz, tmp_path):
+    c, estado = _corvo_cursor(raiz, tmp_path, None)
+    meio_y = c.pos[1] + c.h // 2
+    estado["p"] = (c.pos[0] - 6 * c.w, meio_y)  # longe
+    c._passo(c.maq.atual(c.relogio()), c.relogio())
+    assert c.direita is True
+    estado["p"] = (c.pos[0] + c.w // 2 - 3, meio_y)  # em cima dele: não fica virando à toa
+    c._passo(c.maq.atual(c.relogio()), c.relogio())
+    assert c.direita is True
+    d, estado2 = _corvo_cursor(raiz, tmp_path, None, olhar=False)
+    estado2["p"] = (d.pos[0] - d.w, d.pos[1] + d.h // 2)
+    d._passo(d.maq.atual(d.relogio()), d.relogio())
+    assert d.direita is True
+
+
+def test_voando_ou_arrastado_nao_olha(raiz, tmp_path):
+    c, estado = _corvo_cursor(raiz, tmp_path, None)
+    estado["p"] = (c.pos[0] - c.w, c.pos[1] + c.h // 2)
+    c._apertado = (0, 0, 0, 0)
+    c._passo(c.maq.atual(c.relogio()), c.relogio())
+    assert c.direita is True
+    c._apertado = None
+    c.fase, c.trajeto = "voando", [(c.pos[0] + 40, c.pos[1])]
+    c._passo(c.maq.atual(c.relogio()), c.relogio())
+    assert c.direita is True
+
+
+def test_cursor_ilegivel_nao_quebra(raiz, tmp_path):
+    op = Opcoes(posicao=tmp_path / "corvo.json")
+
+    def falha():
+        raise OSError("sem cursor")
+    c = Corvo(raiz, io.StringIO(""), io.StringIO(), op, monitores=lambda: TELA, mostrar=False, cursor=falha)
+    c.quieto = True
+    assert c._passo(c.maq.atual(c.relogio()), c.relogio()) is True
+
+
+def test_volta_para_dentro_quando_a_resolucao_diminui(raiz, tmp_path):
+    telas = {"m": TELA}
+    op = Opcoes(posicao=tmp_path / "corvo.json")
+    c = Corvo(raiz, io.StringIO(""), io.StringIO(), op, monitores=lambda: telas["m"], mostrar=False)
+    c.raiz.after = lambda *a, **k: None  # sem reagendar no teste
+    c.pos = (1920 - c.w - 10, 1040 - c.pe)
+    telas["m"] = [Monitor(0, 0, 1280, 720, area=(0, 0, 1280, 680), principal=True)]
+    c._reler_monitores()
+    x, y = c.pos
+    assert 0 <= x and x + c.w <= 1280 and y + c.pe <= 680
+
+
+def test_comando_do_corvo_leva_olhar_cursor():
+    from morrigan.config import Config
+    from morrigan.corvo_ponte import PonteCorvo
+    cfg = Config()
+    cfg.corvo_olhar_cursor = False
+    cmd = PonteCorvo(cfg, lambda x: None)._comando()
+    assert cmd[cmd.index("--olhar-cursor") + 1] == "nao"

@@ -26,11 +26,13 @@ def test_sem_recurso_externo():
         assert "http://" not in texto and "https://" not in texto and "//cdn" not in texto, nome
 
 
-def test_nove_secoes():
+def test_dez_secoes():
     import re
+    from morrigan.painel.mensagens import SECOES
     ids = re.findall(r'<section class="pagina[^"]*" id="(\w+)"', _textos()["index.html"])
     assert ids == ["geral", "memorias", "conversas", "personalidade", "voz", "habilidades", "lembretes",
-                   "config", "diag"]
+                   "computador", "config", "diag"]
+    assert set(ids) == set(SECOES)
     botoes = re.findall(r'<button data-p="(\w+)"', _textos()["index.html"])
     assert botoes == ids
 
@@ -111,3 +113,18 @@ def test_e5c_pedidos_novos_usados_e_sem_confirm():
     usados = set(re.findall(r"pedir\('(\w+)'", js))
     assert {"historico", "historico_apagar", "memoria_pausar"} <= usados
     assert "confirm(" not in js and "alert(" not in js
+
+
+def test_e7_pedidos_e_controles():
+    import re
+    js, html = _textos()["painel.js"], _textos()["index.html"]
+    usados = set(re.findall(r"pedir\('(\w+)'", js))
+    assert {"computador", "rotina_validar", "rotina_salvar", "rotina_apagar"} <= usados
+    for i in ("pc-cpu", "pc-ram", "pc-placa", "pc-pesando", "pc-discos", "m-entidades", "c-acao",
+              "r-nova", "r-editor", "r-nome", "r-passos", "r-salvar"):
+        assert f'id="{i}"' in html, i
+    # a seção Computador só atualiza aberta e com a janela à vista, a cada 2 s
+    assert re.search(r"setInterval\(\(\) => \{ if \(atual === 'computador' && !document\.hidden\)", js)
+    assert "2000)" in js
+    # o pedido do histórico leva a ação escolhida
+    assert re.search(r"pedir\('historico', \{[^}]*acao", js)

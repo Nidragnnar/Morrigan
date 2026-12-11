@@ -54,6 +54,7 @@ class Config:
     corvo_frequencia: str = "calmo"   # calmo | normal | agitado (quanto troca de poleiro)
     corvo_no_jogo: str = "canto"      # canto (quieto no canto) | esconder
     corvo_tela: str = "todas"         # todas | principal | ativa (monitor da janela em que você está)
+    corvo_olhar_cursor: bool = True   # pousado, vira para o lado do mouse quando ele chega perto
     jogo_processos: list[str] = field(default_factory=list)
     # "modo trabalho" = ["abre o VS Code", "volume em 30"]: frases executadas em ordem.
     rotinas: dict[str, list[str]] = field(default_factory=dict)
@@ -113,6 +114,72 @@ def _salvar_valor(secao: str, chave: str, valor: float | str | list[str], caminh
     tmp = caminho.with_suffix(".tmp")
     tmp.write_text(texto, encoding="utf-8")
     tmp.replace(caminho)
+
+
+_CHAVE_TOML = re.compile(r'^\s*("(?:[^"\\]|\\.)*"|\'[^\']*\'|[A-Za-z0-9_-]+)\s*=')
+
+
+def _nome_da_chave(bruta: str) -> str:
+    if bruta.startswith('"'):
+        return json.loads(bruta)
+    if bruta.startswith("'"):
+        return bruta[1:-1]
+    return bruta
+
+
+def salvar_rotina(nome: str, passos: list[str] | None, caminho: Path | None = None) -> None:
+    """Grava (ou apaga, com None) uma rotina em [rotinas] do config.local.toml.
+
+    Acha a chave com ou sem aspas (e a lista em várias linhas), troca só ela, e só grava se o arquivo
+    continuar válido. Apagar grava [] (vazia = não existe), para valer também sobre o config.toml."""
+    if not isinstance(nome, str) or not nome.strip() or len(nome) > 60 or any(ord(ch) < 32 for ch in nome):
+        raise ValueError("nome de rotina inválido")
+    valor = [str(p) for p in (passos or [])]
+    linha = f"{json.dumps(nome, ensure_ascii=False)} = {json.dumps(valor, ensure_ascii=False)}"
+    with _TRAVA_SALVAR:
+        caminho = caminho or RAIZ / "config.local.toml"
+        texto = caminho.read_text(encoding="utf-8") if caminho.exists() else ""
+        linhas = texto.splitlines()
+        ini = next((i for i, x in enumerate(linhas) if re.fullmatch(r"\s*\[rotinas\]\s*", x)), None)
+        if ini is None:
+            novo = texto.rstrip("\n") + ("\n\n" if texto.strip() else "") + f"[rotinas]\n{linha}\n"
+        else:
+            fim = next((i for i in range(ini + 1, len(linhas)) if re.match(r"\s*\[", linhas[i])), len(linhas))
+            achou = None
+            i = ini + 1
+            while i < fim:
+                m = _CHAVE_TOML.match(linhas[i])
+                if m:
+                    j = i
+                    if linhas[i].split("=", 1)[1].count("[") > linhas[i].split("=", 1)[1].count("]"):
+                        while j + 1 < fim and "]" not in linhas[j]:
+                            j += 1  # lista escrita em várias linhas
+                    try:
+                        mesma = _nome_da_chave(m.group(1)) == nome
+                    except ValueError:
+                        mesma = False
+                    if mesma:
+                        achou = (i, j)
+                        break
+                    i = j
+                i += 1
+            if achou:
+                linhas[achou[0]:achou[1] + 1] = [linha]
+            else:
+                ultimo = fim
+                while ultimo > ini + 1 and not linhas[ultimo - 1].strip():
+                    ultimo -= 1
+                linhas.insert(ultimo, linha)
+            novo = "\n".join(linhas) + "\n"
+        try:
+            d = tomllib.loads(novo)
+        except tomllib.TOMLDecodeError as e:
+            raise ValueError(f"a rotina deixaria o config.local.toml inválido: {e}") from e
+        if d.get("rotinas", {}).get(nome) != valor:
+            raise ValueError("a rotina não ficou gravada como devia")
+        tmp = caminho.with_suffix(".tmp")
+        tmp.write_text(novo, encoding="utf-8")
+        tmp.replace(caminho)
 
 
 def _ler(caminho: Path) -> dict:
@@ -225,7 +292,9 @@ def carregar(caminho: Path | None = None) -> Config:
                                 ("calmo", "normal", "agitado"), "calmo")
     c.corvo_no_jogo = _opcao("corvo", "no_jogo", k.get("no_jogo", c.corvo_no_jogo), ("canto", "esconder"), "canto")
     c.corvo_tela = _opcao("corvo", "tela", k.get("tela", c.corvo_tela), ("todas", "principal", "ativa"), "todas")
-    c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items()}
+    c.corvo_olhar_cursor = _sim(k.get("olhar_cursor", c.corvo_olhar_cursor))
+    # rotina vazia ([]) não existe: é assim que o painel apaga uma rotina do config.toml
+    c.rotinas = {k: list(v) if isinstance(v, list) else [str(v)] for k, v in d.get("rotinas", {}).items() if v}
     c.comandos = {k: str(v) for k, v in d.get("comandos", {}).items()}
     pers = d.get("personalidade", {})
     pers = pers if isinstance(pers, dict) else {}  # "personalidade = ..." fora da seção: ignora

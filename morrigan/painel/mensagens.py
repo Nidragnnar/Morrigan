@@ -6,6 +6,7 @@ Painel -> Morrigan: pedidos de uma lista fechada. Morrigan -> painel: eventos do
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from typing import Any, Callable
 
@@ -15,7 +16,7 @@ MAXIMO = 8192               # bytes por pedido do painel
 MAXIMO_RESPOSTA = 1 << 20   # respostas trazem listas (memórias, lembretes)
 CODIGO_SEM_WEBVIEW2 = 3     # o processo do painel sai com isto quando falta o WebView2
 SECOES = frozenset({"geral", "memorias", "conversas", "personalidade", "voz", "habilidades",
-                    "lembretes", "config", "diag"})
+                    "lembretes", "computador", "config", "diag"})
 
 
 def _texto(maximo: int) -> Callable[[Any], bool]:
@@ -51,7 +52,15 @@ def _velocidade(v: Any) -> bool:
 
 
 _LEITURAS = ("resumo", "memorias", "conversas", "lembretes", "rotinas", "config",
-             "dispositivos", "vozes", "diagnostico", "habilidades")
+             "dispositivos", "vozes", "diagnostico", "habilidades", "computador")
+
+
+def _acao(v: Any) -> bool:
+    return isinstance(v, str) and re.fullmatch(r"[a-z_]{0,40}", v) is not None
+
+
+def _passos(v: Any) -> bool:
+    return isinstance(v, list) and len(v) <= 15 and all(_texto(200)(p) for p in v)
 # pedido -> campo -> conferência (todo pedido tem também "id")
 PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     **{nome: {} for nome in _LEITURAS},
@@ -64,7 +73,11 @@ PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "config_mudar": {"chave": _texto(40), "valor": _simples},
     "voz_testar": {"motor": _uma_de("piper", "kokoro", "windows"), "voz": _texto(120), "velocidade": _velocidade},
     "personalidade_exemplo": {"jeito": _uma_de("sobria", "discreta", "afiada", "personalizada")},
-    "historico": {"busca": _texto(100), "tipo": _uma_de("todos", "comandos", "conversas"), "antes": _data_ou_vazio},
+    "historico": {"busca": _texto(100), "tipo": _uma_de("todos", "comandos", "conversas"), "antes": _data_ou_vazio,
+                  "acao": _acao},
+    "rotina_validar": {"passos": _passos},
+    "rotina_salvar": {"nome": _texto(60), "passos": _passos, "antigo": _texto(60)},
+    "rotina_apagar": {"nome": _texto(60)},
     "historico_apagar": {},
     "memoria_pausar": {"ligar": lambda v: isinstance(v, bool)},
     "reiniciar": {},
@@ -72,6 +85,8 @@ PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "baixar_versao": {},
     "primeiros_passos": {},
 }
+# campos que podem faltar (pedido de antes do E7 continua valendo)
+OPCIONAIS: dict[str, frozenset[str]] = {"historico": frozenset({"acao"})}
 
 _ESTADOS = frozenset({"esperando", "ouvindo", "pensando", "falando", "jogo"})
 _CAMPOS_EVENTO = {
@@ -99,9 +114,10 @@ def validar_pedido(linha: str) -> dict | None:
     if not isinstance(d, dict) or not isinstance(d.get("pedido"), str) or d["pedido"] not in PEDIDOS:
         return None
     campos = PEDIDOS[d["pedido"]]
-    if set(d) != {"pedido", "id", *campos} or not _inteiro_positivo(d["id"]):
+    opcionais = OPCIONAIS.get(d["pedido"], frozenset())
+    if not ({"pedido", "id", *campos} - opcionais <= set(d) <= {"pedido", "id", *campos}) or not _inteiro_positivo(d["id"]):
         return None
-    if not all(ok(d[c]) for c, ok in campos.items()):
+    if not all(ok(d[c]) for c, ok in campos.items() if c in d):
         return None
     return d
 

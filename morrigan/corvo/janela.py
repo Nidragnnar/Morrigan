@@ -45,6 +45,7 @@ class Opcoes:
     frequencia: str = "calmo"
     no_jogo: str = "canto"  # canto | esconder
     tela: str = "todas"     # todas | principal | ativa (o monitor da janela em que você está)
+    olhar_cursor: bool = True  # pousado, vira para o lado do mouse quando ele chega perto
     posicao: Path = field(default_factory=lambda: RAIZ / "corvo.json")
 
 
@@ -90,7 +91,8 @@ class Corvo:
     def __init__(self, raiz: tk.Tk, entrada: TextIO | None, saida: TextIO, op: Opcoes,
                  monitores: Callable[[], list] = win.monitores, mostrar: bool = True,
                  relogio: Callable[[], float] = time.monotonic, rng: random.Random | None = None,
-                 janela_ativa: Callable[[], tuple[int, int] | None] = win.ponto_da_janela_ativa) -> None:
+                 janela_ativa: Callable[[], tuple[int, int] | None] = win.ponto_da_janela_ativa,
+                 cursor: Callable[[], tuple[int, int] | None] = win.posicao_cursor) -> None:
         self.raiz, self.saida, self.op = raiz, saida, op
         self.relogio = relogio
         self.rng = rng or random.Random()
@@ -98,6 +100,7 @@ class Corvo:
         self._monitores = monitores
         self.plan = Planejador(monitores(), self.rng, op.velocidade, op.frequencia, op.tela)
         self._janela_ativa = janela_ativa
+        self._cursor = cursor
         self._candidato: tuple | None = None  # outro monitor visto, ainda esperando confirmar
         self._vezes = 0
         if op.tela == "ativa":
@@ -362,7 +365,23 @@ class Corvo:
             return True
         return self._pousado("parado")
 
+    def _olhar_cursor(self) -> None:
+        """Pousado: o mouse chegou perto (até 3 larguras) e ele vira para o lado dele. Lido no próprio tique."""
+        if not self.op.olhar_cursor or self.fase or self._apertado:
+            return
+        try:
+            p = self._cursor()
+        except Exception:
+            return
+        if not p:
+            return
+        meio_x, meio_y = self.pos[0] + self.w / 2, self.pos[1] + self.h / 2
+        dx = p[0] - meio_x
+        if abs(dx) <= 3 * self.w and abs(p[1] - meio_y) <= 3 * self.h and abs(dx) > self.w / 4:
+            self.direita = dx > 0  # em cima dele (até 1/4 da largura do meio) não fica virando à toa
+
     def _pousado(self, nome: str) -> bool:
+        self._olhar_cursor()
         if self.anim != nome:
             self.anim, self.q = nome, 0
         else:

@@ -82,6 +82,7 @@ no_jogo = "canto"        # no modo jogo: "canto" (fica quieto no canto) ou "esco
 # Com mais de um monitor: "todas" (passeia por todos), "principal" ou "ativa" (fica no monitor da
 # janela em que você está e voa junto quando você muda de monitor).
 tela = "todas"
+olhar_cursor = true      # pousado, ele vira para o lado do mouse quando o mouse chega perto
 
 [personalidade]
 # Jeito de falar: "sobria" (frases fixas, sem comentários), "discreta" (quase sempre curta,

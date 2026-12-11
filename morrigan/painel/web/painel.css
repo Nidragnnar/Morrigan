@@ -192,3 +192,18 @@ h2.dia { margin: 22px 0 10px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* E7 */
+.mem-det { display: block; color: var(--apagado); font-size: 13px; margin-top: 2px; }
+.mem-det .etiqueta { margin-left: 6px; }
+#c-acao { max-width: 220px; }
+.rotina-editor { background: #120e17; border: 1px solid #4a2d62; padding: 12px 14px; margin-top: 10px; }
+.rotina-editor .passos { padding-left: 22px; margin: 10px 0 4px; }
+.rotina-editor .passos li { margin: 6px 0; }
+.rotina-editor .passo { display: flex; gap: 6px; align-items: center; }
+.rotina-editor .passo input { flex: 1; }
+.rotina-editor .passo button { all: unset; cursor: pointer; color: var(--apagado); padding: 2px 6px; }
+.rotina-editor .passo button:hover, .rotina-editor .passo button:focus-visible { color: var(--forte); }
+.rotina-editor .nota { display: block; font-size: 13px; color: var(--apagado); margin-top: 2px; }
+.rotina-editor .nota.mal { color: var(--perigo); }
+#r-nova { float: right; font-size: 14px; }

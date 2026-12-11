@@ -98,6 +98,8 @@ def test_opcoes_cobrem_a_maquete():
         "habilidades.desligadas", "historico.gravar", "voz.volume",
         # aviso de versão nova
         "atualizacao.procurar",
+        # E7
+        "corvo.olhar_cursor",
     }
 
 

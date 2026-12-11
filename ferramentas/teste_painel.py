@@ -4,6 +4,8 @@ Confere: a janela abre (WebView2), as 9 seções aparecem com dados (capturas), 
 erro de script, cinco pedidos seguidos dão uma janela só, um segundo painel recusa abrir, memória e
 processador com a janela parada, e que ao fechar a entrada não sobra nenhum processo (nem o WebView2).
 E5c: histórico com busca, barra da personalidade gravando no config e habilidade desligada recusando.
+E7: seção Computador (processador da Morrigan com ela aberta e depois fechada), tempo de cada pedido
+de leitura, editor de rotinas gravando no config de teste e filtro do histórico por ação.
 
 Uso: uv run python ferramentas/teste_painel.py
 Capturas e relatório em amostras/painel_teste/. A Morrigan do teste usa dados inventados numa pasta
@@ -43,7 +45,8 @@ from morrigan.painel_ponte import PontePainel, _python  # noqa: E402
 SAIDA = RAIZ / "amostras" / "painel_teste"
 SEUS = ("memoria.json", "lembretes.json", "conversa.json", "config.local.toml", "painel.json", "painel.log",
         "historico.jsonl")
-ORDEM = ("geral", "memorias", "conversas", "personalidade", "voz", "habilidades", "lembretes", "config", "diag")
+ORDEM = ("geral", "memorias", "conversas", "personalidade", "voz", "habilidades", "lembretes", "computador",
+         "config", "diag")
 u = ctypes.windll.user32
 resultado: list[str] = []
 
@@ -141,7 +144,7 @@ def morrigan_de_teste(pasta: Path):
     eventos.canal.assinar(m.registro.evento)
     mem = m.executor.memoria
     for t in ("Você prefere café sem açúcar", "Seu projeto é um jogo de plataforma", "Sua irmã se chama Ana",
-              "Você treina às terças e quintas"):
+              "Você treina às terças e quintas", "Meu jogo Kingdom of Ashes usa Godot"):
         mem.adicionar(t)
     a = Atendente(m, voz_teste=lambda c, f: None)
     for texto, quando in (("tirar a roupa da máquina", "hoje às 23:50"), ("pagar a luz", "amanhã às 9"),
@@ -252,7 +255,44 @@ def main():
             time.sleep(2.0 if secao == "diag" else 1.4)
             r = retangulo(h)
             ImageGrab.grab(bbox=r, all_screens=True).save(SAIDA / f"secao-{secao}.png")
-        anotar(None, f"capturas das 9 seções; janela {r[2] - r[0]}x{r[3] - r[1]} em ({r[0]},{r[1]})")
+        anotar(None, f"capturas das {len(ORDEM)} seções; janela {r[2] - r[0]}x{r[3] - r[1]} em ({r[0]},{r[1]})")
+
+        # E7: quanto cada pedido de leitura leva (a troca de seção espera por ele)
+        tempos = {}
+        for nome, campos in (("resumo", {}), ("memorias", {}), ("lembretes", {}), ("rotinas", {}),
+                             ("historico", {"busca": "", "tipo": "todos", "antes": "", "acao": ""}),
+                             ("computador", {}), ("diagnostico", {})):
+            t0 = time.perf_counter()
+            ok = atendente.atender({"pedido": nome, "id": 9, **campos})["ok"]
+            tempos[nome] = (time.perf_counter() - t0) * 1000 if ok else None
+        anotar(all(v is not None for v in tempos.values()),
+               "pedidos de leitura: " + ", ".join(f"{k} {v:.0f} ms" if v is not None else f"{k} FALHOU"
+                                                   for k, v in tempos.items()))
+        # E7: histórico por ação e editor de rotinas
+        r = atendente.atender({"pedido": "historico", "id": 1, "busca": "", "tipo": "todos", "antes": "", "acao": "clima"})
+        achadas = [t["voce"] for d in r["dados"]["dias"] for t in d["trocas"]] if r["ok"] else []
+        anotar(achadas == ["como está o tempo"], f"histórico só com a ação \"clima\" achou {achadas}")
+        r = atendente.atender({"pedido": "rotina_salvar", "id": 1, "nome": "modo foco",
+                               "passos": ["volume em 20", "quais são meus lembretes"], "antigo": ""})
+        local = (tmp / "config.local.toml").read_text(encoding="utf-8") if (tmp / "config.local.toml").exists() else ""
+        anotar(r["ok"] and '"modo foco"' in local and "modo foco" in m.cfg.rotinas,
+               "editor de rotinas gravou \"modo foco\" no config de teste")
+        r = atendente.atender({"pedido": "rotina_salvar", "id": 1, "nome": "x", "passos": ["faz um bolo"], "antigo": ""})
+        anotar(not r["ok"], f"passo que ela não entende recusado: {r.get('erro', '')[:80]}")
+        # E7: seção Computador aberta (atualiza a cada 2 s) e depois fechada (para de pedir)
+        eu = psutil.Process()
+        ponte.abrir("computador")
+        time.sleep(3)
+        antes = eu.cpu_times()
+        total, _ = cpu(familia(p.pid), 10)
+        meu = (sum(eu.cpu_times()[:2]) - sum(antes[:2])) * 10
+        anotar(None, f"Computador aberta (10 s): Morrigan {meu:.1f}% de um núcleo, janela {total:.1f}%")
+        ponte.abrir("geral")
+        time.sleep(3)
+        antes = eu.cpu_times()
+        total, _ = cpu(familia(p.pid), 10)
+        meu2 = (sum(eu.cpu_times()[:2]) - sum(antes[:2])) * 10
+        anotar(meu2 < meu, f"depois de sair dela (10 s): Morrigan {meu2:.1f}% de um núcleo, janela {total:.1f}%")
 
         # E5c: busca no histórico, barra da personalidade e habilidade desligada
         r = atendente.atender({"pedido": "historico", "id": 1, "busca": "napoleao", "tipo": "todos", "antes": ""})

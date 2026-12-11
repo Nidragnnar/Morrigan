@@ -161,7 +161,7 @@ def main():
     if de_quem(*corpo) == h:
         clicar(*corpo)
         time.sleep(0.5)
-        anotar(pedidos == [{"pedido": "ouvir"}], f"clique no corvo pediu ouvir ({pedidos})")
+        anotar(pedidos == [{"pedido": "painel"}], f"clique no corvo pediu o painel ({pedidos})")
         anotar(u.GetForegroundWindow() == frente, "clicar no corvo não roubou o foco")
     else:
         anotar(False, "não achei o corpo do corvo para clicar (não cliquei em nada)")
@@ -180,6 +180,11 @@ def main():
     anotar(mem < 40, f"memória {mem:.1f} MB (meta < 40)")
     bruto, normal = cpu(p, 20)
     anotar(normal < 0.5, f"CPU pousado 20 s: {bruto:.2f}% de um núcleo = {normal:.3f}% do PC (meta < 0,5%)")
+    # E7: com o mouse perto ele vira e prepara os quadros espelhados uma vez (~75 ms), e o virar de
+    # cabeça (a cada 8 a 20 s) também na primeira vez; mais dois trechos mostram o custo de sempre
+    for i in (2, 3):
+        bruto, normal = cpu(p, 20)
+        anotar(normal < 0.5, f"CPU pousado, trecho {i} de 20 s: {bruto:.2f}% de um núcleo = {normal:.3f}% do PC")
     # voando: pensando faz uma volta; executando troca de poleiro
     t0 = time.time()
     pr = real(p.pid)

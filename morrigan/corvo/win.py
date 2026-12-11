@@ -61,6 +61,12 @@ def estilos_corvo(hwnd: int) -> int:
     return ex
 
 
+def posicao_cursor() -> tuple[int, int] | None:
+    """Onde está o mouse (pixels de verdade, como os monitores). None se não der para ler."""
+    p = wintypes.POINT()
+    return (p.x, p.y) if user32.GetCursorPos(ctypes.byref(p)) else None
+
+
 def janela_da_frente() -> int:
     return user32.GetForegroundWindow() or 0
 

@@ -17,6 +17,7 @@
     <button data-p="voz">Voz e áudio</button>
     <button data-p="habilidades">Habilidades</button>
     <button data-p="lembretes">Lembretes e rotinas</button>
+    <button data-p="computador">Computador</button>
     <button data-p="config">Configurações</button>
     <button data-p="diag">Diagnóstico</button>
     <div class="estado-mini" aria-live="polite">Agora: <b id="estado-mini">esperando</b></div>
@@ -80,6 +81,7 @@
       <button class="botao leve" id="m-tudo-nao">Cancelar</button>
     </div>
     <div class="opcoes filtro" id="m-filtro"></div>
+    <div class="opcoes filtro" id="m-entidades" hidden></div>
     <ul class="mem" id="m-lista"></ul>
   </section>
 
@@ -98,6 +100,7 @@
     </div>
     <div class="barra-conversas">
       <div class="opcoes filtro" id="c-tipo"><button data-t="todos">Tudo</button><button data-t="comandos">Comandos</button><button data-t="conversas">Conversas</button></div>
+      <select id="c-acao" aria-label="Filtrar por ação"><option value="">Todas as ações</option></select>
       <div class="gravar"><span>Gravar conversas<small>Desligar não apaga o que já foi gravado</small></span><button class="chave" role="switch" data-chave="historico.gravar" aria-label="Gravar conversas"></button></div>
     </div>
     <div id="c-lista"></div>
@@ -182,9 +185,43 @@
         <p class="fraco">Quando: "amanhã às 9", "daqui a 20 minutos", "sexta às 18:30", "todo dia às 15".</p>
       </section>
       <section>
-        <h2>Rotinas</h2>
+        <h2>Rotinas <button class="botao leve" id="r-nova">Nova rotina</button></h2>
         <ul class="lista" id="r-lista"></ul>
-        <p class="fraco depois-pouco">As rotinas ficam no config.toml, em [rotinas]. Pela voz: "Morrigan, modo trabalho".</p>
+        <div class="rotina-editor" id="r-editor" hidden>
+          <div class="campo"><label for="r-nome">Nome<small>É o que você fala: "Morrigan, modo foco"</small></label><input id="r-nome" type="text" maxlength="60" placeholder="modo foco"></div>
+          <ol class="passos" id="r-passos"></ol>
+          <p><button class="botao leve" id="r-mais-passo" type="button">+ Passo</button></p>
+          <p class="fraco">Cada passo é uma frase que ela já entende ("abre o Chrome", "volume em 30", "ativa o modo jogo"), um comando seu ou o nome de outra rotina.</p>
+          <p><button class="botao" id="r-salvar">Salvar</button> <button class="botao leve" id="r-cancelar">Cancelar</button></p>
+        </div>
+        <p class="fraco depois-pouco">As suas rotinas ficam no config.local.toml, só neste PC. Pela voz: "Morrigan, modo trabalho".</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- COMPUTADOR -->
+  <section class="pagina" id="computador">
+    <div class="cabeca"><div class="lanceta"></div><h1>Computador</h1><p class="fraco">Atualiza a cada 2 segundos enquanto esta página está aberta</p></div>
+    <p class="erro" role="alert" hidden></p>
+    <div class="uso">
+      <div><b id="pc-cpu">—</b><span>processador</span></div>
+      <div><b id="pc-ram">—</b><span id="pc-ram-det">memória</span></div>
+      <div><b id="pc-placa">—</b><span id="pc-placa-det">placa de vídeo</span></div>
+    </div>
+    <h2 class="depois">O que está pesando</h2>
+    <ul class="lista" id="pc-pesando"></ul>
+    <div class="duas depois">
+      <section>
+        <h2>Quem mais usa o processador</h2>
+        <ul class="lista" id="pc-top-cpu"></ul>
+        <h2 class="depois">Quem mais usa a memória</h2>
+        <ul class="lista" id="pc-top-ram"></ul>
+      </section>
+      <section>
+        <h2>Discos</h2>
+        <ul class="lista" id="pc-discos"></ul>
+        <h2 class="depois">Cérebro</h2>
+        <ul class="lista" id="pc-cerebro"></ul>
       </section>
     </div>
   </section>
@@ -207,6 +244,7 @@
       <section>
         <h2>Corvo</h2>
         <div class="campo"><span>Mostrar o corvo</span><button class="chave" role="switch" data-chave="corvo.mostrar" aria-label="Mostrar o corvo"></button></div>
+        <div class="campo"><span>Olhar para o mouse<small>Pousado, ele vira para o lado do mouse quando o mouse chega perto</small></span><button class="chave" role="switch" data-chave="corvo.olhar_cursor" aria-label="Olhar para o mouse"></button></div>
         <div class="campo"><span>Tamanho</span>
           <div class="opcoes" data-chave="corvo.tamanho" data-numero><button data-v="1">Pequeno</button><button data-v="2">Médio</button><button data-v="3">Grande</button></div></div>
         <div class="campo"><span>Voo</span>

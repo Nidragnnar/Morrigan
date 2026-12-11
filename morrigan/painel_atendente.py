@@ -216,7 +216,14 @@ class Atendente:
 
     def _memorias(self) -> dict:
         mem = self.n.executor.memoria
-        return {"itens": mem.listar(), "contagem": mem.contagem(), "limite": LIMITE, "assuntos": list(ASSUNTOS)}
+        itens = mem.listar()
+        conta: dict[str, int] = {}
+        for f in itens:
+            for e in f.get("entidades") or []:
+                conta[e] = conta.get(e, 0) + 1
+        entidades = [{"nome": k, "n": v} for k, v in sorted(conta.items(), key=lambda x: (-x[1], x[0].lower()))]
+        return {"itens": itens, "contagem": mem.contagem(), "limite": LIMITE, "assuntos": list(ASSUNTOS),
+                "entidades": entidades}
 
     def _conversas(self) -> list[dict]:
         return [{"hora": t.hora.strftime("%H:%M"), "voce": t.voce, "ela": t.ela, "acao": t.acao}
@@ -256,9 +263,9 @@ class Atendente:
                 h["pausada"] = self.n.executor.memoria.pausada()
         return lista
 
-    def _historico(self, busca: str, tipo: str, antes: str) -> dict:
+    def _historico(self, busca: str, tipo: str, antes: str, acao: str = "") -> dict:
         from datetime import date
-        r = self.n.historico.buscar(busca, tipo, date.fromisoformat(antes) if antes else None)
+        r = self.n.historico.buscar(busca, tipo, date.fromisoformat(antes) if antes else None, acao=acao)
         hoje = self.relogio().date()
 
         def titulo(dia: date) -> str:
@@ -266,7 +273,9 @@ class Atendente:
         return {"dias": [{"dia": d["dia"], "titulo": titulo(date.fromisoformat(d["dia"])), "cortado": d["cortado"],
                           "trocas": [{"hora": t.hora.strftime("%H:%M"), "voce": t.voce, "ela": t.ela, "acao": t.acao}
                                      for t in d["trocas"]]} for d in r["dias"]],
-                "mais": r["mais"], "gravando": self.cfg.historico_gravar}
+                "mais": r["mais"], "gravando": self.cfg.historico_gravar,
+                "acoes": [{"acao": a, "nome": AMIGAVEL.get(a, a.replace("_", " ").capitalize()), "n": n}
+                          for a, n in self.n.historico.acoes()]}
 
     def _historico_apagar(self) -> dict:
         self.n.historico.apagar()
@@ -333,6 +342,112 @@ class Atendente:
     def _lembrete_cancelar(self, item: int) -> dict:
         if self.n.executor.agenda.cancelar_id(item) is None:
             raise Recusa("Esse lembrete já não existe.")
+        return {}
+
+    # ----- computador (E7) -----
+
+    def _computador(self) -> dict:
+        """Retrato do E5 para a seção Computador (o painel pede a cada 2 s só com ela aberta)."""
+        from .habilidades import computador
+        r = computador.retrato(self._contexto())
+        c = r.cerebro
+        return {
+            "processador": r.processador, "processador_top": [[n, round(v, 1)] for n, v in r.processador_top[:5]],
+            "ram_pct": r.ram_pct, "ram_usada": r.ram_usada, "ram_total": r.ram_total,
+            "memoria_top": [[n, int(b)] for n, b in r.memoria_top[:5]],
+            "placa": {"usada": r.placa_usada, "total": r.placa_total, "uso": r.placa_uso,
+                      "top": [[n, int(b)] for n, b in r.placa_top[:3]]},
+            "discos": [{"letra": d.letra, "livre": d.livre, "total": d.total, "sistema": d.sistema} for d in r.discos],
+            "cerebro": ({"modelo": c.modelo, "tamanho": c.tamanho, "na_placa": r.cerebro_na_placa
+                         if r.cerebro_na_placa is not None else c.na_placa} if c else None),
+            "ollama": r.ollama, "mudo": r.mudo, "pesando": computador.causas(r),
+        }
+
+    def _contexto(self):
+        from types import SimpleNamespace
+        return SimpleNamespace(cfg=self.cfg, nucleo=self.n)  # retrato() só usa estes dois
+
+    # ----- rotinas (E7: editor) -----
+
+    def _avaliar_passos(self, passos: list[str], editando: str = "") -> list[dict]:
+        """Cada passo: entendido pelas regras, comando seu ou outra rotina; nada de comando livre."""
+        from . import habilidades, rotinas, seguranca
+        from .texto import normalizar
+        conhecidas = set(habilidades.acoes())
+        outras = {k: v for k, v in self.cfg.rotinas.items() if k != editando}
+        seus = {normalizar(k) for k in self.cfg.comandos}
+        saida = []
+        for frase in passos:
+            f = frase.strip()
+            if not f:
+                saida.append({"frase": frase, "ok": False, "nota": "Passo vazio."})
+                continue
+            sub = rotinas.achar(f, outras)
+            if sub is not None:
+                saida.append({"frase": frase, "ok": True, "nota": f"Roda a rotina {sub}."})
+                continue
+            if normalizar(f) in seus:
+                saida.append({"frase": frase, "ok": True, "nota": "Comando seu."})
+                continue
+            cmd = rotinas.interpretar_passo(f)
+            if cmd is None:
+                saida.append({"frase": frase, "ok": False,
+                              "nota": "Não entendo esse passo. Use uma frase que eu já entendo, "
+                                      "como \"abre o Chrome\" ou \"volume em 30\"."})
+                continue
+            risco = seguranca.avaliar(cmd, conhecidas)
+            if risco is seguranca.Risco.BLOQUEADO:
+                saida.append({"frase": frase, "ok": False, "nota": "Isso não pode entrar numa rotina."})
+            elif risco is seguranca.Risco.CONFIRMAR:
+                saida.append({"frase": frase, "ok": True,
+                              "nota": "Pede confirmação por voz antes de começar a rotina."})
+            else:
+                saida.append({"frase": frase, "ok": True, "nota": ""})
+        return saida
+
+    def _rotina_validar(self, passos: list[str]) -> dict:
+        return {"passos": self._avaliar_passos(passos)}
+
+    def _rotina_salvar(self, nome: str, passos: list[str], antigo: str) -> dict:
+        from .config import salvar_rotina
+        from .texto import normalizar
+        nome = " ".join(nome.split())
+        if not nome:
+            raise Recusa("Dê um nome à rotina.")
+        if not passos:
+            raise Recusa("A rotina precisa de pelo menos um passo.")
+        if len(passos) > 15:
+            raise Recusa("No máximo 15 passos.")
+        if antigo and antigo not in self.cfg.rotinas:
+            raise Recusa("Essa rotina não existe mais.")
+        if any(normalizar(k) == normalizar(nome) for k in self.cfg.rotinas if k != antigo):
+            raise Recusa("Já existe uma rotina com esse nome.")
+        ruins = [p for p in self._avaliar_passos(passos, editando=antigo or nome) if not p["ok"]]
+        if ruins:
+            raise Recusa(f"O passo \"{ruins[0]['frase'].strip() or '(vazio)'}\" não serve: {ruins[0]['nota']}")
+        limpos = [p.strip() for p in passos]
+        try:
+            salvar_rotina(nome, limpos)
+            if antigo and antigo != nome:
+                salvar_rotina(antigo, None)
+        except (ValueError, OSError) as e:
+            log.warning("rotina não gravou: %s", e)
+            raise Recusa("Não consegui gravar a rotina.") from e
+        novas = {(nome if k == antigo else k): v for k, v in self.cfg.rotinas.items()}
+        novas[nome] = limpos
+        self.cfg.rotinas = novas
+        return {}
+
+    def _rotina_apagar(self, nome: str) -> dict:
+        from .config import salvar_rotina
+        if nome not in self.cfg.rotinas:
+            raise Recusa("Essa rotina não existe.")
+        try:
+            salvar_rotina(nome, None)
+        except (ValueError, OSError) as e:
+            log.warning("rotina não apagou: %s", e)
+            raise Recusa("Não consegui apagar a rotina.") from e
+        self.cfg.rotinas = {k: v for k, v in self.cfg.rotinas.items() if k != nome}
         return {}
 
     def _rotina_rodar(self, nome: str) -> dict:

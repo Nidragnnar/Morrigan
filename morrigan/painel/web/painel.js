@@ -56,7 +56,7 @@
   const carregar = {
     geral: carregarGeral, memorias: carregarMemorias, conversas: carregarConversas,
     personalidade: carregarPersonalidade, voz: carregarVoz, habilidades: carregarHabilidades,
-    lembretes: carregarLembretes, config: carregarConfig, diag: carregarDiag,
+    lembretes: carregarLembretes, computador: carregarComputador, config: carregarConfig, diag: carregarDiag,
   };
   let atual = 'geral';
 
@@ -169,7 +169,10 @@
   const ASSUNTO = { voce: 'Você', preferencias: 'Preferências', projetos: 'Projetos', pessoas: 'Pessoas', rotina: 'Rotina' };
   let mem = { itens: [], contagem: {}, limite: 300, assuntos: Object.keys(ASSUNTO) };
   let filtro = '';
+  let filtroEntidade = '';
   let editando = null;
+  const VIA = { voz: 'pela voz', sugestao: 'por sugestão', painel: 'pelo painel', correcao: 'por correção', antes: 'de antes' };
+  const dataCurta = iso => { const [a, m, d] = String(iso || '').split('-'); return d && m ? `${d}/${m}` : ''; };
 
   function quandoCurto(iso) {
     const d = new Date(iso);
@@ -200,18 +203,40 @@
         `${ASSUNTO[a] || a} (${mem.contagem[a] || 0})`));
     }
     $('#m-filtro').replaceChildren(...chips);
+    const ents = mem.entidades || [];
+    if (filtroEntidade && !ents.some(e => e.nome === filtroEntidade)) filtroEntidade = '';
+    const caixaEnt = $('#m-entidades');
+    caixaEnt.hidden = !ents.length;
+    caixaEnt.replaceChildren(...ents.map(e => el('button', {
+      'aria-pressed': String(filtroEntidade === e.nome),
+      onclick: () => { filtroEntidade = filtroEntidade === e.nome ? '' : e.nome; desenharMemorias(); },
+    }, `${e.nome} (${e.n})`)));
     const busca = semAcento($('#m-busca').value.trim());
-    const itens = mem.itens.filter(m => (!filtro || m.assunto === filtro) && (!busca || semAcento(m.texto).includes(busca))).reverse();
+    const itens = mem.itens.filter(m => (!filtro || m.assunto === filtro)
+      && (!filtroEntidade || (m.entidades || []).includes(filtroEntidade))
+      && (!busca || semAcento(m.texto).includes(busca))).reverse();
     const ul = $('#m-lista');
     if (!total) { ul.replaceChildren(el('li', { class: 'vazio' }, "Nenhuma memória ainda. Diga 'Morrigan, lembra que...'.")); return; }
     if (!itens.length) { ul.replaceChildren(el('li', { class: 'vazio' }, 'Nada encontrado.')); return; }
     ul.replaceChildren(...itens.map(m => m.texto === editando ? linhaEditando(m) : el('li', {},
-      el('span', {}, m.texto),
+      el('span', {}, m.texto, detalhesMemoria(m)),
       el('span', { class: 'etiqueta' }, ASSUNTO[m.assunto] || m.assunto || ''),
       el('time', { class: 'fraco' }, quandoCurto(m.quando)),
       el('span', { class: 'acoes' },
         el('button', { onclick: () => { editando = m.texto; desenharMemorias(); $('#m-lista .editando input').focus(); } }, 'Editar'),
         el('button', { onclick: () => esquecer(m.texto) }, 'Esquecer')))));
+  }
+
+  // de onde veio, até quando vale e de que projeto/pessoa fala
+  function detalhesMemoria(m) {
+    const partes = [];
+    const via = m.origem && VIA[m.origem.via];
+    if (via) partes.push(via);
+    if (m.tipo === 'temporaria' && m.validade) partes.push(`até ${dataCurta(m.validade)}`);
+    const ents = (m.entidades || []).map(e => el('span', { class: 'etiqueta' }, e));
+    if (!partes.length && !ents.length) return null;
+    const frase = m.origem && m.origem.frase ? `Você disse: "${m.origem.frase}"` : null;
+    return el('small', { class: 'mem-det', title: frase }, partes.join(' · '), ...ents);
   }
 
   function linhaEditando(m) {
@@ -257,6 +282,7 @@
 
   // histórico de 30 dias, de 7 em 7 dias com conversa ("Mais antigos" busca o resto)
   let tipoConversa = 'todos';
+  let acaoConversa = '';
   let maisAntigo = '';
   let esperaBusca = null;
   let pedidoConversa = 0;
@@ -275,11 +301,18 @@
     $$('#c-tipo button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === tipoConversa)));
     const busca = $('#c-busca').value.trim();
     const meu = ++pedidoConversa;  // resposta velha (busca digitada depois) é ignorada
-    const r = await pedir('historico', { busca, tipo: tipoConversa, antes: continuar ? maisAntigo : '' });
+    const r = await pedir('historico', { busca, tipo: tipoConversa, antes: continuar ? maisAntigo : '', acao: acaoConversa });
     if (meu !== pedidoConversa) return;
     if (!r.ok) { erro('conversas', r.erro); return; }
     erro('conversas', '');
     const d = r.dados;
+    const sel = $('#c-acao');
+    const acoes = d.acoes || [];
+    if (acaoConversa && !acoes.some(a => a.acao === acaoConversa)) acoes.unshift({ acao: acaoConversa, nome: acaoConversa, n: 0 });
+    sel.replaceChildren(el('option', { value: '' }, 'Todas as ações'),
+      ...acoes.map(a => el('option', { value: a.acao }, `${a.nome} (${a.n})`)));
+    sel.value = acaoConversa;
+    sel.hidden = !acoes.length;
     const caixa = $('#c-lista');
     const partes = d.dias.flatMap(dia => [
       el('h2', { class: 'dia' }, dia.titulo),
@@ -292,7 +325,7 @@
     $('#c-mais').hidden = !d.mais;
     if (!caixa.children.length) {
       caixa.replaceChildren(el('p', { class: 'vazio-texto' },
-        busca || tipoConversa !== 'todos' ? 'Nada encontrado.' : d.gravando ? 'Nenhuma conversa guardada ainda.' : 'Nenhuma conversa guardada: a gravação está desligada.'));
+        busca || tipoConversa !== 'todos' || acaoConversa ? 'Nada encontrado.' : d.gravando ? 'Nenhuma conversa guardada ainda.' : 'Nenhuma conversa guardada: a gravação está desligada.'));
     }
     texto('#c-conta', d.gravando ? 'Últimos 30 dias' : 'Gravação desligada');
   }
@@ -303,6 +336,7 @@
   });
   $$('#c-tipo button').forEach(b => b.addEventListener('click', () => { tipoConversa = b.dataset.t; carregarConversas(); }));
   $('#c-mais').addEventListener('click', () => carregarConversas(true));
+  $('#c-acao').addEventListener('change', e => { acaoConversa = e.target.value; carregarConversas(); });
   $('#c-apagar').addEventListener('click', () => { $('#c-confirmar').hidden = false; $('#c-apagar-nao').focus(); });
   $('#c-apagar-nao').addEventListener('click', () => { $('#c-confirmar').hidden = true; });
   $('#c-apagar-sim').addEventListener('click', async () => {
@@ -599,6 +633,52 @@
       ...opcoesDoModulo(h))));
   }
 
+  // ----- Computador (E7) -----
+
+  const tamanho = b => {
+    if (b === null || b === undefined) return '—';
+    const gb = b / 2 ** 30;
+    return gb >= 1 ? `${num(gb, gb >= 10 ? 0 : 1)} GB` : `${num(b / 2 ** 20)} MB`;
+  };
+  const pct = v => (v === null || v === undefined ? '—' : `${num(v, v < 10 ? 1 : 0)}%`);
+  let pedindoPC = false;
+
+  async function carregarComputador() {
+    if (pedindoPC) return;
+    pedindoPC = true;
+    const r = await pedir('computador');
+    pedindoPC = false;
+    if (atual !== 'computador') return;
+    if (!r.ok) { erro('computador', r.erro); return; }
+    erro('computador', '');
+    const d = r.dados;
+    texto('#pc-cpu', pct(d.processador));
+    texto('#pc-ram', pct(d.ram_pct));
+    texto('#pc-ram-det', d.ram_total ? `memória (${tamanho(d.ram_usada)} de ${tamanho(d.ram_total)})` : 'memória');
+    const p = d.placa || {};
+    texto('#pc-placa', p.total && p.usada !== null && p.usada !== undefined ? pct(100 * p.usada / p.total) : '—');
+    texto('#pc-placa-det', p.total && p.usada !== null && p.usada !== undefined
+      ? `placa de vídeo (${tamanho(p.usada)} de ${tamanho(p.total)})` : 'placa de vídeo');
+    preencher('#pc-pesando', d.pesando, c => el('li', {}, el('span', { class: 'mal' }, c[0].toUpperCase() + c.slice(1))), 'Nada pesando agora.');
+    preencher('#pc-top-cpu', d.processador_top, ([n, v]) => el('li', {}, el('span', {}, n), el('b', {}, pct(v))), 'Juntando dados...');
+    preencher('#pc-top-ram', d.memoria_top, ([n, b]) => el('li', {}, el('span', {}, n), el('b', {}, tamanho(b))), '—');
+    preencher('#pc-discos', d.discos, x => el('li', {},
+      el('span', {}, x.letra + (x.sistema ? ' (Windows)' : '')),
+      el('span', { class: x.total && x.livre < 0.1 * x.total ? 'mal' : null }, `${tamanho(x.livre)} livres de ${tamanho(x.total)}`)), '—');
+    const linhas = [];
+    if (d.ollama === false) linhas.push(el('li', {}, el('span', { class: 'mal' }, 'O Ollama não responde.')));
+    else if (d.cerebro) {
+      const naPlaca = d.cerebro.tamanho ? Math.round(100 * d.cerebro.na_placa / d.cerebro.tamanho) : 0;
+      linhas.push(el('li', {}, el('span', {}, d.cerebro.modelo), el('span', {}, tamanho(d.cerebro.tamanho))));
+      linhas.push(el('li', {}, el('span', {}, 'Na placa de vídeo'), el('span', {}, `${num(Math.min(100, naPlaca))}%`)));
+    } else linhas.push(el('li', { class: 'vazio' }, 'Fora da memória agora (carrega na próxima pergunta).'));
+    if (d.mudo) linhas.push(el('li', {}, el('span', { class: 'mal' }, 'O som está no mudo.')));
+    $('#pc-cerebro').replaceChildren(...linhas);
+  }
+
+  // a cada 2 s, só com a seção Computador aberta e a janela à vista (fechada, nada roda)
+  setInterval(() => { if (atual === 'computador' && !document.hidden) carregarComputador(); }, 2000);
+
   // ----- Lembretes e rotinas -----
 
   const TIPO = { timer: 'Timer', alarme: 'Alarme', lembrete: 'Lembrete' };
@@ -614,17 +694,102 @@
       "Nenhum lembrete. Diga 'Morrigan, me lembra...' ou crie aqui.");
     }
     if (r.ok) {
+      rotinas = r.dados;
       preencher('#r-lista', r.dados, ro => {
         const botao = el('button', { class: 'botao leve' }, 'Rodar');
         botao.addEventListener('click', () => rodar(ro.nome, botao));
-        return el('li', {}, el('span', {}, el('b', {}, ro.nome), el('br'), el('span', { class: 'fraco' }, ro.passos.join(', '))), botao);
-      }, 'Nenhuma rotina no config.toml.');
+        const apagar = el('button', { class: 'botao leve' }, 'Apagar');
+        apagar.addEventListener('click', () => apagarRotina(ro.nome, apagar));
+        return el('li', {}, el('span', {}, el('b', {}, ro.nome), el('br'), el('span', { class: 'fraco' }, ro.passos.join(', '))),
+          el('span', { class: 'direita' }, botao,
+            el('button', { class: 'botao leve', onclick: () => editarRotina(ro) }, 'Editar'), apagar));
+      }, 'Nenhuma rotina. Crie uma em "Nova rotina".');
     }
   }
 
   async function cancelar(item) {
     const r = await pedir('lembrete_cancelar', { item });
     if (!r.ok) erro('lembretes', r.erro);
+    carregarLembretes();
+  }
+
+  // ----- editor de rotinas (E7): só passos que as regras entendem -----
+
+  let rotinas = [];
+  let rotinaAntiga = '';
+  let esperaValidar = null;
+
+  function linhaPasso(valor) {
+    const campo = el('input', { type: 'text', maxlength: '200', 'aria-label': 'Passo', placeholder: 'abre o Chrome' });
+    campo.value = valor || '';
+    campo.addEventListener('input', validarDepois);
+    const li = el('li', {}, el('span', { class: 'passo' }, campo,
+      el('button', { type: 'button', title: 'Subir', 'aria-label': 'Subir passo', onclick: () => {
+        if (li.previousElementSibling) { li.parentNode.insertBefore(li, li.previousElementSibling); validarDepois(); }
+      } }, '↑'),
+      el('button', { type: 'button', title: 'Tirar', 'aria-label': 'Tirar passo', onclick: () => { li.remove(); validarDepois(); } }, '×')),
+    el('span', { class: 'nota' }));
+    return li;
+  }
+
+  function abrirEditor(nome, passos) {
+    rotinaAntiga = nome;
+    $('#r-nome').value = nome;
+    $('#r-passos').replaceChildren(...(passos.length ? passos : ['']).map(linhaPasso));
+    $('#r-editor').hidden = false;
+    erro('lembretes', '');
+    validar();
+    $('#r-nome').focus();
+  }
+  const editarRotina = ro => abrirEditor(ro.nome, ro.passos);
+  const passosDoEditor = () => $$('#r-passos input').map(i => i.value);
+
+  function validarDepois() { clearTimeout(esperaValidar); esperaValidar = setTimeout(validar, 350); }
+
+  async function validar() {
+    const passos = passosDoEditor();
+    const r = await pedir('rotina_validar', { passos });
+    if (!r.ok) return;
+    const agora = passosDoEditor();
+    if (agora.length !== passos.length || agora.some((p, i) => p !== passos[i])) return; // mudou no meio
+    $$('#r-passos .nota').forEach((n, i) => {
+      const p = r.dados.passos[i];
+      const vazio = !passos[i].trim();
+      n.textContent = p && !vazio ? p.nota : '';
+      n.classList.toggle('mal', Boolean(p && !p.ok && !vazio));
+    });
+  }
+
+  $('#r-nova').addEventListener('click', () => abrirEditor('', []));
+  $('#r-mais-passo').addEventListener('click', () => {
+    if ($$('#r-passos li').length >= 15) { erro('lembretes', 'No máximo 15 passos.'); return; }
+    const li = linhaPasso('');
+    $('#r-passos').append(li);
+    $('input', li).focus();
+  });
+  $('#r-cancelar').addEventListener('click', () => { $('#r-editor').hidden = true; erro('lembretes', ''); });
+  $('#r-salvar').addEventListener('click', async () => {
+    const nome = $('#r-nome').value.trim();
+    const passos = passosDoEditor().map(p => p.trim()).filter(Boolean);
+    if (!nome) { erro('lembretes', 'Dê um nome à rotina.'); $('#r-nome').focus(); return; }
+    if (!passos.length) { erro('lembretes', 'A rotina precisa de pelo menos um passo.'); return; }
+    const r = await pedir('rotina_salvar', { nome, passos, antigo: rotinaAntiga });
+    if (!r.ok) { erro('lembretes', r.erro); validar(); return; }
+    $('#r-editor').hidden = true;
+    carregarLembretes();
+  });
+
+  // apagar pede um segundo clique (sem janela de confirmação)
+  async function apagarRotina(nome, botao) {
+    if (botao.dataset.certeza !== 'sim') {
+      botao.dataset.certeza = 'sim';
+      botao.textContent = 'Apagar mesmo?';
+      setTimeout(() => { botao.dataset.certeza = ''; botao.textContent = 'Apagar'; }, 4000);
+      return;
+    }
+    const r = await pedir('rotina_apagar', { nome });
+    if (!r.ok) erro('lembretes', r.erro);
+    if (rotinaAntiga === nome) $('#r-editor').hidden = true;
     carregarLembretes();
   }
 
