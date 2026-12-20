@@ -140,6 +140,7 @@ Versão atual: **0.5.1**
 | Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("prepara meu ambiente de trabalho"; "para" interrompe), comandos seus |
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
 | Computador | "como está meu PC?", "por que está lento?" (diz o programa que mais pesa), "o que está consumindo a memória?", "está pronto para jogar?", "quanto espaço livre tem no disco?", "qual modelo você está usando?"; só números lidos no Windows |
+| Olhar a tela | "o que tem na minha tela?", "o que diz esse erro?", "que jogo é esse?": um modelo de visão do seu PC explica o print do monitor em foco |
 | Voz do dono | "Morrigan, aprende a minha voz": depois ela só atende as vozes que conhece (a TV e as visitas ficam de fora); mais de uma pessoa; "esquece as vozes" volta a ouvir todo mundo |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
 | Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando) |
@@ -155,6 +156,8 @@ conversas e o registro. O modelo de embeddings só usa a internet para ser baixa
 A **voz do dono** também: a impressão da sua voz (256 números, não a gravação) fica em `voz_dono.json`; o modelo
 que a calcula (WeSpeaker, 26,5 MB) é baixado uma vez do Hugging Face pelo instalador, ou quando você pede
 "aprende a minha voz", e a assinatura do arquivo é conferida antes de usar.
+**Olhar a tela** também: o print vai só para o modelo de visão do Ollama no seu PC (`qwen3-vl:4b`, 3,3 GB,
+baixado do Ollama na primeira vez, se você deixar), fica só na memória e nunca é gravado em disco.
 
 Vai para a internet **só quando você pede**:
 
@@ -251,6 +254,10 @@ As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` 
   sem conferir. "Aprende a voz da Ana" ou "aprende outra voz" guarda mais pessoas; "esquece as vozes" volta
   a ouvir todo mundo; "você reconhece a minha voz?" diz a nota. Não é senha: serve para a TV não mandar
   nela. Se o modelo faltar ou falhar, ela ouve todo mundo. Rigor em `[voz_dono] limite` ou no painel.
+- **Olhar a tela:** "o que tem na minha tela?", "o que diz esse erro?", "lê o que está na tela", "que jogo é
+  esse?". Ela tira um print do monitor em foco e um modelo de visão do Ollama explica em até 3 frases. Na
+  primeira vez pergunta se pode baixar o modelo (3,3 GB). Para caber na placa, o cérebro sai antes e volta
+  sozinho depois. No modo jogo, ou com outro programa ocupando a placa, ela não olha. Desliga em `[visao]`.
 - **Bipes:** subindo = ouvindo · descendo = entendi · três bipes = timer ou lembrete.
 - **Ícone M** perto do relógio: a cor mostra o estado (azul esperando, verde ouvindo, amarelo pensando,
   roxo falando). O menu tem o painel, próximos lembretes, configuração, guia, registro, iniciar com
@@ -500,6 +507,7 @@ No PC de desenvolvimento (Ryzen 5 5600G, Radeon RX 7600 8 GB, 16 GB de RAM):
 | Cérebro (`qwen3:8b`, na placa de vídeo) | ~1,2 s por resposta |
 | Comandos por regra fixa (abrir, volume, timer...) | instantâneo, sem o cérebro |
 | Falar por cima até ela calar (voz sintetizada, `ferramentas/teste_interromper.py`) | ~0,5 s (0,4–0,6 s) |
+| Olhar a tela (`qwen3-vl:4b` na placa, telas falsas de 1280 px) | ~5–7 s por pergunta + ~10 s para carregar; o cérebro leva ~11–13 s para voltar (em segundo plano). Com o cliente do League aberto (3 GB da placa ocupados): 100–150 s, por isso ela recusa com a placa cheia |
 | Conferir a voz do dono (WeSpeaker, no processador, 2 núcleos) | ~75 ms por fala de 2–3 s; corre junto com o reconhecimento, que ficou ~10 ms mais lento (1,61 s → 1,62 s) |
 | Corvo pousado (`ferramentas/teste_corvo.py`, 3 trechos de 20 s) | 0,3–1,8% de um núcleo (até 0,15% do PC), ~40 MB; a mesma faixa da 0.4.8 |
 | Painel, seção Computador aberta (`ferramentas/teste_painel.py`) | ~10 ms por atualização, ~0,8% de um núcleo; fechada, para |
@@ -519,6 +527,9 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
   sintéticas em português passaram 6 de 8, porque saem do mesmo modelo e soam parecidas. Com pessoas de
   verdade a diferença costuma ser maior (o OpenUltron mediu ~0,4–0,5 para o dono e ~0,1 para os outros),
   mas isso não foi medido aqui. Trocar de microfone pode baixar a nota: aprenda de novo no microfone novo.
+- Olhar a tela foi medido com telas falsas (um erro do Excel, um erro de Python, um placar de jogo, uma
+  página em inglês): acertou as quatro com a placa livre. A conta de "placa cheia" (o modelo + 1,5 GB de
+  folga) é estimada. No processador seria de 70 a 130 s, então ela não usa.
 - O corvo só foi testado com um monitor (100%); dois monitores e escalas diferentes estão cobertos por testes sem tela.
 - Com a barra de tarefas em "ocultar automaticamente", o corvo pousa na altura dela mesmo quando ela está escondida.
 - O painel precisa do WebView2 (já vem no Windows 11; no 10 pode faltar). O instalador instala se faltar; sem ele, o painel não abre, a Morrigan avisa e segue normal.

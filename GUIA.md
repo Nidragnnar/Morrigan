@@ -53,6 +53,13 @@ conferir.
   Se ela recusar o nome duas vezes seguidas, avisa como aprender a voz.
 - Não é senha: serve para a TV não mandar nela. Se o arquivo do modelo faltar, ela atende todo mundo.
 
+**Olhar a tela:** "Morrigan, o que diz esse erro?" Ela tira um print do monitor onde está a janela em foco
+e um modelo de visão do seu PC explica em até 3 frases. Leva uns 15 segundos (ela tira o cérebro da placa
+de vídeo, olha e devolve). O print fica só na memória: não é gravado nem sai do PC.
+- Na primeira vez ela pergunta se pode baixar o modelo (3,3 GB) e avisa quando terminar.
+- No modo jogo, ou com outro programa ocupando a placa de vídeo, ela não olha (ia demorar minutos).
+- Ela só olha quando você pede com a frase; nem o cérebro nem uma rotina olham sozinhos.
+
 **Bipes:** subindo = estou ouvindo; descendo = entendi, estou pensando; três bipes = timer ou lembrete.
 Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
@@ -92,6 +99,7 @@ iniciar com o Windows, reiniciar e sair.
 | Ver e cancelar | "quais são meus lembretes?", "cancela o lembrete de pagar a conta", "cancela todos os lembretes" |
 | Ditado | "digita: Olá, tudo bem?" (escreve na janela que estiver em foco) |
 | Print | "tira um print", "printa a tela" (salva em Imagens\Screenshots) |
+| Olhar a tela | "o que tem na minha tela?", "o que diz esse erro?", "explica esse erro", "lê o que está na tela", "que jogo é esse?", "o que você está vendo?" (veja abaixo) |
 | Clima | "como está o tempo?", "vai chover amanhã?", "tá frio lá fora?", "preciso levar guarda-chuva?" (configure a cidade antes) |
 | Resumo do dia | "bom dia, Morrigan", "boa noite", "o que tenho pra hoje?" (hora, data, clima e lembretes de hoje) |
 | Hora e data | "que horas são?", "tem horas?", "que dia é hoje?", "em que mês estamos?" |
