@@ -142,3 +142,6 @@ def test_voz_do_dono_no_painel():
     assert re.search(r"setInterval\(\(\) => \{ if \(atual === 'voz' && !document\.hidden\)", js)
     from morrigan.painel.mensagens import PEDIDOS
     assert {"voz_dono", "voz_dono_aprender", "voz_dono_esquecer"} <= set(PEDIDOS)
+    # a atualização não desfaz o "Esquecer mesmo?" nem mexe no rigor enquanto a pessoa arrasta
+    corpo = js[js.index("async function carregarDono"):js.index("async function esquecerVoz")]
+    assert "data-certeza" in corpo and "document.activeElement" in corpo

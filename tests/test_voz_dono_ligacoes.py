@@ -356,7 +356,7 @@ def test_painel_esquece_e_pede_para_aprender(tmp_path):
     assert at.atender({"pedido": "voz_dono_esquecer", "nome": "Ana"})["ok"]
     assert m.dono.esquecidas == ["Ana"]
     assert at.atender({"pedido": "voz_dono_aprender"})["ok"]
-    assert m.voz_pendente == ""
+    assert m.voz_pendente == "outra"  # o botão é para outra pessoa: pergunta o nome (não troca a sua)
 
 
 def test_pedidos_do_painel_validados():
@@ -368,3 +368,111 @@ def test_pedidos_do_painel_validados():
     assert ok({"pedido": "voz_dono_esquecer", "nome": "Ana"})
     assert ok({"pedido": "voz_dono_aprender"})
     assert not ok({"pedido": "voz_dono_esquecer", "nome": 5})
+
+
+# ---------------------------------------------------------------- revisão independente
+
+# I1: outra pessoa dizendo "aprende a minha voz" não pode trocar a voz do dono
+def _com_dono_nidra(tmp_path, falas, julgamento):
+    m, a = _aprendiz(tmp_path, falas)
+    m.dono._vozes = [{"nome": "Nidra", "criada": "", "coerencia": 0.8}]
+    m._ultimo_julgamento = julgamento
+    return m, a
+
+
+def test_minha_voz_de_quem_ela_nao_conhece_pergunta_o_nome(tmp_path):
+    m, a = _com_dono_nidra(tmp_path, ["Bia", "um", "dois", "três"], Julgamento(False, 0.1, "Nidra"))
+    a.rodar("")
+    assert m.dono.aprendidas[0][0] == "Bia"
+    assert any("Como se chama" in f for f in m.voz.falas)
+
+
+def test_minha_voz_de_quem_ela_conhece_reaprende_a_mesma(tmp_path):
+    m, a = _com_dono_nidra(tmp_path, ["um", "dois", "três"], Julgamento(True, 0.7, "Nidra"))
+    a.rodar("")
+    assert m.dono.aprendidas[0][0] == "Nidra"
+
+
+def test_o_nome_dito_pela_voz_nova_vale(tmp_path):
+    # quem responde "Como se chama a pessoa?" costuma ser a própria pessoa nova (voz que ela ainda não conhece)
+    m, a = _aprendiz(tmp_path, ["tv Bia", "um", "dois", "três"])
+    a.rodar("outra")
+    assert m.dono.aprendidas[0][0] == "Bia"
+
+
+@pytest.mark.parametrize("resposta, nome", [("meu nome é Bia", "Bia"), ("o nome dela é Bia.", "Bia"), ("Bia", "Bia")])
+def test_nome_da_resposta(resposta, nome):
+    from morrigan.aprender_voz import nome_da_resposta
+    assert nome_da_resposta(resposta) == nome
+
+
+@pytest.mark.parametrize("resposta", ["deixa pra lá", "não", "cancela", "para"])
+def test_desistir_na_pergunta_do_nome(tmp_path, resposta):
+    m, a = _aprendiz(tmp_path, [resposta, "um", "dois", "três"])
+    a.rodar("outra")
+    assert m.dono.aprendidas == [] and "Tudo bem" in m.voz.falas[-1]
+
+
+# I2: erro ao aprender (modelo estragado, disco) não pode fechar a Morrigan
+def test_erro_ao_aprender_nao_derruba(tmp_path):
+    m, a = _aprendiz(tmp_path, ["um", "dois", "três"])
+    def quebra(nome, audios):
+        raise OSError("disco travado")
+    m.dono.aprender = quebra
+    a.rodar("")
+    assert "Não consegui aprender" in m.voz.falas[-1] and not a.rodando
+
+
+# I3: falar por cima da frase não vira pedido depois (nem cria o lembrete de verdade)
+def test_falar_por_cima_da_frase_nao_sobra_para_o_laco(tmp_path):
+    from morrigan.aprender_voz import AprenderVoz
+    voz = VozFalsa(interromper_apos=0, dito="Morrigan, me lembra daqui a dez minutos de beber água")
+    m = _morrigan(tmp_path, ["um", "dois", "três"], dono=DonoAprendiz(), voz=voz)
+    m.vigia = VigiaFalsa(voz)
+    m.dono.impressor = type("I", (), {"disponivel": True})()
+    AprenderVoz(m, medir=lambda audio: 2.0, baixar=lambda: True).rodar("")
+    assert m.dono.aprendidas
+    assert m._pegar_interrupcao() is None  # nada sobrou para o laço principal atender
+
+
+def test_para_no_meio_cancela(tmp_path):
+    m, a = _aprendiz(tmp_path, ["um", "para", "três"])
+    a.rodar("")
+    assert m.dono.aprendidas == [] and "Tudo bem" in m.voz.falas[-1]
+
+
+# I4: "você reconhece a minha voz?" vale para qualquer voz (para dizer "não reconheço" e a nota)
+def test_quem_esta_falando_com_voz_de_fora(tmp_path):
+    m = _morrigan(tmp_path, ["tv você reconhece a minha voz?"])
+    assert m._ouvir(6) == "você reconhece a minha voz?"
+    assert m._ultimo_julgamento.aceita is False
+    assert "Não reconheço" in _executar(m, "você reconhece a minha voz?")
+
+
+# menor: julgamento travado não deixa todo pedido 5 s mais lento
+class DonoTravado(DonoFalso):
+    def julgar_em_fundo(self, audio, onde=""):
+        self.julgadas.append((audio, onde))
+        f = Future()
+        f.set_running_or_notify_cancel()  # rodando e nunca termina
+        return f
+
+
+def test_julgamento_travado_nao_empilha(tmp_path, monkeypatch):
+    monkeypatch.setattr("morrigan.app.ESPERA_VOZ", 0.05)
+    m = _morrigan(tmp_path, ["abre o chrome", "abre o spotify"], dono=DonoTravado())
+    assert m._ouvir(6) == "abre o chrome"  # não deu tempo de julgar: atende
+    assert m._ouvir(6) == "abre o spotify"
+    assert len(m.dono.julgadas) == 1  # o anterior ainda roda: não põe outro na fila
+
+
+# menor: o aviso de voz recusada não fala no "não me perturbe"
+def test_aviso_de_voz_fica_quieto_no_silencio(tmp_path, monkeypatch):
+    m = _morrigan(tmp_path)
+    agora = [1000.0]
+    monkeypatch.setattr("morrigan.app.time.monotonic", lambda: agora[0])
+    m.em_silencio = lambda: True
+    m._chamado_de_fora("tv Morrigan", "")
+    agora[0] += 20
+    m._chamado_de_fora("tv Morrigan", "")
+    assert m.voz.falas == []

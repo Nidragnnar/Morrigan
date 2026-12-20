@@ -43,7 +43,8 @@ ACEITA_SEM_NOME = frozenset({"abrir", "focar", "spotify", "clima", "cotacao", "v
                              "volume_definir", "pesquisar", "youtube", "midia_proxima", "midia_anterior", "hora", "data"})
 SEGUIDAS_SEM_NOME = 3
 # Voz do dono: estes comandos valem para qualquer voz; o aviso sai no máximo a cada 10 minutos.
-_COMANDOS_DA_VOZ = ("voz_aprender", "voz_esquecer")
+_COMANDOS_DA_VOZ = ("voz_aprender", "voz_esquecer", "voz_quem")
+ESPERA_VOZ = 5  # s: julgamento que passa disso não segura o pedido (a fala vale)
 AVISO_VOZ = "Ouvi meu nome, mas não reconheci a voz. Se for você, diga: Morrigan, aprende a minha voz."
 AVISO_VOZ_INTERVALO = 600
 
@@ -166,6 +167,7 @@ class Morrigan:
         self.dono = VozDono(cfg, RAIZ)
         self.aprender_voz = AprenderVoz(self)
         self.voz_pendente: str | None = None  # o painel pediu para aprender: o laço principal conduz
+        self.aprendendo_voz = False  # durante o "aprende a minha voz" toda voz vale
         threading.Thread(target=self.dono.aquecer, daemon=True).start()  # o modelo leva ~0,3 s para carregar
 
     # ----- estado e eventos -----
@@ -450,9 +452,14 @@ class Morrigan:
 
     def _julgar_voz(self, audio, onde: str):
         dono = getattr(self, "dono", None)
-        if dono is None or audio is None or not dono.ativo:
+        if dono is None or audio is None or getattr(self, "aprendendo_voz", False) or not dono.ativo:
             return None
-        return dono.julgar_em_fundo(audio, onde)
+        anterior = getattr(self, "_futuro_voz", None)
+        if anterior is not None and not anterior.done():
+            log.warning("voz do dono: o julgamento anterior ainda não acabou; esta fala vale")
+            return None  # nunca empilha: um julgamento travado não atrasa todo pedido
+        self._futuro_voz = dono.julgar_em_fundo(audio, onde)
+        return self._futuro_voz
 
     def _de_fora(self, futuro, texto: str, onde: str) -> bool:
         """A fala é de uma voz que ela não conhece? Os comandos da voz do dono valem para qualquer voz
@@ -460,9 +467,10 @@ class Morrigan:
         if futuro is None:
             return False
         try:
-            j = futuro.result(timeout=5)
+            j = futuro.result(timeout=ESPERA_VOZ)
         except Exception as e:
-            log.warning("voz do dono: %s", e)
+            futuro.cancel()
+            log.warning("voz do dono: %r", e)
             return False
         self._ultimo_julgamento = j
         if j.aceita:
@@ -481,7 +489,8 @@ class Morrigan:
             return False
         agora = time.monotonic()
         self._recusas = [t for t in getattr(self, "_recusas", []) if agora - t < 60] + [agora]
-        if len(self._recusas) >= 2 and agora - getattr(self, "_avisou_voz", -1e9) >= AVISO_VOZ_INTERVALO:
+        if (len(self._recusas) >= 2 and not self.em_silencio()
+                and agora - getattr(self, "_avisou_voz", -1e9) >= AVISO_VOZ_INTERVALO):
             self._avisou_voz, self._recusas = agora, []
             self._falar(AVISO_VOZ)
         return True

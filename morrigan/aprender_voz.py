@@ -8,13 +8,25 @@ import logging
 import re
 from typing import Callable
 
+from .texto import normalizar, ordem_de_parar
 from .voz_dono import FRASES, SR, VOZ_APRENDER, baixar_modelo, so_voz
 
 log = logging.getLogger(__name__)
 
 TENTATIVAS = 2   # por frase
 ESPERA = 8       # segundos para começar a repetir
-_PREFIXO = re.compile(r"(?i)^(?:(?:o )?nome (?:dela|dele) (?:é|e)|(?:ela|ele) se chama|se chama|chama|é (?:a|o)|é)\s+")
+_PREFIXO = re.compile(r"(?i)^(?:(?:o )?nome (?:dela|dele) (?:é|e)|(?:o )?meu nome (?:é|e)|eu sou (?:a |o )?|sou (?:a |o )?"
+                      r"|(?:ela|ele) se chama|eu me chamo|me chamo|se chama|chama|é (?:a|o)|é)\s*")
+_DESISTIR = re.compile(r"(?:nao|deixa (?:pra|para) la|cancela|esquece|nada|ninguem|nenhuma|agora nao)(?: .*)?")
+
+
+class _Desistiu(Exception):
+    """A pessoa disse "para", "cancela" ou "deixa pra lá" no meio."""
+
+
+def _desistiu(texto: str) -> bool:
+    t = normalizar(texto)
+    return ordem_de_parar(texto) or _DESISTIR.fullmatch(t) is not None
 
 
 def _segundos_de_voz(audio) -> float:
@@ -39,16 +51,34 @@ class AprenderVoz:
         if self.rodando:
             return
         self.rodando = True
+        self.n.aprendendo_voz = True  # enquanto aprende, toda voz vale (a pessoa nova responde o nome)
         try:
             self._conversa(alvo)
+        except _Desistiu:
+            self.n._falar("Tudo bem, deixei para depois.")
+        except Exception:
+            log.exception("aprender voz")
+            self.n._falar("Não consegui aprender a voz agora. Tente de novo mais tarde.")
         finally:
+            self.n.aprendendo_voz = False
             self.rodando = False
+
+    def _por_cima(self) -> None:
+        """Falou por cima da instrução: descarta (não vira pedido no laço depois); "para" desiste."""
+        vigia = getattr(self.n, "vigia", None)
+        if vigia is None or not vigia.disparou:
+            return
+        audio = vigia.pegar()
+        texto = self.n.ouvido.transcrever(audio) if audio is not None else ""
+        if texto.strip() and _desistiu(texto):
+            raise _Desistiu
 
     def _gravar(self, frase: str):
         n = self.n
         from .ouvido import alucinacao
         for tentativa in range(TENTATIVAS):
             n._falar(("Repita: " if tentativa == 0 else "De novo, um pouco mais alto: ") + frase)
+            self._por_cima()
             if n.sair:
                 return None
             n.mic.limpar()
@@ -59,6 +89,8 @@ class AprenderVoz:
             texto = n.ouvido.transcrever(audio)
             if not texto.strip() or alucinacao(texto, getattr(n.ouvido, "sem_fala", None)):
                 continue
+            if _desistiu(texto):
+                raise _Desistiu
             return audio
         return None
 
@@ -70,10 +102,21 @@ class AprenderVoz:
             if not self.baixar():
                 n._falar("Não consegui baixar o arquivo. Confira a internet e tente de novo.")
                 return
+        nome = ""
+        if not alvo and dono.vozes():
+            # "aprende a minha voz" com vozes já guardadas: se é uma delas, aprende de novo a mesma;
+            # se ela não conhece quem pediu, é outra pessoa (nunca troca a voz do dono pela de outro)
+            j = getattr(n, "_ultimo_julgamento", None)
+            if j is not None and j.aceita and j.nome:
+                nome = j.nome
+            else:
+                alvo = "outra"
         if alvo == "outra":
-            nome = nome_da_resposta(n._perguntar("Como se chama a pessoa?"))
-            nome = nome or f"Pessoa {len(dono.vozes()) + 1}"
-        else:
+            resposta = n._perguntar("Como se chama a pessoa?")
+            if resposta.strip() and _desistiu(resposta):
+                raise _Desistiu
+            nome = nome_da_resposta(resposta) or f"Pessoa {len(dono.vozes()) + 1}"
+        elif not nome:
             nome = alvo or n.executor.memoria.nome() or "Você"
         if alvo:
             n._falar(f"Vou aprender a voz de {nome}. Eu falo uma frase e, depois do bipe, {nome} repete "

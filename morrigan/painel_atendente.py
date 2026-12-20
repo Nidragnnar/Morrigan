@@ -473,7 +473,7 @@ class Atendente:
     def _voz_dono_aprender(self) -> dict:
         if getattr(self.n, "dono", None) is None:
             raise Recusa("A Morrigan ainda está abrindo.")
-        self.n.pedir_aprender_voz("")
+        self.n.pedir_aprender_voz("outra")  # o botão serve para qualquer pessoa: ela pergunta o nome
         return {}
 
     def _rotina_apagar(self, nome: str) -> dict:

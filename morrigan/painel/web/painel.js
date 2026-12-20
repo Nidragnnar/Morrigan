@@ -491,7 +491,8 @@
   }
 
   async function carregarDono() {
-    if (pedindoDono) return;
+    // não desfaz o "Esquecer mesmo?" nem mexe no rigor enquanto a pessoa arrasta
+    if (pedindoDono || $('#vd-lista [data-certeza="sim"]') || document.activeElement === $('#v-limite')) return;
     pedindoDono = true;
     try {
       const r = await pedir('voz_dono');
@@ -535,7 +536,7 @@
   $('#vd-aprender').addEventListener('click', async () => {
     const r = await pedir('voz_dono_aprender');
     if (!r.ok) { erro('voz', r.erro); return; }
-    texto('#vd-estado', 'Ela vai falar 3 frases: repita cada uma depois do bipe, com a voz de sempre.');
+    texto('#vd-estado', 'Ela vai perguntar o nome e falar 3 frases: repita cada uma depois do bipe, com a voz de sempre.');
   });
   $('#v-limite').addEventListener('input', e => texto('#v-limite-texto', limiteTexto(Number(e.target.value))));
   $('#v-limite').addEventListener('change', e => mudar('voz_dono.limite', Math.round(Number(e.target.value) * 100) / 100));

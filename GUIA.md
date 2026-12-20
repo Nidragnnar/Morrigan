@@ -43,7 +43,9 @@ barulho sozinho não é tratado como fala. Para ela te chamar, diga "Morrigan" c
 uma depois do bipe, com a voz de sempre, num lugar quieto. Daí em diante ela só atende quem ela conhece:
 a TV, um vídeo ou uma visita falando "Morrigan" não a acordam. "Sim", "não" e "para" curtinhos passam sem
 conferir.
-- **"Morrigan, aprende a voz da Ana"** (ou "aprende outra voz"): guarda mais uma pessoa da casa.
+- **"Morrigan, aprende a voz da Ana"** (ou "aprende outra voz"): guarda mais uma pessoa da casa. Se
+  alguém que ela não conhece disser "aprende a minha voz", ela pergunta o nome: a voz de quem já está
+  guardado nunca é trocada pela de outra pessoa. "Para" ou "deixa pra lá" no meio desiste.
 - **"Morrigan, você reconhece a minha voz?"**: diz se reconheceu e a nota (de 0 a 1).
 - **"Morrigan, esquece as vozes"** (ou "esquece a voz da Ana"): volta a ouvir todo mundo. Esses
   comandos valem para qualquer voz, para ninguém ficar sem ser atendido.
@@ -218,7 +220,7 @@ vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 | Memórias | o que ela sabe de você: procurar, filtrar por assunto ou por projeto/pessoa, editar, esquecer uma ou todas (pede confirmação). Embaixo de cada uma: de onde veio ("pela voz", "por sugestão", "pelo painel", "por correção"; parando o mouse em cima aparece a frase que você disse), até quando vale (as temporárias) e os projetos e pessoas citados |
 | Conversas | o histórico dos últimos 30 dias, por dia: procurar, ver só comandos ou só conversas, escolher uma ação ("Abri um programa", "Mudei o volume"...), "Mais antigos", apagar tudo (pede confirmação) e a chave "Gravar conversas" |
 | Personalidade | sóbria, discreta ou afiada, ou o seu jeito em quatro barras (sarcasmo, formalidade, humor, objetividade) e instruções suas; "Ouvir um exemplo"; vale na hora |
-| Voz e áudio | motor, voz, velocidade, volume da voz e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir; **quem ela atende**: as vozes aprendidas (Esquecer pede um segundo clique), "Aprender uma voz", ligar e desligar, o rigor e a nota das últimas falas, para calibrar falando |
+| Voz e áudio | motor, voz, velocidade, volume da voz e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir; **quem ela atende**: as vozes aprendidas (Esquecer pede um segundo clique), "Aprender uma voz" (ela pergunta o nome; diga o seu para aprender a sua de novo), ligar e desligar, o rigor e a nota das últimas falas, para calibrar falando |
 | Habilidades | as 10 habilidades com uma chave para ligar ou desligar cada uma, e as opções delas: cidade do clima (Informações), pausar sugestões de lembrança (Memória), modo jogo automático, cérebro leve e lista de jogos (Morrigan) |
 | Lembretes e rotinas | cancelar lembretes, alarmes e timers; criar um lembrete ("amanhã às 9", "daqui a 20 minutos", "todo dia às 15"); rodar, criar, editar e apagar rotinas (veja [Rotinas](#rotinas-e-comandos-seus)) |
 | Computador | processador, memória, placa de vídeo e discos; o que está pesando e quem mais usa; onde está o cérebro dela. Atualiza a cada 2 segundos só com essa página aberta |
