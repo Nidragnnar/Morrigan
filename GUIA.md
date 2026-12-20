@@ -39,6 +39,18 @@ pergunta ("Quer mesmo desligar?"), o que você disse é a resposta.
 **Com ventilador ou música ligados:** ela percebe que você terminou de falar mesmo com barulho, e o
 barulho sozinho não é tratado como fala. Para ela te chamar, diga "Morrigan" com uma pausa depois
 ("Morrigan, abre o Chrome"): assim a TV falando "Morgana" ou "Morgan" não a acorda.
+**Só a sua voz (opcional):** diga **"Morrigan, aprende a minha voz"**. Ela fala 3 frases; repita cada
+uma depois do bipe, com a voz de sempre, num lugar quieto. Daí em diante ela só atende quem ela conhece:
+a TV, um vídeo ou uma visita falando "Morrigan" não a acordam. "Sim", "não" e "para" curtinhos passam sem
+conferir.
+- **"Morrigan, aprende a voz da Ana"** (ou "aprende outra voz"): guarda mais uma pessoa da casa.
+- **"Morrigan, você reconhece a minha voz?"**: diz se reconheceu e a nota (de 0 a 1).
+- **"Morrigan, esquece as vozes"** (ou "esquece a voz da Ana"): volta a ouvir todo mundo. Esses
+  comandos valem para qualquer voz, para ninguém ficar sem ser atendido.
+- Se ela te ignorar (outro microfone, gripe), aprenda de novo ou abaixe o "Rigor com a voz" no painel.
+  Se ela recusar o nome duas vezes seguidas, avisa como aprender a voz.
+- Não é senha: serve para a TV não mandar nela. Se o arquivo do modelo faltar, ela atende todo mundo.
+
 **Bipes:** subindo = estou ouvindo; descendo = entendi, estou pensando; três bipes = timer ou lembrete.
 Lembretes também aparecem como notificação no canto da tela.
 Depois de uma conversa (pergunta livre), ela escuta mais 5 s sem precisar chamar de novo.
@@ -206,7 +218,7 @@ vem para a frente. Fechar a janela fecha o painel; a Morrigan continua.
 | Memórias | o que ela sabe de você: procurar, filtrar por assunto ou por projeto/pessoa, editar, esquecer uma ou todas (pede confirmação). Embaixo de cada uma: de onde veio ("pela voz", "por sugestão", "pelo painel", "por correção"; parando o mouse em cima aparece a frase que você disse), até quando vale (as temporárias) e os projetos e pessoas citados |
 | Conversas | o histórico dos últimos 30 dias, por dia: procurar, ver só comandos ou só conversas, escolher uma ação ("Abri um programa", "Mudei o volume"...), "Mais antigos", apagar tudo (pede confirmação) e a chave "Gravar conversas" |
 | Personalidade | sóbria, discreta ou afiada, ou o seu jeito em quatro barras (sarcasmo, formalidade, humor, objetividade) e instruções suas; "Ouvir um exemplo"; vale na hora |
-| Voz e áudio | motor, voz, velocidade, volume da voz e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir |
+| Voz e áudio | motor, voz, velocidade, volume da voz e "Ouvir a voz" antes de trocar; microfone, sensibilidade, pausa que encerra a fala, interromper com a voz, baixar o som ao ouvir; **quem ela atende**: as vozes aprendidas (Esquecer pede um segundo clique), "Aprender uma voz", ligar e desligar, o rigor e a nota das últimas falas, para calibrar falando |
 | Habilidades | as 10 habilidades com uma chave para ligar ou desligar cada uma, e as opções delas: cidade do clima (Informações), pausar sugestões de lembrança (Memória), modo jogo automático, cérebro leve e lista de jogos (Morrigan) |
 | Lembretes e rotinas | cancelar lembretes, alarmes e timers; criar um lembrete ("amanhã às 9", "daqui a 20 minutos", "todo dia às 15"); rodar, criar, editar e apagar rotinas (veja [Rotinas](#rotinas-e-comandos-seus)) |
 | Computador | processador, memória, placa de vídeo e discos; o que está pesando e quem mais usa; onde está o cérebro dela. Atualiza a cada 2 segundos só com essa página aberta |
@@ -323,7 +335,7 @@ por dia e avisa uma vez por versão; se você estiver jogando (jogo aberto ou te
 Ficam só no seu PC, na pasta da Morrigan, e não vão para o GitHub nem para o pacote dos amigos:
 `lembretes.json` (timers e lembretes), `memoria.json` (o que ela sabe sobre você), `conversa.json` (a conversa
 recente, apagada depois de 30 min sem falar), `corvo.json` (onde você deixou o corvo), `painel.json` (tamanho e
-lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `versao.json` (quando conferiu a versão nova), `primeiros_passos.json` (se o guia da primeira vez já foi feito), `morrigan.log` e `painel.log` (registros).
+lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `voz_dono.json` (a impressão das vozes que ela atende: números, não a gravação), `versao.json` (quando conferiu a versão nova), `primeiros_passos.json` (se o guia da primeira vez já foi feito), `morrigan.log` e `painel.log` (registros).
 A memória entra nas conversas com o cérebro, que também roda no seu PC.
 
 ## Mandar para amigos

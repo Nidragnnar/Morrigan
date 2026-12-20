@@ -132,6 +132,7 @@ Versão atual: **0.5.0**
 | Personalização | memória ("lembra que eu prefiro café sem açúcar"), rotinas ("prepara meu ambiente de trabalho"; "para" interrompe), comandos seus |
 | Conversa | qualquer outra pergunta vai para um modelo de linguagem local (Ollama) |
 | Computador | "como está meu PC?", "por que está lento?" (diz o programa que mais pesa), "o que está consumindo a memória?", "está pronto para jogar?", "quanto espaço livre tem no disco?", "qual modelo você está usando?"; só números lidos no Windows |
+| Voz do dono | "Morrigan, aprende a minha voz": depois ela só atende as vozes que conhece (a TV e as visitas ficam de fora); mais de uma pessoa; "esquece as vozes" volta a ouvir todo mundo |
 | Conforto | "Bom dia" com resumo do dia, "não me perturbe", "repete", "fala mais devagar", diagnóstico |
 | Companhia | um corvo em pixel art no desktop que acompanha o que ela faz (ouvindo, pensando, falando) |
 | Painel | uma janela de fantasia sombria (clique no corvo): estado ao vivo, memórias (com origem, validade e projetos), histórico de 30 dias com busca e filtro por ação, personalidade por barras, habilidades que ligam e desligam, voz, lembretes, editor de rotinas, o computador ao vivo, configurações e diagnóstico, sem abrir o `config.toml` |
@@ -143,6 +144,9 @@ A lista completa de frases está no **[GUIA.md](GUIA.md)**.
 Ficam no seu PC: o reconhecimento de fala (Whisper), a voz (Piper ou Kokoro), o cérebro (Ollama),
 a busca por significado na memória (embeddings no Ollama), a memória, os lembretes, o histórico de
 conversas e o registro. O modelo de embeddings só usa a internet para ser baixado (o instalador baixa, uma vez).
+A **voz do dono** também: a impressão da sua voz (256 números, não a gravação) fica em `voz_dono.json`; o modelo
+que a calcula (WeSpeaker, 26,5 MB) é baixado uma vez do Hugging Face pelo instalador, ou quando você pede
+"aprende a minha voz", e a assinatura do arquivo é conferida antes de usar.
 
 Vai para a internet **só quando você pede**:
 
@@ -233,6 +237,12 @@ As vozes ficam em `vozes\` (não vão para o git). O `ferramentas\instalar.ps1` 
   config ("Morgan", "Moriga"...) e nomes só parecidos ("Morgana") só chamam com uma pausa depois do nome
   ("Morgan, abre o Chrome") ou com um pedido que ela entende: "Morgana chegou atrasada" e "Morgan Freeman
   é um ótimo ator" não a acordam mais. Se o reconhecimento estiver em dúvida, o nome parecido não vale.
+- **Voz do dono (opcional):** diga "Morrigan, aprende a minha voz" e repita as 3 frases depois do bipe.
+  Daí em diante ela só atende as vozes que conhece: confere a fala que chamou o nome, o pedido e o que for
+  dito por cima dela, ao mesmo tempo que o reconhecimento (não atrasa). Fala curta ("sim", "para") passa
+  sem conferir. "Aprende a voz da Ana" ou "aprende outra voz" guarda mais pessoas; "esquece as vozes" volta
+  a ouvir todo mundo; "você reconhece a minha voz?" diz a nota. Não é senha: serve para a TV não mandar
+  nela. Se o modelo faltar ou falhar, ela ouve todo mundo. Rigor em `[voz_dono] limite` ou no painel.
 - **Bipes:** subindo = ouvindo · descendo = entendi · três bipes = timer ou lembrete.
 - **Ícone M** perto do relógio: a cor mostra o estado (azul esperando, verde ouvindo, amarelo pensando,
   roxo falando). O menu tem o painel, próximos lembretes, configuração, guia, registro, iniciar com
@@ -266,7 +276,7 @@ Depois de editar, use **Reiniciar** no menu do ícone ou diga "Morrigan, reinici
 ### Seus dados (fora do git e do pacote dos amigos)
 
 `config.local.toml`, `lembretes.json`, `memoria.json`, `conversa.json`, `corvo.json` (onde você deixou o corvo),
-`painel.json` (lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `morrigan.log` (até 1 MB + 3 antigos), `corvo.log` e `painel.log`.
+`painel.json` (lugar da janela do painel), `historico.jsonl` (conversas dos últimos 30 dias), `voz_dono.json` (a impressão das vozes que ela atende), `morrigan.log` (até 1 MB + 3 antigos), `corvo.log` e `painel.log`.
 
 ## Como funciona
 
@@ -482,6 +492,7 @@ No PC de desenvolvimento (Ryzen 5 5600G, Radeon RX 7600 8 GB, 16 GB de RAM):
 | Cérebro (`qwen3:8b`, na placa de vídeo) | ~1,2 s por resposta |
 | Comandos por regra fixa (abrir, volume, timer...) | instantâneo, sem o cérebro |
 | Falar por cima até ela calar (voz sintetizada, `ferramentas/teste_interromper.py`) | ~0,5 s (0,4–0,6 s) |
+| Conferir a voz do dono (WeSpeaker, no processador, 2 núcleos) | ~75 ms por fala de 2–3 s; corre junto com o reconhecimento, que ficou ~10 ms mais lento (1,61 s → 1,62 s) |
 | Corvo pousado (`ferramentas/teste_corvo.py`, 3 trechos de 20 s) | 0,3–1,8% de um núcleo (até 0,15% do PC), ~40 MB; a mesma faixa da 0.4.8 |
 | Painel, seção Computador aberta (`ferramentas/teste_painel.py`) | ~10 ms por atualização, ~0,8% de um núcleo; fechada, para |
 | Corvo voando (10 s de voltas) | ~3,6% de um núcleo (0,3% do PC) |
@@ -495,6 +506,11 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 - "Lê isso" e "traduz isso" guardam e devolvem só **texto** da área de transferência; uma imagem copiada se perde.
 - "Muda para..." traz a primeira janela que achar quando o programa tem várias.
 - Interromper pela voz foi medido com voz sintetizada; com caixa de som (sem fone) ela pode se ouvir.
+- A voz do dono foi medida com vozes sintéticas (Kokoro): a voz aprendida passou 12 de 12 (também com ruído
+  e com outra voz ao fundo), vozes em inglês quase sempre ficaram de fora (5 de 6), mas outras vozes
+  sintéticas em português passaram 6 de 8, porque saem do mesmo modelo e soam parecidas. Com pessoas de
+  verdade a diferença costuma ser maior (o OpenUltron mediu ~0,4–0,5 para o dono e ~0,1 para os outros),
+  mas isso não foi medido aqui. Trocar de microfone pode baixar a nota: aprenda de novo no microfone novo.
 - O corvo só foi testado com um monitor (100%); dois monitores e escalas diferentes estão cobertos por testes sem tela.
 - Com a barra de tarefas em "ocultar automaticamente", o corvo pousa na altura dela mesmo quando ela está escondida.
 - O painel precisa do WebView2 (já vem no Windows 11; no 10 pode faltar). O instalador instala se faltar; sem ele, o painel não abre, a Morrigan avisa e segue normal.
@@ -506,7 +522,9 @@ Em outro PC os números mudam; sem placa de vídeo o cérebro fica bem mais lent
 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) ·
 [Ollama](https://ollama.com) e [Qwen3](https://huggingface.co/Qwen) · [pystray](https://github.com/moses-palmer/pystray) (LGPL-3.0) ·
 [pycaw](https://github.com/AndreMiras/pycaw), [keyboard](https://github.com/boppreh/keyboard), [sounddevice](https://github.com/spatialaudio/python-sounddevice) (MIT) ·
-[pywebview](https://pywebview.flowrl.com) (BSD-3) · o corvo é arte do autor (gerada por IA) · fontes IM Fell English, Alegreya e Alegreya Sans
+[pywebview](https://pywebview.flowrl.com) (BSD-3) ·
+a voz do dono usa o modelo ResNet34 do [WeSpeaker](https://github.com/wenet-e2e/wespeaker) (treinado no VoxCeleb, CC BY 4.0)
+e segue a ideia e o cálculo do fbank do "Voice ID" do [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) (Apache 2.0) · o corvo é arte do autor (gerada por IA) · fontes IM Fell English, Alegreya e Alegreya Sans
 ([SIL Open Font License](https://openfontlicense.org), licenças em `morrigan/painel/web/fontes/`) ·
 [Open-Meteo](https://open-meteo.com), [AwesomeAPI](https://docs.awesomeapi.com.br) e o RSS do [g1](https://g1.globo.com).
 
