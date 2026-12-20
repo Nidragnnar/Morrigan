@@ -42,6 +42,10 @@ CONTINUA_APOS = frozenset({"abrir", "focar", "spotify", "clima", "cotacao", "vol
 ACEITA_SEM_NOME = frozenset({"abrir", "focar", "spotify", "clima", "cotacao", "volume_subir", "volume_descer",
                              "volume_definir", "pesquisar", "youtube", "midia_proxima", "midia_anterior", "hora", "data"})
 SEGUIDAS_SEM_NOME = 3
+# Voz do dono: estes comandos valem para qualquer voz; o aviso sai no máximo a cada 10 minutos.
+_COMANDOS_DA_VOZ = ("voz_aprender", "voz_esquecer")
+AVISO_VOZ = "Ouvi meu nome, mas não reconheci a voz. Se for você, diga: Morrigan, aprende a minha voz."
+AVISO_VOZ_INTERVALO = 600
 
 # Respostas naturais de "sim" para "Quer que eu guarde...?".
 _ACEITE = r"(?:pode )?guard\w*(?: sim| sim por favor| por favor)?|quero|aham|uhum|isso mesmo|por favor|pode sim|claro que sim"
@@ -156,6 +160,13 @@ class Morrigan:
         self.primeiros = PrimeirosPassos(self, RAIZ)
         self.reiniciado = False      # --reiniciado: não é a primeira abertura de verdade
         self.guia_pendente = False   # o painel pediu o guia: o laço principal conduz
+        # Voz do dono: só atende as vozes que aprendeu (sem nenhuma, todo mundo).
+        from .aprender_voz import AprenderVoz
+        from .voz_dono import VozDono
+        self.dono = VozDono(cfg, RAIZ)
+        self.aprender_voz = AprenderVoz(self)
+        self.voz_pendente: str | None = None  # o painel pediu para aprender: o laço principal conduz
+        threading.Thread(target=self.dono.aquecer, daemon=True).start()  # o modelo leva ~0,3 s para carregar
 
     # ----- estado e eventos -----
 
@@ -427,10 +438,61 @@ class Morrigan:
         self._estado("pensando")
         self._bipe_entendi()
         t0 = time.monotonic()
+        futuro = self._julgar_voz(audio, "pedido")  # junto com o reconhecimento
         texto = self.ouvido.transcrever(audio)
         log.info("ouvi (%.1fs): %s", time.monotonic() - t0, texto)
         self._estado("esperando")
+        if self._de_fora(futuro, texto, "pedido"):
+            return ""  # voz de fora: como se fosse silêncio (numa pergunta, é um não)
         return texto
+
+    # ----- voz do dono -----
+
+    def _julgar_voz(self, audio, onde: str):
+        dono = getattr(self, "dono", None)
+        if dono is None or audio is None or not dono.ativo:
+            return None
+        return dono.julgar_em_fundo(audio, onde)
+
+    def _de_fora(self, futuro, texto: str, onde: str) -> bool:
+        """A fala é de uma voz que ela não conhece? Os comandos da voz do dono valem para qualquer voz
+        (quem foi recusado por engano consegue aprender de novo ou desligar)."""
+        if futuro is None:
+            return False
+        try:
+            j = futuro.result(timeout=5)
+        except Exception as e:
+            log.warning("voz do dono: %s", e)
+            return False
+        self._ultimo_julgamento = j
+        if j.aceita:
+            return False
+        _, resto = remover_ativacao(texto, self.cfg.palavras_ativacao)
+        cmd = interpretar(resto) if resto.strip() else None
+        if cmd is not None and cmd.acao in _COMANDOS_DA_VOZ:
+            log.info("voz de fora (%.2f), mas é comando da voz do dono: vale", j.nota)
+            return False
+        log.info("ignorei uma voz de fora (%s, nota %.2f): %r", onde, j.nota, texto)
+        return True
+
+    def _chamado_de_fora(self, audio, resto: str) -> bool:
+        """Chamou o nome, mas com uma voz que ela não conhece? Recusas seguidas ganham um aviso."""
+        if not self._de_fora(self._julgar_voz(audio, "nome"), resto, "nome"):
+            return False
+        agora = time.monotonic()
+        self._recusas = [t for t in getattr(self, "_recusas", []) if agora - t < 60] + [agora]
+        if len(self._recusas) >= 2 and agora - getattr(self, "_avisou_voz", -1e9) >= AVISO_VOZ_INTERVALO:
+            self._avisou_voz, self._recusas = agora, []
+            self._falar(AVISO_VOZ)
+        return True
+
+    def pedir_aprender_voz(self, alvo: str = "") -> None:
+        """Do painel (outra thread): o laço principal conduz a conversa."""
+        aprender = getattr(self, "aprender_voz", None)
+        if aprender is not None and aprender.rodando:
+            return
+        self.voz_pendente = alvo
+        self.acordar.set()
 
     def _vigia_ligada(self) -> bool:
         """Só com a opção ligada, escutando pela palavra e fora do modo jogo (papo com amigos)."""
@@ -444,7 +506,10 @@ class Morrigan:
         if vigia is None or not vigia.disparou:
             return None
         audio = vigia.pegar()
+        futuro = self._julgar_voz(audio, "interrupcao")
         texto = self.ouvido.transcrever(audio) if audio is not None else ""
+        if self._de_fora(futuro, texto, "interrupcao"):
+            return ""  # a TV (ou ela mesma) falando por cima: só cala
         chamou, resto = remover_ativacao(texto, self.cfg.palavras_ativacao)
         log.info("interrompida por voz: %r", texto)
         if chamou and not resto:
@@ -773,6 +838,10 @@ class Morrigan:
                 self.guia_pendente = False
                 self.primeiros.rodar()
                 continue
+            if self.voz_pendente is not None:  # "Aprender uma voz" no painel
+                alvo, self.voz_pendente = self.voz_pendente, None
+                self.aprender_voz.rodar(alvo)
+                continue
             dito = self._pegar_interrupcao()  # sobrou de uma fala fora de um pedido ("pronta", "guardei")
             if dito:
                 self._atender(dito)
@@ -791,6 +860,8 @@ class Morrigan:
                      "?" if confianca is None else f"{confianca:.2f}")
             if not chamou:
                 continue
+            if self._chamado_de_fora(audio, resto):
+                continue  # a TV ou uma visita chamando: ela não atende
             if self.em_silencio():
                 cmd = interpretar(resto) if resto else None
                 if not (cmd and cmd.acao == "nao_perturbe" and not cmd.valor):

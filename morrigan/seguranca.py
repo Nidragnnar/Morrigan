@@ -42,6 +42,9 @@ _TABELA = {
     "diagnostico": (L, B, L),
     "primeiros_passos": (L, B, B),
     "reiniciar_morrigan": (L, B, B),
+    "voz_aprender": (L, B, B),       # voz do dono: só você pedindo, nunca o cérebro ou uma rotina
+    "voz_esquecer": (L, B, B),
+    "voz_quem": (L, B, B),
     "rotina": (L, C, B),             # pelo cérebro: só nome que existe, e confirma
     # Memória (E3): nada é guardado sem "lembra que" ou um "sim".
     "memorizar": (L, C, B),

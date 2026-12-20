@@ -85,6 +85,8 @@ OPCOES: dict[str, Opcao] = dict([
     _o("escuta.abaixar_ao_ouvir", "abaixar_ao_ouvir", _sim_ou_nao, True),
     _o("ouvido.microfone", "microfone", lambda v: texto_seguro(v, 80), False),
     _o("ouvido.interromper_com_voz", "interromper_com_voz", _sim_ou_nao, True),
+    _o("voz_dono.ligado", "voz_dono_ligado", _sim_ou_nao, True),
+    _o("voz_dono.limite", "voz_dono_limite", _numero(0.1, 0.8), True),
     _o("voz.motor", "motor_voz", _uma_de("piper", "kokoro", "windows"), False),
     _o("voz.piper_modelo", "piper_modelo", _voz_piper, False),
     _o("voz.kokoro_voz", "kokoro_voz", _uma_de("pf_dora", "pm_alex", "pm_santa"), False),

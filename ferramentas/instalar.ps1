@@ -256,9 +256,12 @@ foreach ($m in Modelos-Para-Baixar $Modelo) {
 Ok "Cérebro $Modelo pronto."
 
 # ---------------------------------------------------------------- 8. Reconhecimento de fala
-Passo 8 "Baixando o reconhecimento de fala (500 MB)"
+Passo 8 "Baixando o reconhecimento de fala e a voz do dono (530 MB)"
 & "$Raiz\.venv\Scripts\python.exe" -c "from morrigan.config import carregar; from morrigan.ouvido import Transcritor; Transcritor(carregar())"
 if ($LASTEXITCODE -ne 0) { Falha "Não consegui baixar o reconhecimento de fala." }
+# Voz do dono (26,5 MB, assinatura conferida): sem ele, ela baixa na hora de aprender a primeira voz.
+& "$Raiz\.venv\Scripts\python.exe" -c "import sys; from morrigan.voz_dono import baixar_modelo; sys.exit(0 if baixar_modelo() else 1)"
+if ($LASTEXITCODE -ne 0) { Aviso "Não consegui baixar o modelo da voz do dono. Ela baixa quando você pedir: Morrigan, aprende a minha voz." }
 Ok "Reconhecimento pronto."
 
 # ---------------------------------------------------------------- 9. Cidade, ícone e atalho

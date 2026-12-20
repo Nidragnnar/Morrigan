@@ -137,7 +137,9 @@ def test_duradoura(texto):
 def test_voz_diz_ate_quando_lembra(tmp_path):
     ex = _executor(tmp_path, "")
     r = ex.executar(Comando("memorizar", "esta semana estou de férias"))
-    assert "13/12" in r
+    from datetime import date, timedelta
+    domingo = date.today() + timedelta(days=6 - date.today().weekday())  # vale até o fim da semana
+    assert domingo.strftime("%d/%m") in r  # (antes fixava 13/12 e quebrava passada a semana do teste)
 
 
 # I5: arquivo estranho ou disco travado não impedem a Morrigan de abrir

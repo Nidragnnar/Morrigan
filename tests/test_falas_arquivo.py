@@ -32,6 +32,8 @@ DADOS_POR_CHAVE = {
     "jogo.desligado": set(), "silencio.ligado": set(), "silencio.desligado": set(), "morrigan.erro": set(),
     "morrigan.pronta": set(), "cerebro.ausente": set(), "aviso": set(),
     "corvo.escondido": set(), "corvo.mostrado": set(), "painel.aberto": set(),
+    "voz_dono.nada": set(), "voz_dono.esqueceu": set(), "voz_dono.quem": set(), "voz_dono.curta": set(),
+    "voz_dono.desligada": set(),
     "computador.resumo": set(), "computador.lento": set(), "computador.memoria": set(),  # E5
     "computador.processador": set(), "computador.jogar": set(), "computador.modelo": set(),
     "computador.temperatura": set(), "computador.disco": set(),

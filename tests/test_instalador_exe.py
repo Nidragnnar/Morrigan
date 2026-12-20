@@ -293,7 +293,7 @@ def test_iss_fecha_so_as_pastas_certas():
 # ---------------------------------------------------------------- Task 4: script do Inno e gerar_exe
 
 DADOS = ("memoria.json", "lembretes.json", "historico.jsonl", "conversa.json", "corvo.json", "painel.json",
-         "config.local.toml", ".log")
+         "config.local.toml", ".log", "voz_dono.json")
 
 
 def _iss() -> str:
@@ -688,3 +688,21 @@ def test_cancelar_pendente_tambem_conta_como_cancelado():
     rodar = _trecho(_iss(), "procedure RodarInstalador;")
     assert "if (Cancelado or CancelarPendente) and not Sucesso then" in rodar
     assert "not WizardSilent and not (Cancelado or CancelarPendente)" in rodar
+
+
+# ---------------------------------------------------------------- Voz do dono
+
+def test_voz_do_dono_e_dado_pessoal():
+    assert "ApagarPadrao('voz_dono.json*');" in _iss()  # "apagar também os dados" leva as vozes
+    assert "'voz_dono.json'" in (FERR / "instalar_funcoes.ps1").read_text(encoding="utf-8-sig")  # vem da antiga
+    raiz = FERR.parent
+    assert "voz_dono.json*" in (raiz / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+
+def test_instalador_baixa_o_modelo_da_voz_sem_falhar():
+    texto = (FERR / "instalar.ps1").read_text(encoding="utf-8-sig")
+    passo = texto[texto.index("# ---------------------------------------------------------------- 8."):
+                  texto.index("# ---------------------------------------------------------------- 9.")]
+    assert "baixar_modelo" in passo and "voz do dono" in passo.lower()
+    assert passo.count("Falha ") == 1  # só o reconhecimento derruba a instalação
+    assert "Aviso" in passo

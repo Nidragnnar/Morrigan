@@ -545,6 +545,7 @@ begin
       ApagarPadrao('historico.jsonl*');
       ApagarPadrao('conversa.json*');
       ApagarPadrao('corvo.json*');
+      ApagarPadrao('voz_dono.json*');
       ApagarPadrao('painel.json');
       ApagarPadrao('config.local.toml');
       ApagarPadrao('*.log');

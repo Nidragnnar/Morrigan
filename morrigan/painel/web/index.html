@@ -155,8 +155,17 @@
         <div class="campo"><label for="v-pausa">Pausa que encerra a fala<small id="v-pausa-texto">Menor responde mais rápido</small></label><input id="v-pausa" type="range" min="0.3" max="2" step="0.1"></div>
         <div class="campo"><span>Interromper com a voz<small>Falar "Morrigan" por cima dela</small></span><button class="chave" role="switch" data-chave="ouvido.interromper_com_voz" aria-label="Interromper com a voz"></button></div>
         <div class="campo"><span>Baixar o som ao ouvir</span><button class="chave" role="switch" data-chave="escuta.abaixar_ao_ouvir" aria-label="Baixar o som ao ouvir"></button></div>
+        <div class="campo"><span>Só atender vozes conhecidas<small>A TV e as visitas ficam de fora</small></span><button class="chave" role="switch" data-chave="voz_dono.ligado" aria-label="Só atender vozes conhecidas"></button></div>
+        <div class="campo"><label for="v-limite">Rigor com a voz<small id="v-limite-texto"></small></label><input id="v-limite" type="range" min="0.1" max="0.8" step="0.05"></div>
       </section>
     </div>
+    <section class="vozes-dono">
+      <h2>Quem ela atende <button class="botao leve" id="vd-aprender">Aprender uma voz</button></h2>
+      <p class="fraco" id="vd-estado" aria-live="polite"></p>
+      <ul class="lista" id="vd-lista"></ul>
+      <h2 class="depois">Últimas conferências <small class="fraco">a nota de cada fala (de 0 a 1)</small></h2>
+      <ul class="lista" id="vd-ultimas"></ul>
+    </section>
   </section>
 
   <!-- HABILIDADES -->

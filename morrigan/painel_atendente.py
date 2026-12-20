@@ -453,6 +453,29 @@ class Atendente:
         self.cfg.rotinas = novas
         return {}
 
+    # ----- voz do dono -----
+
+    def _voz_dono(self) -> dict:
+        dono = getattr(self.n, "dono", None)
+        if dono is None:
+            return {"ativo": False, "ligado": self.cfg.voz_dono_ligado, "limite": self.cfg.voz_dono_limite,
+                    "modelo": False, "vozes": [], "ultimas": []}
+        return {"ativo": dono.ativo, "ligado": self.cfg.voz_dono_ligado, "limite": self.cfg.voz_dono_limite,
+                "modelo": bool(getattr(getattr(dono, "impressor", None), "disponivel", False)),
+                "vozes": dono.vozes(), "ultimas": dono.ultimas()}
+
+    def _voz_dono_esquecer(self, nome: str) -> dict:
+        dono = getattr(self.n, "dono", None)
+        if dono is None or not dono.esquecer(nome):
+            raise Recusa("Não conheço essa voz.")
+        return {}
+
+    def _voz_dono_aprender(self) -> dict:
+        if getattr(self.n, "dono", None) is None:
+            raise Recusa("A Morrigan ainda está abrindo.")
+        self.n.pedir_aprender_voz("")
+        return {}
+
     def _rotina_apagar(self, nome: str) -> dict:
         from .config import salvar_rotina
         if nome not in self.cfg.rotinas:

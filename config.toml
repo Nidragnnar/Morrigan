@@ -107,6 +107,13 @@ desligadas = []
 # Deixe "" para desligar.
 embeddings = "qwen3-embedding:0.6b"
 
+[voz_dono]
+# Só atende as vozes que aprendeu ("Morrigan, aprende a minha voz"); a TV e as visitas ficam de fora.
+# Sem nenhuma voz aprendida, ou com o modelo faltando, ela ouve todo mundo. Não é senha.
+ligado = true
+# Nota mínima para ser uma voz conhecida (0,1 a 0,8). Se ela te ignorar, abaixe; se a TV passar, suba.
+limite = 0.30
+
 [historico]
 # Guarda as conversas dos últimos 30 dias em historico.jsonl (só no seu PC).
 gravar = true

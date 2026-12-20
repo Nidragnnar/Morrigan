@@ -53,7 +53,7 @@ def test_agenda_nao_importa_executor():
 # Módulo importado -> pacote no pyproject.toml.
 PACOTES = {"PIL": "pillow", "comtypes": "comtypes", "espeakng_loader": "espeakng-loader",
            "faster_whisper": "faster-whisper", "httpx": "httpx", "keyboard": "keyboard",
-           "kokoro_onnx": "kokoro-onnx", "numpy": "numpy", "piper": "piper-tts", "psutil": "psutil",
+           "kokoro_onnx": "kokoro-onnx", "numpy": "numpy", "onnxruntime": "onnxruntime", "piper": "piper-tts", "psutil": "psutil",
            "pycaw": "pycaw", "pystray": "pystray", "sounddevice": "sounddevice", "webview": "pywebview",
            "winrt": "winrt-windows-media-control"}
 

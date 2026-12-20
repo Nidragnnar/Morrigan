@@ -207,3 +207,6 @@ h2.dia { margin: 22px 0 10px; }
 .rotina-editor .nota { display: block; font-size: 13px; color: var(--apagado); margin-top: 2px; }
 .rotina-editor .nota.mal { color: var(--perigo); }
 #r-nova { float: right; font-size: 14px; }
+.vozes-dono { margin-top: 28px; }
+.vozes-dono h2 small { font-weight: normal; margin-left: 8px; }
+#vd-aprender { float: right; font-size: 14px; }

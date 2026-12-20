@@ -18,6 +18,7 @@ ACOES_DE_HOJE = (
     "corvo",  # E5a
     "painel",  # E5b
     "primeiros_passos",  # primeiros passos
+    "voz_aprender", "voz_esquecer", "voz_quem",  # voz do dono (0.5.1): na habilidade morrigan
     "computador",  # E5 (0.5.0)
     "rotina", "rotina_parar",  # E4 (0.5.0)
 )

@@ -1,5 +1,5 @@
 """Sobre a própria Morrigan: não me perturbe, repetir, voz, modo jogo, versão, diagnóstico, reiniciar, corvo,
-painel e primeiros passos.
+painel, primeiros passos e a voz do dono (aprender, esquecer, "você reconhece a minha voz?").
 
 Quase tudo aqui mexe no núcleo (ctx.nucleo = a Morrigan rodando)."""
 
@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 
 from ..comandos import Comando, duracao
 from ..falas import MESES
+from ..texto import trecho_original
 from .base import Contexto, Evento, Habilidade, Regra
 
 
@@ -18,6 +19,32 @@ def _nao_perturbe(t: str, original: str) -> Comando | None:
         return Comando("nao_perturbe", valor=0)
     if re.search(r"\bnao (?:me )?perturb\w*\b|\bmodo silencioso\b|\bfica quiet\w*\b|\bsilencio total\b", t):
         return Comando("nao_perturbe", valor=duracao(t) or 3600)
+    return None
+
+
+_GRAVAR = r"(?:aprend\w*|grav\w*|cadastr\w*)"
+_APAGAR = r"(?:esquec\w*|apag\w*|remov\w*)"
+_DEPOIS = r"(?: de novo| outra vez| agora)?"
+
+
+def _voz_dono(t: str, original: str) -> Comando | None:
+    """Antes da memória: "esquece a minha voz" não é uma lembrança."""
+    if re.fullmatch(_GRAVAR + r" (?:a )?minha voz" + _DEPOIS, t):
+        return Comando("voz_aprender")
+    if re.fullmatch(r"aprend\w* (?:mais uma voz|outra voz|uma voz nova|a voz de outra pessoa)" + _DEPOIS, t):
+        return Comando("voz_aprender", "outra")
+    m = re.fullmatch(_GRAVAR + r" a voz d[aoe] (.{1,40}?)" + _DEPOIS, t)
+    if m and m.group(1) not in ("dono", "outra pessoa"):
+        return Comando("voz_aprender", trecho_original(original, m.group(1)))
+    if (re.fullmatch(r"(?:" + _APAGAR + r"|deslig\w*) (?:a )?(?:minha voz|as vozes|todas as vozes|a voz do dono)", t)
+            or re.fullmatch(r"(?:para|pare|parar) de reconhecer (?:a )?(?:minha voz|as vozes|vozes)", t)):
+        return Comando("voz_esquecer")
+    m = re.fullmatch(_APAGAR + r" a voz d[aoe] (.{1,40})", t)
+    if m:
+        return Comando("voz_esquecer", trecho_original(original, m.group(1)))
+    if re.fullmatch(r"(?:voce )?(?:me )?reconhec\w* (?:a )?minha voz|de quem (?:e|eh) (?:essa|esta) voz"
+                    r"|quem (?:esta|ta) falando", t):
+        return Comando("voz_quem")
     return None
 
 
@@ -80,6 +107,8 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
     if c.acao == "primeiros_passos":
         n.primeiros.rodar()
         return ""
+    if c.acao.startswith("voz_"):
+        return _voz(c, n)
     if c.acao == "modo_jogo":
         if c.valor:
             n.jogo.ligar_manual()
@@ -109,7 +138,45 @@ def executar(c: Comando, ctx: Contexto) -> Evento | str:
     return ""
 
 
+def _nota(j) -> str:
+    return f"{j.nota:.2f}".replace(".", ",")
+
+
+def _voz(c: Comando, n) -> Evento | str:
+    """Voz do dono: aprender (o laço conduz a conversa), esquecer e dizer a nota da última fala."""
+    if c.acao == "voz_aprender":
+        n.aprender_voz.rodar(c.alvo)
+        return ""
+    dono = getattr(n, "dono", None)
+    vozes = dono.vozes() if dono is not None else []
+    if c.acao == "voz_esquecer":
+        if not vozes:
+            return Evento("voz_dono.nada", "Não tenho nenhuma voz aprendida. Já ouço todo mundo.", direto=True)
+        quantas = dono.esquecer(c.alvo or None)
+        if c.alvo and not quantas:
+            return Evento("voz_dono.nada", f"Não conheço a voz de {c.alvo}.", direto=True)
+        if c.alvo and dono.vozes():
+            return Evento("voz_dono.esqueceu", f"Esqueci a voz de {c.alvo}.", direto=True)
+        return Evento("voz_dono.esqueceu", "Esqueci as vozes. Agora ouço todo mundo.", direto=True)
+    # voz_quem
+    if not vozes:
+        return Evento("voz_dono.nada", "Ainda não aprendi nenhuma voz. Para isso, diga: Morrigan, aprende a minha voz.",
+                      direto=True)
+    if not dono.ativo:
+        return Evento("voz_dono.desligada", "A voz do dono está desligada no painel, então ouço todo mundo.",
+                      direto=True)
+    j = getattr(n, "_ultimo_julgamento", None)
+    if j is None or j.nota is None:
+        return Evento("voz_dono.curta", "Essa frase foi curta demais para eu conferir. Pergunte com uma frase "
+                      "mais longa, como: Morrigan, você reconhece a minha voz agora?", direto=True)
+    if not j.aceita:
+        return Evento("voz_dono.quem", f"Não reconheço essa voz (nota {_nota(j)}).", direto=True)
+    quem = "a sua voz" if j.nome == "Você" else f"a voz de {j.nome}"
+    return Evento("voz_dono.quem", f"Sim, reconheço {quem} (nota {_nota(j)}, o mínimo é "
+                  f"{n.cfg.voz_dono_limite:.2f}).".replace("0.", "0,"), direto=True)
+
+
 ACOES = ("nao_perturbe", "repetir", "voz_ajuste", "modo_jogo", "versao", "diagnostico", "reiniciar_morrigan",
-         "corvo", "painel", "primeiros_passos")
-REGRAS = (Regra(130, _nao_perturbe), Regra(180, _sobre_mim))
+         "corvo", "painel", "primeiros_passos", "voz_aprender", "voz_esquecer", "voz_quem")
+REGRAS = (Regra(60, _voz_dono), Regra(130, _nao_perturbe), Regra(180, _sobre_mim))
 HABILIDADE = Habilidade("morrigan", ACOES, REGRAS, executar)

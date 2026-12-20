@@ -128,3 +128,17 @@ def test_e7_pedidos_e_controles():
     assert "2000)" in js
     # o pedido do histórico leva a ação escolhida
     assert re.search(r"pedir\('historico', \{[^}]*acao", js)
+
+
+def test_voz_do_dono_no_painel():
+    import re
+    js, html = _textos()["painel.js"], _textos()["index.html"]
+    usados = set(re.findall(r"pedir\('(\w+)'", js))
+    assert {"voz_dono", "voz_dono_aprender", "voz_dono_esquecer"} <= usados
+    for i in ("vd-estado", "vd-lista", "vd-aprender", "vd-ultimas", "v-limite"):
+        assert f'id="{i}"' in html, i
+    assert 'data-chave="voz_dono.ligado"' in html
+    # as conferências atualizam com a seção Voz aberta e a janela à vista (para calibrar falando)
+    assert re.search(r"setInterval\(\(\) => \{ if \(atual === 'voz' && !document\.hidden\)", js)
+    from morrigan.painel.mensagens import PEDIDOS
+    assert {"voz_dono", "voz_dono_aprender", "voz_dono_esquecer"} <= set(PEDIDOS)

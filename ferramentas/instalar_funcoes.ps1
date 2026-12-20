@@ -68,7 +68,7 @@ function Copiar-Antiga([string] $antiga, [string] $nova) {
     }
     $copiados = @()
     foreach ($n in 'memoria.json', 'lembretes.json', 'historico.jsonl', 'conversa.json', 'corvo.json',
-                   'painel.json', 'config.local.toml') {
+                   'painel.json', 'config.local.toml', 'voz_dono.json') {
         $de = Join-Path $antiga $n
         $para = Join-Path $nova $n
         if ((Test-Path -LiteralPath $de) -and -not (Test-Path -LiteralPath $para)) {

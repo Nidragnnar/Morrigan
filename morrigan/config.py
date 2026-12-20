@@ -72,6 +72,9 @@ class Config:
     historico_gravar: bool = True
     memoria_embeddings: str = ""  # modelo de busca por significado no Ollama ("" = só palavras)
     procurar_versao: bool = True  # avisa (só na tela) quando sai Release nova
+    # Voz do dono: só atende as vozes aprendidas ("Morrigan, aprende a minha voz"). Sem voz aprendida, todo mundo.
+    voz_dono_ligado: bool = True
+    voz_dono_limite: float = 0.30  # nota mínima (0 a 1) para ser uma voz conhecida
 
 
 _TRAVA_SALVAR = threading.Lock()  # painel, voz e bandeja podem gravar ao mesmo tempo
@@ -316,4 +319,11 @@ def carregar(caminho: Path | None = None) -> Config:
     c.historico_gravar = _sim(hist.get("gravar", True)) if isinstance(hist, dict) else True
     atu = d.get("atualizacao", {})
     c.procurar_versao = _sim(atu.get("procurar", True)) if isinstance(atu, dict) else True
+    dono = d.get("voz_dono", {})
+    if isinstance(dono, dict):
+        c.voz_dono_ligado = _sim(dono.get("ligado", True))
+        try:
+            c.voz_dono_limite = min(0.8, max(0.1, float(dono.get("limite", c.voz_dono_limite))))
+        except (TypeError, ValueError):
+            logging.getLogger("morrigan.config").warning("[voz_dono] limite não é número: usando 0.30")
     return c

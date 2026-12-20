@@ -479,7 +479,67 @@
     if (d.ok) dispositivos = d.dados;
     if (precisaReiniciar) mostrarReiniciar();
     desenharVoz();
+    carregarDono();
   }
+
+  // ----- voz do dono: quem ela atende e a nota das últimas falas -----
+  const ONDE = { nome: 'chamou o nome', pedido: 'pedido', interrupcao: 'falou por cima' };
+  let pedindoDono = false;
+
+  function limiteTexto(v) {
+    return `mínimo ${num(v, 2)}; abaixe se ela te ignorar, suba se a TV passar`;
+  }
+
+  async function carregarDono() {
+    if (pedindoDono) return;
+    pedindoDono = true;
+    try {
+      const r = await pedir('voz_dono');
+      if (!r.ok) { erro('voz', r.erro); return; }
+      const d = r.dados;
+      $('#v-limite').value = String(d.limite);
+      texto('#v-limite-texto', limiteTexto(d.limite));
+      let estado;
+      if (!d.vozes.length) estado = 'Nenhuma voz aprendida: ela atende todo mundo. Clique em "Aprender uma voz" ou diga "Morrigan, aprende a minha voz".';
+      else if (!d.ligado) estado = 'Desligado: ela atende todo mundo.';
+      else if (!d.modelo) estado = 'Falta o arquivo do modelo (26 MB): ela atende todo mundo até aprender uma voz de novo.';
+      else estado = 'Ligado: só atende as vozes abaixo. Falas curtas ("sim", "para") passam sem conferir.';
+      texto('#vd-estado', estado);
+      preencher('#vd-lista', d.vozes, v => {
+        const esquecer = el('button', { class: 'botao leve' }, 'Esquecer');
+        esquecer.addEventListener('click', () => esquecerVoz(v.nome, esquecer));
+        return el('li', {}, el('span', {}, el('b', {}, v.nome), el('br'),
+          el('span', { class: 'fraco' }, `aprendida em ${dataCurta(String(v.criada).slice(0, 10))}`)), el('span', { class: 'direita' }, esquecer));
+      }, 'Nenhuma voz.');
+      preencher('#vd-ultimas', d.ultimas.slice().reverse(), u => el('li', {},
+        el('span', {}, `${u.aceita ? (u.nome || 'Conhecida') : 'Voz de fora (ignorada)'} · ${ONDE[u.onde] || u.onde}`),
+        el('span', { class: 'direita' }, el('b', { class: u.aceita ? '' : 'mal' }, num(u.nota, 2)), ' ', el('time', {}, u.hora))),
+        'Nenhuma fala conferida ainda.');
+    } finally {
+      pedindoDono = false;
+    }
+  }
+
+  async function esquecerVoz(nome, botao) {
+    if (botao.dataset.certeza !== 'sim') {  // pede um segundo clique (sem janela de confirmação)
+      botao.dataset.certeza = 'sim';
+      botao.textContent = 'Esquecer mesmo?';
+      setTimeout(() => { botao.dataset.certeza = ''; botao.textContent = 'Esquecer'; }, 4000);
+      return;
+    }
+    const r = await pedir('voz_dono_esquecer', { nome });
+    if (!r.ok) erro('voz', r.erro);
+    carregarDono();
+  }
+
+  $('#vd-aprender').addEventListener('click', async () => {
+    const r = await pedir('voz_dono_aprender');
+    if (!r.ok) { erro('voz', r.erro); return; }
+    texto('#vd-estado', 'Ela vai falar 3 frases: repita cada uma depois do bipe, com a voz de sempre.');
+  });
+  $('#v-limite').addEventListener('input', e => texto('#v-limite-texto', limiteTexto(Number(e.target.value))));
+  $('#v-limite').addEventListener('change', e => mudar('voz_dono.limite', Math.round(Number(e.target.value) * 100) / 100));
+  setInterval(() => { if (atual === 'voz' && !document.hidden) carregarDono(); }, 3000);
 
   function opcao(valor, rotulo, atual) {
     const o = el('option', { value: valor }, rotulo);

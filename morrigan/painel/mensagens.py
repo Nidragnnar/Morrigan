@@ -52,7 +52,7 @@ def _velocidade(v: Any) -> bool:
 
 
 _LEITURAS = ("resumo", "memorias", "conversas", "lembretes", "rotinas", "config",
-             "dispositivos", "vozes", "diagnostico", "habilidades", "computador")
+             "dispositivos", "vozes", "diagnostico", "habilidades", "computador", "voz_dono")
 
 
 def _acao(v: Any) -> bool:
@@ -84,6 +84,8 @@ PEDIDOS: dict[str, dict[str, Callable[[Any], bool]]] = {
     "inicio_windows": {"ligar": lambda v: isinstance(v, bool)},
     "baixar_versao": {},
     "primeiros_passos": {},
+    "voz_dono_aprender": {},
+    "voz_dono_esquecer": {"nome": _texto(40)},
 }
 # campos que podem faltar (pedido de antes do E7 continua valendo)
 OPCIONAIS: dict[str, frozenset[str]] = {"historico": frozenset({"acao"}), "rotina_validar": frozenset({"nome"})}
