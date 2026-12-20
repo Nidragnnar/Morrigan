@@ -419,6 +419,10 @@ class ControladorJogo:
     def parar(self) -> None:
         self._parar.set()
 
+    def pausar(self, segundos: float) -> None:
+        """Não checa por um tempo (a visão ocupando a placa não é um jogo). Nunca encurta uma pausa maior."""
+        self.pausa_ate = max(self.pausa_ate, self._relogio() + segundos)
+
     def ligar_manual(self) -> None:
         with self._estado_trava:
             self._ligar_manual()

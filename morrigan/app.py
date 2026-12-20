@@ -103,6 +103,8 @@ class Morrigan:
             threading.Thread(target=aquecer_detector, daemon=True, name="silero").start()
         log.info("carregada em %.1fs (%d programas)", time.monotonic() - t0, len(self.apps))
         self.cerebro = Cerebro(cfg, RAIZ / "conversa.json")
+        from .visao import Olhos
+        self.olhos = Olhos(cfg.ollama_url, cfg.visao_modelo)  # "o que tem na minha tela?"
         self.tem_cerebro = self.cerebro.disponivel()
         # O cérebro grande só é carregado depois da 1ª checagem do modo jogo (ControladorJogo):
         # se você já estiver jogando, ele nem ocupa a placa.

@@ -184,8 +184,8 @@ def test_conversas_vem_do_registro(m):
     assert c[-1]["voce"] == "que horas são" and c[-1]["acao"] == "hora" and c[-1]["hora"]
 
 
-def test_habilidades_sao_11(m):  # E5: + computador
-    assert len(_pede(_at(m), "habilidades")["dados"]) == 11
+def test_habilidades_sao_12(m):  # E5: + computador; 0.5.2: + tela
+    assert len(_pede(_at(m), "habilidades")["dados"]) == 12
 
 
 def test_rotina_roda_so_as_do_config(m):

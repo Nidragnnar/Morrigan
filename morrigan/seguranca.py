@@ -45,6 +45,7 @@ _TABELA = {
     "voz_aprender": (L, B, B),       # voz do dono: só você pedindo, nunca o cérebro ou uma rotina
     "voz_esquecer": (L, B, B),
     "voz_quem": (L, B, B),
+    "ver_tela": (L, B, B),  # olhar a tela só quando você pede com a frase
     "rotina": (L, C, B),             # pelo cérebro: só nome que existe, e confirma
     # Memória (E3): nada é guardado sem "lembra que" ou um "sim".
     "memorizar": (L, C, B),

@@ -98,7 +98,7 @@ instrucoes = ""
 
 [habilidades]
 # Módulos desligados não atendem pedidos de voz: janelas, midia, navegacao, tempo, informacoes,
-# memoria, contas, escrita, sistema, computador. O que já está marcado (lembretes) continua.
+# memoria, contas, escrita, sistema, computador, tela. O que já está marcado (lembretes) continua.
 desligadas = []
 
 [memoria]
@@ -113,6 +113,13 @@ embeddings = "qwen3-embedding:0.6b"
 ligado = true
 # Nota mínima para ser uma voz conhecida (0,1 a 0,8). Se ela te ignorar, abaixe; se a TV passar, suba.
 limite = 0.30
+
+[visao]
+# "Morrigan, o que tem na minha tela?": um modelo de visão do Ollama (no seu PC) olha o print do
+# monitor em foco. A imagem fica só na memória (nunca é gravada) e não sai do PC. Sem o modelo, ela
+# pergunta se pode baixar (3,3 GB). No modo jogo, ou com a placa de vídeo cheia, ela não olha.
+ligado = true
+modelo = "qwen3-vl:4b"
 
 [historico]
 # Guarda as conversas dos últimos 30 dias em historico.jsonl (só no seu PC).

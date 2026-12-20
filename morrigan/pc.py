@@ -257,6 +257,45 @@ def print_tela() -> Path:
     return arq
 
 
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                ("dwFlags", wintypes.DWORD)]
+
+
+def _monitor_em_foco() -> tuple[int, int, int, int] | None:
+    """Retângulo (em pixels de verdade) do monitor da janela em foco."""
+    antes = None
+    try:
+        antes = user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # por monitor (v2): pixels reais
+    except Exception:
+        pass
+    try:
+        hmon = user32.MonitorFromWindow(user32.GetForegroundWindow(), 2)  # 2 = o mais perto
+        info = _MONITORINFO()
+        info.cbSize = ctypes.sizeof(info)
+        if not hmon or not user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+            return None
+        r = info.rcMonitor
+        return r.left, r.top, r.right, r.bottom
+    finally:
+        if antes:
+            user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(antes))
+
+
+def print_da_tela() -> bytes:
+    """Print do monitor em foco, reduzido, em PNG só na memória (nunca vai para o disco)."""
+    import io
+
+    from PIL import ImageGrab
+
+    from .visao import reduzir
+    caixa = _monitor_em_foco()
+    img = ImageGrab.grab(bbox=caixa, all_screens=True) if caixa else ImageGrab.grab()
+    saida = io.BytesIO()
+    reduzir(img.convert("RGB")).save(saida, "PNG")
+    return saida.getvalue()
+
+
 def area_de_trabalho() -> None:
     import keyboard
     keyboard.send("windows+d")

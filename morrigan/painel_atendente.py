@@ -57,6 +57,8 @@ HABILIDADES = [
     {"modulo": "sistema", "nome": "Sistema", "faz": "Print, bloquear, desligar e reiniciar o PC", "exemplo": "Bloqueia o PC"},
     {"modulo": "computador", "nome": "Computador", "faz": "Como está o PC, o que pesa e se está pronto para jogar",
      "exemplo": "Por que o PC está lento?"},
+    {"modulo": "tela", "nome": "Olhar a tela", "faz": "Explica o que está na tela com um modelo de visão do seu PC",
+     "exemplo": "O que diz esse erro?"},
     {"modulo": "morrigan", "nome": "Morrigan", "faz": "Ela mesma: silêncio, voz, corvo, painel e modo jogo",
      "exemplo": "Esconde o corvo"},
 ]

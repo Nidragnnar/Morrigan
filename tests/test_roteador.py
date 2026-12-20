@@ -21,6 +21,7 @@ ACOES_DE_HOJE = (
     "voz_aprender", "voz_esquecer", "voz_quem",  # voz do dono (0.5.1): na habilidade morrigan
     "computador",  # E5 (0.5.0)
     "rotina", "rotina_parar",  # E4 (0.5.0)
+    "ver_tela",  # olhar a tela (0.5.2)
 )
 
 

@@ -75,6 +75,8 @@ class Config:
     # Voz do dono: só atende as vozes aprendidas ("Morrigan, aprende a minha voz"). Sem voz aprendida, todo mundo.
     voz_dono_ligado: bool = True
     voz_dono_limite: float = 0.30  # nota mínima (0 a 1) para ser uma voz conhecida
+    visao_ligado: bool = True  # "o que tem na minha tela?" (modelo de visão no Ollama)
+    visao_modelo: str = "qwen3-vl:4b"
 
 
 _TRAVA_SALVAR = threading.Lock()  # painel, voz e bandeja podem gravar ao mesmo tempo
@@ -206,7 +208,7 @@ ATALHOS = {"sobria": (0, 2, 0, 4), "discreta": (1, 2, 2, 2), "afiada": (3, 2, 2,
 EIXOS = ("sarcasmo", "formalidade", "humor", "objetividade")
 # O módulo "morrigan" fica de fora: é ele que tira do não me perturbe e abre o painel.
 DESLIGAVEIS = ("janelas", "midia", "navegacao", "tempo", "informacoes", "memoria", "contas", "escrita", "sistema",
-               "computador")
+               "computador", "tela")
 MAX_INSTRUCOES = 300
 
 
@@ -319,6 +321,12 @@ def carregar(caminho: Path | None = None) -> Config:
     c.historico_gravar = _sim(hist.get("gravar", True)) if isinstance(hist, dict) else True
     atu = d.get("atualizacao", {})
     c.procurar_versao = _sim(atu.get("procurar", True)) if isinstance(atu, dict) else True
+    vis = d.get("visao", {})
+    if isinstance(vis, dict):
+        c.visao_ligado = _sim(vis.get("ligado", True))
+        modelo = vis.get("modelo", c.visao_modelo)
+        if isinstance(modelo, str) and modelo.strip():
+            c.visao_modelo = modelo.strip()
     dono = d.get("voz_dono", {})
     if isinstance(dono, dict):
         c.voz_dono_ligado = _sim(dono.get("ligado", True))
