@@ -7,7 +7,15 @@ sem mandar o que você diz para nenhuma empresa.
 > "Morrigan, abre o Chrome." · "Morrigan, me lembra amanhã às 9 de pagar a conta." ·
 > "Morrigan, quantos dias faltam para o Natal?" · "Morrigan, traduz isso para o inglês."
 
-Versão atual: **0.5.0**
+Versão atual: **0.5.1**
+
+## Novidades da 0.5.1
+
+- **Voz do dono (opcional):** diga "Morrigan, aprende a minha voz" e repita 3 frases. Daí em diante ela só
+  atende as vozes que conhece: a TV, um vídeo ou uma visita dizendo "Morrigan" não a acordam. Dá para guardar
+  mais pessoas ("aprende a voz da Ana"), perguntar "você reconhece a minha voz?" e voltar a ouvir todo mundo
+  com "esquece as vozes". No painel, em Voz e áudio: as vozes, o rigor e a nota das últimas falas. Usa o
+  modelo WeSpeaker (26,5 MB, no processador, no seu PC); o instalador baixa. Ideia do OpenUltron.
 
 ## Novidades da 0.5.0
 
