@@ -166,20 +166,30 @@ class OlhosFalsos:
 
 
 class JogoFalso:
-    def __init__(self, jogando=False) -> None:
+    def __init__(self, jogando=False, jogo_depois=False) -> None:
         self.jogando = jogando
+        self.jogo_depois = jogo_depois  # o vigia acha um jogo logo depois de olhar
         self.pausas: list[float] = []
+        self.pausa_ate = 7.0
+        self.passos = 0
 
     def pausar(self, segundos):
         self.pausas.append(segundos)
+        self.pausa_ate = 1000.0
+
+    def passo(self):
+        self.passos += 1
+        self.jogando = self.jogando or self.jogo_depois
 
 
-def _ctx(monkeypatch, olhos=None, jogando=False, confirma=True, cabe=True, cfg=None):
+def _ctx(monkeypatch, olhos=None, jogando=False, confirma=True, cabe=True, cfg=None, jogo_depois=False):
     monkeypatch.setattr(tela.pc, "print_da_tela", lambda: b"PNG")
     monkeypatch.setattr(tela.visao, "placa_livre", lambda: cabe)
     avisos, perguntas = [], []
     n = SimpleNamespace(cerebro=CerebroFalso(), olhos=olhos if olhos is not None else OlhosFalsos(),
-                        jogo=JogoFalso(jogando), _trava_cerebro=threading.Lock(), tem_cerebro=True)
+                        jogo=JogoFalso(jogando, jogo_depois), _trava_cerebro=threading.Lock(), tem_cerebro=True,
+                        falas=[])
+    n._falar = n.falas.append
     ctx = Contexto(cfg or Config(), [], None, None, lambda p: "", lambda p: perguntas.append(p) or confirma,
                    avisos.append, nucleo=n)
     return ctx, n, avisos, perguntas
@@ -275,3 +285,78 @@ def test_jogo_pausar():
     j.pausa_ate = 500
     j.pausar(10)  # nunca encurta uma pausa maior (o "sai do modo jogo" pausa 10 min)
     assert j.pausa_ate == 500
+
+
+# ---------------------------------------------------------------- revisão independente
+
+def test_ordem_e_trava(monkeypatch):
+    ordem = []
+    ctx, n, *_ = _ctx(monkeypatch)
+    n.jogo.pausar = lambda s: ordem.append("pausar")
+    n.cerebro.descarregar = lambda m: ordem.append(("descarregar", n._trava_cerebro.locked()))
+    olhar = n.olhos.olhar
+    n.olhos.olhar = lambda p, png: ordem.append(("olhar", n._trava_cerebro.locked())) or olhar(p, png)
+    _rodar(ctx)
+    assert ordem == ["pausar", ("descarregar", True), ("olhar", True)]
+    assert n.falas == ["Deixa eu olhar."]  # avisa antes dos ~15 s calada
+
+
+def test_pausa_do_vigia_volta_ao_que_era(monkeypatch):
+    ctx, n, *_ = _ctx(monkeypatch)
+    _rodar(ctx)
+    assert n.jogo.pausa_ate == 7.0  # não deixa o vigia cego por 2 min depois de olhar
+    assert n.cerebro.aquecido.wait(2) and n.jogo.passos == 1  # olha o PC antes de devolver o cérebro
+
+
+def test_jogo_aberto_logo_depois_nao_carrega_o_cerebro_grande(monkeypatch):
+    ctx, n, *_ = _ctx(monkeypatch, jogo_depois=True)
+    _rodar(ctx)
+    for _ in range(100):
+        if n.jogo.passos:
+            break
+        threading.Event().wait(0.02)
+    threading.Event().wait(0.1)
+    assert n.jogo.passos == 1 and not n.cerebro.aquecido.is_set()
+
+
+def test_print_falhou(monkeypatch):
+    ctx, n, *_ = _ctx(monkeypatch)
+    def falha():
+        raise OSError("tela bloqueada")
+    monkeypatch.setattr(tela.pc, "print_da_tela", falha)
+    assert "print" in _rodar(ctx).padrao and n.cerebro.descarregados == []
+
+
+@pytest.mark.parametrize("bruto, limpo", [
+    ("O arquivo meu_arquivo_final.xlsx está aberto.", "O arquivo meu_arquivo_final.xlsx está aberto."),
+    ("Okay, the user wants...</think>Placar 3 x 1.", "Placar 3 x 1."),
+])
+def test_limpar_revisao(bruto, limpo):
+    assert visao.limpar(bruto) == limpo
+
+
+@pytest.mark.parametrize("frase", ["pode me dizer o que tem na tela", "você pode olhar a minha tela", "lê a tela",
+                                   "o que tem escrito na tela", "o que tem aí na minha tela"])
+def test_frases_revisao(frase):
+    c = interpretar(frase)
+    assert c is not None and c.acao == "ver_tela", frase
+
+
+def _olhos_pull(linhas, status=200):
+    def tratar(req):
+        return httpx.Response(status, content="\n".join(json.dumps(x) for x in linhas).encode())
+    http = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(tratar))
+    return visao.Olhos("http://ollama", "qwen3-vl:4b", http=http)
+
+
+def test_baixar_le_o_progresso_ate_o_fim():
+    assert _olhos_pull([{"status": "pulling manifest"}, {"status": "downloading", "completed": 1}, {"status": "success"}]).baixar()
+    assert not _olhos_pull([{"status": "pulling manifest"}, {"error": "sem rede"}]).baixar()
+    assert not _olhos_pull([{"status": "pulling manifest"}]).baixar()  # parou no meio
+    assert not _olhos_pull([], status=500).baixar()
+
+
+def test_baixar_tem_limite_de_espera():
+    import inspect
+    fonte = inspect.getsource(visao.Olhos.baixar)
+    assert "timeout=None" not in fonte and "stream" in fonte  # rede caída não prende o "baixando" para sempre

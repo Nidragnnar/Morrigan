@@ -21,8 +21,10 @@ A regra de sempre vale: a imagem nunca sai do PC.
 ## Decisões
 - **Sem o modelo:** ela pergunta se pode baixar (3,3 GB) e baixa em segundo plano, avisando quando terminar.
   O instalador não baixa (ninguém precisa de mais 3 GB sem pedir).
-- **Placa de vídeo:** antes de olhar, o cérebro sai da placa (keep_alive 0); a visão fica carregada só
-  1 minuto. O cérebro volta sozinho no próximo pedido.
+- **Placa de vídeo:** antes de olhar, o cérebro sai da placa; a visão sai logo depois de responder
+  (keep_alive 0). O vigia do modo jogo fica pausado só enquanto ela olha; depois ele confere o PC e, se não
+  houver jogo, o cérebro volta em segundo plano enquanto ela fala. Com a placa cheia (outros programas +
+  3,6 GB + 1,5 GB de folga > total) ela não olha: com o cliente do League aberto levou 100 a 150 s.
 - **Segurança:** a ação `ver_tela` é livre pela regra e bloqueada para o cérebro e para rotinas.
 - **Histórico:** guarda a pergunta e a resposta, como qualquer conversa (no PC).
 - **Desligar:** `[visao] ligado = false` ou a habilidade no painel.

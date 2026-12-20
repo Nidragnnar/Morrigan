@@ -7,6 +7,7 @@ Por isso ela só olha quando sobra placa, tira o cérebro antes e devolve o cér
 from __future__ import annotations
 
 import base64
+import json
 import logging
 import re
 import threading
@@ -49,8 +50,9 @@ def reduzir(img, largura: int = LARGURA):
 
 def limpar(texto: str) -> str:
     """Tira o "pensamento" e o markdown (a resposta vai para a voz)."""
-    texto = re.sub(r"(?s)<think>.*?(?:</think>|$)", "", texto or "")
-    texto = re.sub(r"[*#`_]+", "", texto)
+    texto = re.sub(r"(?s)^.*?</think>", "", texto or "")  # "pensamento" sem a abertura
+    texto = re.sub(r"(?s)<think>.*?(?:</think>|$)", "", texto)
+    texto = re.sub(r"[*#`]+", "", texto)  # "_" fica: nomes de arquivo como meu_arquivo.xlsx
     texto = re.sub(r"(?m)^\s*[-•]\s*", "", texto)
     return " ".join(texto.split())
 
@@ -79,12 +81,25 @@ class Olhos:
         return limpar(r.json().get("message", {}).get("content", ""))
 
     def baixar(self) -> bool:
+        """Lê o progresso do Ollama: rede parada por 2 min desiste (o "baixando" nunca fica preso)."""
+        ultimo = ""
         try:
-            r = self.http.post("/api/pull", json={"model": self.modelo, "stream": False}, timeout=None)
-            return r.status_code == 200 and r.json().get("status") == "success"
+            with self.http.stream("POST", "/api/pull", json={"model": self.modelo, "stream": True},
+                                  timeout=httpx.Timeout(15, read=120)) as r:
+                if r.status_code != 200:
+                    return False
+                for linha in r.iter_lines():
+                    if not linha.strip():
+                        continue
+                    d = json.loads(linha)
+                    if d.get("error"):
+                        log.warning("visão: o Ollama não baixou %s: %s", self.modelo, d["error"])
+                        return False
+                    ultimo = d.get("status", ultimo)
         except (httpx.HTTPError, ValueError) as e:
             log.warning("visão: não consegui baixar %s: %s", self.modelo, e)
             return False
+        return ultimo == "success"
 
     def baixar_em_fundo(self, avisar) -> None:
         """Baixa sem segurar a escuta; avisa quando terminar."""

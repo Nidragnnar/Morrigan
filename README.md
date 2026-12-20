@@ -157,7 +157,8 @@ A **voz do dono** também: a impressão da sua voz (256 números, não a gravaç
 que a calcula (WeSpeaker, 26,5 MB) é baixado uma vez do Hugging Face pelo instalador, ou quando você pede
 "aprende a minha voz", e a assinatura do arquivo é conferida antes de usar.
 **Olhar a tela** também: o print vai só para o modelo de visão do Ollama no seu PC (`qwen3-vl:4b`, 3,3 GB,
-baixado do Ollama na primeira vez, se você deixar), fica só na memória e nunca é gravado em disco.
+baixado do Ollama na primeira vez, se você deixar), fica só na memória e nunca é gravado em disco. A resposta
+(o que ela leu na tela) entra no histórico de conversas, como qualquer resposta.
 
 Vai para a internet **só quando você pede**:
 
